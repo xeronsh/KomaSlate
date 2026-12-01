@@ -11,6 +11,7 @@ import {
 import { streamSimple as streamAnthropic } from "@earendil-works/pi-ai/api/anthropic-messages";
 import { streamSimple as streamGoogle } from "@earendil-works/pi-ai/api/google-generative-ai";
 import { streamSimple as streamOpenAi } from "@earendil-works/pi-ai/api/openai-completions";
+import { streamSimple as streamOpenAiResponses } from "@earendil-works/pi-ai/api/openai-responses";
 import {
   getPresetById,
   type ChatMessage,
@@ -35,6 +36,10 @@ function zeroUsage() {
 function buildModelFromConfig(config: ProviderConfig): { model: Model<any>; streamFn: StreamFn } {
   const preset = getPresetById(config.presetId);
   const protocol = preset?.protocol ?? "openai-compatible";
+  const maxTokens =
+    typeof config.extra?.maxTokens === "number" && Number.isFinite(config.extra.maxTokens)
+      ? Math.max(256, Math.round(config.extra.maxTokens))
+      : 4096;
 
   if (protocol === "anthropic") {
     const model: Model<"anthropic-messages"> = {
@@ -47,7 +52,7 @@ function buildModelFromConfig(config: ProviderConfig): { model: Model<any>; stre
       input: ["text"],
       cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
       contextWindow: 200000,
-      maxTokens: 4096,
+      maxTokens,
     };
     return { model, streamFn: streamAnthropic as unknown as StreamFn };
   }
@@ -63,9 +68,25 @@ function buildModelFromConfig(config: ProviderConfig): { model: Model<any>; stre
       input: ["text"],
       cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
       contextWindow: 200000,
-      maxTokens: 4096,
+      maxTokens,
     };
     return { model, streamFn: streamGoogle as unknown as StreamFn };
+  }
+
+  if (config.extra?.wireApi === "openai-responses") {
+    const model: Model<"openai-responses"> = {
+      id: config.model,
+      name: config.model,
+      api: "openai-responses",
+      provider: preset?.id ?? "openai",
+      baseUrl: config.baseUrl,
+      reasoning: false,
+      input: ["text"],
+      cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+      contextWindow: 128000,
+      maxTokens,
+    };
+    return { model, streamFn: streamOpenAiResponses as unknown as StreamFn };
   }
 
   const model: Model<"openai-completions"> = {
@@ -78,7 +99,7 @@ function buildModelFromConfig(config: ProviderConfig): { model: Model<any>; stre
     input: ["text"],
     cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
     contextWindow: 128000,
-    maxTokens: 4096,
+    maxTokens,
   };
   return { model, streamFn: streamOpenAi as unknown as StreamFn };
 }
@@ -485,6 +506,14 @@ export class CopilotService {
     });
 
     const createdMessages: ChatMessage[] = [userMsg];
+    const textConfig = this.db.getCapabilityConfig("text");
+    const { model, streamFn } = textConfig.dryRun
+      ? {
+          model: buildModelFromConfig(textConfig).model,
+          streamFn: createDryRunStreamFn(projectId, this.db),
+        }
+      : buildModelFromConfig(textConfig);
+
     const history = this.db.listChatMessages(projectId);
     const priorLlmMessages: AgentMessage[] = [];
     for (const m of history) {
@@ -499,23 +528,15 @@ export class CopilotService {
         priorLlmMessages.push({
           role: "assistant",
           content: [{ type: "text", text: m.content }],
-          api: "openai-completions",
-          provider: "openai",
-          model: "history",
+          api: model.api,
+          provider: model.provider,
+          model: model.id,
           usage: zeroUsage(),
           stopReason: "stop",
           timestamp: Date.parse(m.createdAt) || Date.now(),
         });
       }
     }
-
-    const textConfig = this.db.getCapabilityConfig("text");
-    const { model, streamFn } = textConfig.dryRun
-      ? {
-          model: buildModelFromConfig(textConfig).model,
-          streamFn: createDryRunStreamFn(projectId, this.db),
-        }
-      : buildModelFromConfig(textConfig);
 
     const systemPrompt = [
       "你是 KomaSlate 影视分镜助手，请用简洁中文回复创作者。",
@@ -557,6 +578,13 @@ export class CopilotService {
           .join("");
 
         if (event.message.stopReason === "error" && event.message.errorMessage) {
+          this.wsHub.broadcast(projectId, {
+            type: "chat:delta",
+            projectId,
+            messageId: streamMsgId,
+            delta: "",
+            done: true,
+          });
           const errReply = this.persistAndBroadcastMessage({
             id: streamMsgId,
             projectId,
@@ -567,7 +595,8 @@ export class CopilotService {
           return;
         }
 
-        if (text.trim().length > 0) {
+        const cleanText = text.trim();
+        if (cleanText.length > 0) {
           this.wsHub.broadcast(projectId, {
             type: "chat:delta",
             projectId,
@@ -579,7 +608,7 @@ export class CopilotService {
             id: streamMsgId,
             projectId,
             role: "assistant",
-            content: text,
+            content: cleanText,
           });
           createdMessages.push(saved);
         }
@@ -622,6 +651,19 @@ export class CopilotService {
 
       if (conf.toolName === "update_shot_prompt") {
         const shotId = String(args.shotId ?? "");
+        const existingShot = this.db.getShot(shotId);
+        if (!existingShot) throw new Error(`Shot not found: ${shotId}`);
+        const hasRenderedMedia = Boolean(
+          existingShot.imagePath || existingShot.videoPath || existingShot.audioPath,
+        );
+        const promptChanged =
+          (typeof args.sceneDescription === "string" &&
+            args.sceneDescription !== existingShot.sceneDescription) ||
+          (typeof args.visualPrompt === "string" &&
+            args.visualPrompt !== existingShot.visualPrompt) ||
+          (typeof args.videoPrompt === "string" &&
+            args.videoPrompt !== existingShot.videoPrompt) ||
+          (typeof args.dialogue === "string" && args.dialogue !== existingShot.dialogue);
         const updatedShot = this.db.updateShot(shotId, {
           ...(typeof args.title === "string" ? { title: args.title } : {}),
           ...(typeof args.sceneDescription === "string" ? { sceneDescription: args.sceneDescription } : {}),
@@ -629,6 +671,7 @@ export class CopilotService {
           ...(typeof args.videoPrompt === "string" ? { videoPrompt: args.videoPrompt } : {}),
           ...(typeof args.cameraNote === "string" ? { cameraNote: args.cameraNote } : {}),
           ...(typeof args.dialogue === "string" ? { dialogue: args.dialogue } : {}),
+          ...(hasRenderedMedia && promptChanged ? { stale: true } : {}),
         });
         if (!updatedShot) throw new Error(`Shot not found: ${shotId}`);
         this.wsHub.broadcast(updatedShot.projectId, {

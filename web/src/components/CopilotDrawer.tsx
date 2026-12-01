@@ -100,6 +100,26 @@ export function CopilotDrawer({ projectId }: CopilotDrawerProps) {
                 icon={<Sparkle className="size-5 text-amber" weight="duotone" />}
                 title="项目导演助手"
                 description="你可以直接让我检查当前分镜、修改指定镜头提示词，或触发补画首帧/转视频操作。涉及修改或生图的操作会先请求你的确认。"
+                action={
+                  <div className="flex flex-wrap justify-center gap-1.5">
+                    {[
+                      { label: "检视当前分镜", prompt: "请帮我检查当前项目的角色与分镜节奏" },
+                      { label: "润色第 1 镜提示词", prompt: "请把第 1 镜的画面提示词润色得更具电影质感" },
+                      { label: "检查角色一致性", prompt: "请检查所有角色外观设定与各分镜描述是否一致" },
+                    ].map((starter) => (
+                      <Button
+                        key={starter.label}
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        disabled={sendMutation.isPending}
+                        onClick={() => sendMutation.mutate(starter.prompt)}
+                      >
+                        {starter.label}
+                      </Button>
+                    ))}
+                  </div>
+                }
               />
             ) : null}
 
@@ -111,7 +131,7 @@ export function CopilotDrawer({ projectId }: CopilotDrawerProps) {
                   key={msg.id}
                   className={`flex flex-col gap-2.5 ${isUser ? "items-end" : "items-start"}`}
                 >
-                  {msg.content ? (
+                  {msg.content && !(msg.role === "tool" && conf) ? (
                     <div
                       className={`max-w-[90%] rounded-md px-3.5 py-2.5 text-sm leading-relaxed whitespace-pre-wrap shadow-specular ${
                         isUser
@@ -149,6 +169,12 @@ export function CopilotDrawer({ projectId }: CopilotDrawerProps) {
                       <p className="text-sm font-medium text-ink leading-snug">
                         {conf.summary}
                       </p>
+
+                      {conf.error ? (
+                        <p className="rounded-md border border-error/30 bg-error/10 px-2.5 py-1.5 text-xs text-error break-all">
+                          {conf.error}
+                        </p>
+                      ) : null}
 
                       {Object.keys(conf.args).length > 0 ? (
                         <pre className="rounded-md border border-hairline bg-surface p-2.5 font-mono text-xs text-muted overflow-x-auto shadow-specular">

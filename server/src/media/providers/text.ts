@@ -234,6 +234,17 @@ export class LocalTextAdapter implements TextAdapter {
     const resolvedTemperature = req.temperature ?? extraTemp;
     const resolvedMaxTokens = req.maxTokens ?? extraMaxTokens;
 
+    if (
+      (protocol === "openai-compatible" || protocol === "openai") &&
+      config.extra?.wireApi === "openai-responses"
+    ) {
+      return this.callOpenAiResponses(config, {
+        ...req,
+        temperature: resolvedTemperature,
+        maxTokens: resolvedMaxTokens,
+      });
+    }
+
     // Use OpenAI-compatible HTTP endpoint directly when protocol is openai-compatible
     // or when jsonMode is requested on OpenAI-style endpoints (guarantees response_format support & custom baseUrl)
     if (
@@ -301,7 +312,7 @@ export class LocalTextAdapter implements TextAdapter {
     }
     messages.push({ role: "user", content: req.prompt });
 
-    const payload: Record<string, unknown> = {
+    let payload: Record<string, unknown> = {
       model: config.model,
       messages,
       ...(req.temperature !== undefined ? { temperature: req.temperature } : {}),
@@ -316,14 +327,30 @@ export class LocalTextAdapter implements TextAdapter {
       headers.Authorization = `Bearer ${config.apiKey.trim()}`;
     }
 
-    const response = await fetch(endpoint, {
+    let response = await fetch(endpoint, {
       method: "POST",
       headers,
       body: JSON.stringify(payload),
       signal: req.signal,
     });
 
-    const rawText = await response.text();
+    let rawText = await response.text();
+    if (
+      !response.ok &&
+      response.status === 400 &&
+      req.jsonMode &&
+      /response_format/i.test(rawText)
+    ) {
+      const { response_format: _ignored, ...fallbackPayload } = payload;
+      payload = fallbackPayload;
+      response = await fetch(endpoint, {
+        method: "POST",
+        headers,
+        body: JSON.stringify(payload),
+        signal: req.signal,
+      });
+      rawText = await response.text();
+    }
     let parsed: Record<string, unknown> = {};
     try {
       parsed = rawText ? (JSON.parse(rawText) as Record<string, unknown>) : {};
@@ -343,7 +370,8 @@ export class LocalTextAdapter implements TextAdapter {
     const choices = Array.isArray(parsed.choices) ? parsed.choices : [];
     const first = choices[0] as Record<string, unknown> | undefined;
     const message = first?.message as Record<string, unknown> | undefined;
-    const content = typeof message?.content === "string" ? message.content : "";
+    const rawContent = typeof message?.content === "string" ? message.content : "";
+    const content = rawContent.replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
     const usage = parsed.usage as Record<string, unknown> | undefined;
 
     return {
@@ -354,6 +382,98 @@ export class LocalTextAdapter implements TextAdapter {
         ? {
             inputTokens: typeof usage.prompt_tokens === "number" ? usage.prompt_tokens : undefined,
             outputTokens: typeof usage.completion_tokens === "number" ? usage.completion_tokens : undefined,
+          }
+        : undefined,
+    };
+  }
+
+  private async callOpenAiResponses(
+    config: ProviderConfig,
+    req: TextGenerateRequest,
+  ): Promise<TextGenerateResult> {
+    const baseUrl = config.baseUrl.trim() || "https://api.openai.com/v1";
+    const endpoint = joinUrl(baseUrl, "responses");
+
+    let payload: Record<string, unknown> = {
+      model: config.model,
+      ...(req.systemPrompt?.trim() ? { instructions: req.systemPrompt.trim() } : {}),
+      input: req.prompt,
+      ...(req.temperature !== undefined ? { temperature: req.temperature } : {}),
+      ...(req.maxTokens !== undefined ? { max_output_tokens: req.maxTokens } : {}),
+      ...(req.jsonMode ? { text: { format: { type: "json_object" } } } : {}),
+    };
+
+    const headers: Record<string, string> = {
+      "Content-Type": "application/json",
+    };
+    if (config.apiKey.trim()) {
+      headers.Authorization = `Bearer ${config.apiKey.trim()}`;
+    }
+
+    let response = await fetch(endpoint, {
+      method: "POST",
+      headers,
+      body: JSON.stringify(payload),
+      signal: req.signal,
+    });
+    let rawText = await response.text();
+    if (
+      !response.ok &&
+      response.status === 400 &&
+      req.jsonMode &&
+      /format|json_object|text/i.test(rawText)
+    ) {
+      const { text: _ignored, ...fallbackPayload } = payload;
+      payload = fallbackPayload;
+      response = await fetch(endpoint, {
+        method: "POST",
+        headers,
+        body: JSON.stringify(payload),
+        signal: req.signal,
+      });
+      rawText = await response.text();
+    }
+
+    let parsed: Record<string, unknown> = {};
+    try {
+      parsed = rawText ? (JSON.parse(rawText) as Record<string, unknown>) : {};
+    } catch {
+      if (!response.ok) {
+        throw new Error(`Responses API HTTP ${response.status}: ${rawText.slice(0, 200)}`);
+      }
+      throw new Error(`Responses API returned non-JSON response: ${rawText.slice(0, 200)}`);
+    }
+
+    if (!response.ok) {
+      const errObj = parsed.error as Record<string, unknown> | undefined;
+      const detail = String(errObj?.message ?? parsed.message ?? rawText).slice(0, 200);
+      throw new Error(`Responses API HTTP ${response.status}: ${detail}`);
+    }
+
+    let rawContent = typeof parsed.output_text === "string" ? parsed.output_text : "";
+    if (!rawContent && Array.isArray(parsed.output)) {
+      const parts: string[] = [];
+      for (const item of parsed.output) {
+        const obj = item as Record<string, unknown> | undefined;
+        const blocks = Array.isArray(obj?.content) ? obj.content : [];
+        for (const blk of blocks) {
+          const b = blk as Record<string, unknown> | undefined;
+          if (typeof b?.text === "string") parts.push(b.text);
+        }
+      }
+      rawContent = parts.join("");
+    }
+    const content = rawContent.replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
+    const usage = parsed.usage as Record<string, unknown> | undefined;
+
+    return {
+      text: content,
+      model: typeof parsed.model === "string" ? parsed.model : config.model,
+      dryRun: false,
+      usage: usage
+        ? {
+            inputTokens: typeof usage.input_tokens === "number" ? usage.input_tokens : undefined,
+            outputTokens: typeof usage.output_tokens === "number" ? usage.output_tokens : undefined,
           }
         : undefined,
     };

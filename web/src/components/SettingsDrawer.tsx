@@ -3,12 +3,15 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowCounterClockwise,
   ArrowSquareOut,
+  CaretDown,
+  CaretUp,
   CheckCircle,
   CircleNotch,
   Eye,
   EyeSlash,
   FilmStrip,
   FloppyDisk,
+  GearSix,
   Image as ImageIcon,
   Info,
   Pulse,
@@ -102,6 +105,7 @@ function previewEndpoint(
   if (capability === "text") {
     if (protocol === "anthropic") return `POST ${base}/messages`;
     if (protocol === "gemini") return `POST ${base}/models/${config.model || "{model}"}:generateContent`;
+    if (config.extra?.wireApi === "openai-responses") return `POST ${base}/responses`;
     return `POST ${base}/chat/completions`;
   }
   if (capability === "image") {
@@ -134,10 +138,13 @@ function getStatusSummary(config: ProviderConfig, preset?: ProviderPreset): {
   label: string;
   variant: "amber" | "success" | "neutral";
 } {
-  if (config.dryRun) return { label: "模拟", variant: "amber" };
-  if (preset && !preset.requiresApiKey) return { label: "本地免密", variant: "success" };
-  if (config.apiKey.trim()) return { label: "已配 Key", variant: "success" };
-  return { label: "待填 Key", variant: "neutral" };
+  if (!config.dryRun && (config.apiKey.trim() || preset?.requiresApiKey === false)) {
+    return { label: "已就绪", variant: "success" };
+  }
+  if (config.dryRun && config.apiKey.trim()) {
+    return { label: "本地调试", variant: "neutral" };
+  }
+  return { label: "未配置", variant: "neutral" };
 }
 
 export function SettingsDrawer() {
@@ -149,6 +156,7 @@ export function SettingsDrawer() {
     createDefaultProviderSettings(),
   );
   const [showKey, setShowKey] = useState(false);
+  const [showDevOptions, setShowDevOptions] = useState(false);
   const [testResult, setTestResult] = useState<
     Partial<Record<ProviderCapability, TestProviderResult>>
   >({});
@@ -366,29 +374,6 @@ export function SettingsDrawer() {
 
           <ScrollArea className="flex-1 min-h-0">
             <div className="p-5 flex flex-col gap-5">
-              {/* Independent Dry-Run Toggle */}
-              <div className="rounded-md border border-hairline bg-sunken p-4 shadow-specular flex items-center justify-between gap-4">
-                <div>
-                  <div className="text-sm font-medium text-ink">Dry-Run 模拟模式</div>
-                  <p className="text-xs text-muted mt-0.5">
-                    各能力完全隔离：可只开启真实文本或图像，其余保留零成本本地样片。
-                  </p>
-                </div>
-                <div className="flex items-center gap-2.5 shrink-0">
-                  <Badge
-                    variant={currentConfig.dryRun ? "amber" : "neutral"}
-                    className="font-mono"
-                  >
-                    {currentConfig.dryRun ? "ON" : "OFF"}
-                  </Badge>
-                  <Switch
-                    checked={currentConfig.dryRun}
-                    onCheckedChange={(checked) => updateCurrent({ dryRun: checked })}
-                    aria-label="Dry-Run 模拟模式"
-                  />
-                </div>
-              </div>
-
               {/* Grouped Provider Preset Selector */}
               <div className="flex flex-col gap-2.5">
                 <div className="flex items-center justify-between gap-2">
@@ -496,7 +481,17 @@ export function SettingsDrawer() {
                     <Input
                       type={showKey ? "text" : "password"}
                       value={currentConfig.apiKey}
-                      onChange={(e) => updateCurrent({ apiKey: e.target.value })}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        const isRealInput =
+                          val.trim().length > 0 &&
+                          !val.includes("••") &&
+                          !val.includes("****");
+                        updateCurrent({
+                          apiKey: val,
+                          ...(isRealInput ? { dryRun: false } : {}),
+                        });
+                      }}
                       placeholder={
                         currentPreset?.requiresApiKey === false
                           ? "无需密钥（可直接留空）"
@@ -878,6 +873,83 @@ export function SettingsDrawer() {
                       </div>
                       <p className="mt-1 break-all text-muted">{tabResult.message}</p>
                     </div>
+                  </div>
+                ) : null}
+              </div>
+
+              {/* Collapsed-by-default Developer / Debug Disclosure */}
+              <div className="flex flex-col gap-2">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  aria-expanded={showDevOptions}
+                  onClick={() => setShowDevOptions((v) => !v)}
+                  className="w-full justify-between px-2.5 text-muted hover:text-ink"
+                >
+                  <span className="flex items-center gap-2">
+                    <GearSix className="size-3.5" />
+                    <span>开发者调试选项</span>
+                  </span>
+                  {showDevOptions ? (
+                    <CaretUp className="size-3.5" />
+                  ) : (
+                    <CaretDown className="size-3.5" />
+                  )}
+                </Button>
+
+                {showDevOptions ? (
+                  <div className="rounded-md border border-hairline bg-sunken/70 p-4 flex flex-col gap-4">
+                    <div className="flex items-center justify-between gap-4">
+                      <div>
+                        <div className="text-sm font-medium text-ink">Dry-Run 模拟模式</div>
+                        <p className="text-xs text-muted mt-0.5">
+                          开启后仅本能力返回本地占位样片，不发送外部 API 请求。
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2.5 shrink-0">
+                        <Badge
+                          variant={currentConfig.dryRun ? "amber" : "neutral"}
+                          className="font-mono"
+                        >
+                          {currentConfig.dryRun ? "ON" : "OFF"}
+                        </Badge>
+                        <Switch
+                          checked={currentConfig.dryRun}
+                          onCheckedChange={(checked) => updateCurrent({ dryRun: checked })}
+                          aria-label="Dry-Run 模拟模式"
+                        />
+                      </div>
+                    </div>
+
+                    {activeTab === "text" &&
+                    (currentPreset?.protocol === "openai" ||
+                      currentPreset?.protocol === "openai-compatible" ||
+                      !currentPreset) ? (
+                      <div className="flex flex-col gap-1.5 border-t border-hairline pt-3">
+                        <span className="text-sm font-medium text-ink">接口协议 (Wire API)</span>
+                        <Select
+                          value={
+                            extra.wireApi === "openai-responses"
+                              ? "openai-responses"
+                              : "openai-completions"
+                          }
+                          onValueChange={(v) => updateExtra({ wireApi: v })}
+                        >
+                          <SelectTrigger aria-label="文本接口协议">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="openai-completions">
+                              openai-completions (/chat/completions)
+                            </SelectItem>
+                            <SelectItem value="openai-responses">
+                              openai-responses (/responses)
+                            </SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    ) : null}
                   </div>
                 ) : null}
               </div>

@@ -13,6 +13,7 @@ import {
 } from "../components/ui";
 import { CommandPalette } from "../components/CommandPalette";
 import { ContactSheet } from "../components/ContactSheet";
+import { CopilotDrawer } from "../components/CopilotDrawer";
 import { DockedInspector } from "../components/DockedInspector";
 import { HomePage } from "../pages/HomePage";
 import { MonitorStage } from "../components/MonitorStage";
@@ -776,6 +777,13 @@ describe("Provider presets & SettingsDrawer", () => {
     expect(screen.getByText("采样温度 (Temperature)")).toBeTruthy();
     expect(screen.getByText("最大输出 Token (Max Tokens)")).toBeTruthy();
 
+    // Dry-Run mock mode is hidden by default until expanding 开发者调试选项
+    expect(screen.queryByLabelText("Dry-Run 模拟模式")).toBeNull();
+    expect(screen.queryByText("模拟")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /开发者调试选项/ }));
+    expect(screen.getByLabelText("Dry-Run 模拟模式")).toBeTruthy();
+    expect(screen.getByLabelText("文本接口协议")).toBeTruthy();
+
     // Switch to Image via overview card
     const overviewGroup = screen.getByRole("group", { name: "引擎状态概览" });
     const overviewButtons = overviewGroup.querySelectorAll("button");
@@ -793,5 +801,51 @@ describe("Provider presets & SettingsDrawer", () => {
     expect(screen.getByText("默认音色预设")).toBeTruthy();
     expect(screen.getByText("默认语速 (Speed)")).toBeTruthy();
     expect(screen.getByText("MiniMax GroupId（可选）")).toBeTruthy();
+  });
+
+  it("renders CopilotDrawer confirmation cards once (no duplicate bubble) and shows error details", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => [
+        {
+          id: "m1",
+          projectId: "proj-1",
+          role: "tool",
+          content: "修改镜头 S01 的提示词",
+          toolCallId: "tc1",
+          toolName: "update_shot_prompt",
+          confirmation: {
+            id: "conf-1",
+            projectId: "proj-1",
+            toolName: "update_shot_prompt",
+            args: { shotId: "shot-1" },
+            summary: "修改镜头 S01 的提示词",
+            status: "rejected",
+            error: "Shot not found: shot-1",
+            createdAt: "2026-01-01T00:00:00.000Z",
+          },
+          createdAt: "2026-01-01T00:00:00.000Z",
+        },
+      ],
+    } as Response);
+
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <TooltipProvider>
+          <IconContext.Provider value={{ weight: "regular", size: 16 }}>
+            <CopilotDrawer projectId="proj-1" />
+          </IconContext.Provider>
+        </TooltipProvider>
+      </QueryClientProvider>,
+    );
+
+    const summaryNodes = await screen.findAllByText("修改镜头 S01 的提示词");
+    expect(summaryNodes.length).toBe(1);
+    expect(screen.getByText("Shot not found: shot-1")).toBeTruthy();
   });
 });

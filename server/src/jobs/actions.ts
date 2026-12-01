@@ -32,6 +32,7 @@ interface PlanPayload {
 
 function extractJsonObject(raw: string): PlanPayload {
   const cleaned = raw
+    .replace(/<think>[\s\S]*?<\/think>/gi, "")
     .trim()
     .replace(/^```(?:json)?\s*/i, "")
     .replace(/```\s*$/i, "")
