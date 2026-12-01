@@ -48,6 +48,7 @@ export const STUDIO_THEMES: StudioThemeDefinition[] = [
 ];
 
 export type DensityCols = 3 | 4 | 5 | 6;
+export type StudioView = "monitor" | "grid";
 export type StudioDrawer = "none" | "inspector" | "cast" | "copilot" | "settings" | "export";
 export type InspectorTab = "edit" | "versions";
 
@@ -110,6 +111,8 @@ export interface AnimaticState {
 interface StudioState {
   theme: StudioTheme;
   densityCols: DensityCols;
+  studioView: StudioView;
+  inspectorDocked: boolean;
   selectedShotId: string | null;
   activeDrawer: StudioDrawer;
   inspectorTab: InspectorTab;
@@ -125,6 +128,8 @@ interface StudioState {
   setTheme: (theme: StudioTheme) => void;
   toggleTheme: () => void;
   setDensityCols: (cols: DensityCols) => void;
+  setStudioView: (view: StudioView) => void;
+  toggleInspectorDocked: () => void;
   selectShot: (shotId: string | null, openInspector?: boolean) => void;
   openDrawer: (drawer: StudioDrawer, tab?: InspectorTab) => void;
   closeDrawer: () => void;
@@ -144,6 +149,8 @@ interface StudioState {
 export const useStudioStore = create<StudioState>((set, get) => ({
   theme: readInitialTheme(),
   densityCols: readInitialDensity(),
+  studioView: "monitor",
+  inspectorDocked: true,
   selectedShotId: null,
   activeDrawer: "none",
   inspectorTab: "edit",
@@ -186,6 +193,11 @@ export const useStudioStore = create<StudioState>((set, get) => ({
     }
     set({ densityCols });
   },
+
+  setStudioView: (studioView) => set({ studioView }),
+
+  toggleInspectorDocked: () =>
+    set((state) => ({ inspectorDocked: !state.inspectorDocked })),
 
   selectShot: (shotId, openInspector = false) =>
     set((state) => ({

@@ -6,9 +6,11 @@ Single source of truth for KomaSlate v2 visual system, component architecture, l
 
 ## 1. Design Philosophy & Principles
 
-- **Obsidian Darkroom + Sharp Tool Craft**: A low-luminance obsidian darkroom neutral canvas (`#09090B`) with layered multi-tonal surfaces (`#111216` / `#181A20`), translucent luminance-tuned hairlines (`rgba(255,255,255,0.08)`), and subtle top specular catchlights (`inset 0 1px 0 var(--ks-specular)`) lets storyboard artwork and video frames carry 100% of the visual chroma. Zero decorative gradients or comic clutter; subtle `.ks-spotlight` overhead ambient light is reserved exclusively for HomePage framing, and `glass` buttons are reserved strictly for floating ShotCard hover docks.
-- **Studio Neutral Chrome + Reserved Amber Accent**: Standard action buttons (`Button variant="primary"`) use crisp high-contrast Studio Neutral (`bg-ink text-ground`). Signature Amber (`Button variant="accent"`, `bg-amber text-amber-ink`) is reserved strictly for the single primary creation CTA and active playhead controls.
-- **Contact-Sheet First**: The Contact Sheet occupies **≥ 85%** of the Studio viewport by default. Secondary workflows (Inspector, Cast Bible, Copilot, Settings, Export) live in crisp slide-over sheets or focused modal dialogs, supplemented by a `cmdk` global `CommandPalette`.
+- **Obsidian Darkroom + Sharp Tool Craft**: A low-luminance obsidian darkroom neutral canvas (`#09090B`) with layered multi-tonal surfaces (`#111216` / `#181A20`), translucent luminance-tuned hairlines (`rgba(255,255,255,0.08)`), and subtle top specular catchlights (`inset 0 1px 0 var(--ks-specular)`) lets storyboard artwork and video frames carry 100% of the visual chroma. Zero decorative gradients or comic clutter; `glass` buttons are reserved strictly for floating media hover docks.
+- **Studio Neutral Chrome + Reserved Amber Accent**: Standard action buttons (`Button variant="primary"`) use crisp high-contrast Studio Neutral (`bg-ink text-ground`). Signature Amber (`Button variant="accent"`, `bg-amber text-amber-ink`) is reserved strictly for the single primary creation CTA (`CreateProjectDialog`) and active playhead / lock controls.
+- **Studio Console & Dual-Mode Workstation**:
+  - **Home Console (`HomePage` + `CreateProjectDialog`)**: Full-height split shell (`h-dvh`) with a slim `228px` Studio Rail (brand mark, `+ 新建分镜`, navigation, 1-click 4-theme swatch strip) paired with a spacious 3-column Portfolio Gallery (`项目片场`) and live search. Creation lives inside the focused `CreateProjectDialog` (`max-w-xl`) featuring 4 real cinema visual style cards (`/styles/cinematic.jpg`, `/styles/anime.jpg`, `/styles/closeup.jpg`, `/styles/noir.jpg`), segmented aspect ratio selector, and `⌘Enter` submit.
+  - **Director Workstation (`TopBar` + `MonitorStage` + `FilmstripTrack` + `DockedInspector` / `ContactSheet`)**: Viewport-locked `h-dvh` workspace anchored by an ultra-clean `48px` (`h-12`) `TopBar` with a 2-segment mode switcher (`监视器` `monitor` | `全景灯箱` `grid`), `⋯` Studio Overflow menu, and right inspector toggle (`SidebarSimple`). `monitor` mode centers the big `MonitorStage` viewport + integrated `44px` transport strip over a `156px` horizontal 35mm `FilmstripTrack`, flanked by a persistent `348px` auto-saving `DockedInspector` (`600ms` debounce, inline `VersionCompare`). `grid` mode switches the center pane to the `ContactSheet` lightbox; double-clicking any `ShotCard` jumps directly into `monitor` mode on that shot.
 - **Creator-Native Language**: Primary UI copy is concise Chinese. Internal engine terms (`SQLite`, `pi-agent-core`, `BYOK`) never leak into creator-facing chrome.
 
 ---
@@ -108,22 +110,24 @@ All spacing uses the 4px cadence: `4px` (`1`), `8px` (`2`), `12px` (`3`), `16px`
 ### Fixed Chrome Dimensions
 | Region | Height / Width | Tailwind Token | Notes |
 | --- | --- | --- | --- |
-| `TopBar` | `48px` height | `h-12` | Single-row studio & home header |
+| `HomePage` Studio Rail | `228px` width | `w-[228px]` | Left navigation rail (`BrandLogo`, `+ 新建分镜`, nav items, 4-theme swatch strip) |
+| `CreateProjectDialog` | `576px` max-width | `DialogContent className="max-w-xl"` | Story composer, 4 visual style cards, aspect ratio selector |
+| `TopBar` | `48px` height | `h-12` | Studio header (back/title, 2-segment mode switcher, cast/batch/export, overflow `⋯`, inspector toggle) |
+| `MonitorStage` Transport | `44px` height | `h-11` | Integrated Animatic scrubber, play/pause, shot counter & timecode |
+| `FilmstripTrack` | `156px` height | `h-[156px]` | 35mm horizontal filmstrip timeline (`h-8` filter/progress strip + `w-[164px]` frames) |
+| `DockedInspector` | `348px` width | `w-[348px]` | Persistent desktop right panel (`600ms` auto-save + `VersionCompare`); `<lg` falls back to `Sheet` |
 | `SubToolbar` | `44px` height | `h-11` | ContactSheet filter, density zoom, reorder, add shot |
-| `AnimaticRail` | `56px` height | `h-14` | Fixed bottom transport bar (`Space`, scrub, subtitle, audio) |
-| `InspectorDrawer` | `440px` width | `SheetContent size="md"` (`w-[440px]`) | Shot detail, prompt/dialogue/seed/cast, VersionCompare |
+| `AnimaticRail` | `56px` height | `h-14` | Bottom transport bar in `grid` mode (`Space`, scrub, subtitle, audio) |
 | `CastDrawer` | `440px` width | `SheetContent size="md"` (`w-[440px]`) | Project `stylePrompt` + Character Bible |
 | `CopilotDrawer` | `440px` width | `SheetContent size="md"` (`w-[440px]`) | Streamed AI director assistant + confirmation cards |
 | `SettingsDrawer` | `560px` width | `SheetContent size="lg"` (`w-[560px]`) | 4 independent capability tabs (`Text`, `Image`, `Video`, `TTS`) |
 | `ExportModal` | `600px` max-width | `DialogContent className="max-w-[600px]"` | Track ① MP4 render + Track ② NLE ZIP pack |
 
-### Contact Sheet & ShotCard Proportions
-- **ContactSheet default area**: **≥ 85%** of Studio viewport.
-- **ContactSheet padding**: `20px` (`p-5`).
-- **Grid gap**: `16px` (`gap-4`) at `3`–`4` columns; `12px` (`gap-3`) at `5`–`6` columns.
-- **ShotCard body padding**: `12px` (`p-3`).
-- **ShotCard artwork ratio**: **≥ 65%** of total card area, faithfully matching project aspect ratio (`16:9`, `9:16`, `1:1`, `4:3`).
-- **Density adaptation**: At `5`–`6` columns, secondary summary copy collapses smoothly while **never hiding the artwork thumbnail or `S01` badge**.
+### Studio Console & Contact Sheet Proportions
+- **HomePage Gallery**: `grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6` edge-to-edge `16:9` cards with bottom-left `aspectRatio · N 镜` glass badge and single-line title + relative time.
+- **MonitorStage Viewport**: Viewport-constrained (`flex-1 min-h-0`) cinema monitor respecting project aspect ratio without vertical overflow, with bottom-center glass action dock and optical `DirectorGuidesOverlay`.
+- **ContactSheet (`grid` mode)**: `20px` (`p-5`) padding; `16px` (`gap-4`) at `3`–`4` columns, `12px` (`gap-3`) at `5`–`6` columns.
+- **ShotCard body padding**: `12px` (`p-3`); artwork ratio **≥ 65%** of card area matching project aspect ratio (`16:9`, `9:16`, `1:1`, `4:3`). At `5`–`6` columns, secondary summary copy collapses smoothly while **never hiding the artwork thumbnail or `S01` badge**.
 
 ---
 
@@ -199,7 +203,8 @@ All spacing uses the 4px cadence: `4px` (`1`), `8px` (`2`), `12px` (`3`), `16px`
   - `18px` (`size-[18px]`) — TopBar / AnimaticRail primary transport icons
   - `20px` (`size-5`) — EmptyState & modal hero icons
 - **Brand Assets**:
-  - `/brand/komaslate-mark.png` + `/favicon.svg` (obsidian `#09090B` + amber `#F59E0B` + white `#F4F4F5` 2x2 storyboard clapper mark), rendered in both Home and Studio TopBars via `BrandLogo` (`size="md"` on Home, `size="sm"` on Studio).
+  - `/brand/komaslate-mark.png` + `/favicon.svg` (obsidian `#09090B` + amber `#F59E0B` + white `#F4F4F5` 2x2 storyboard clapper mark), rendered in both the `HomePage` Studio Rail (`size="md"`) and Studio `TopBar` (`size="sm"`) via `BrandLogo`.
+  - Real cinema style reference thumbnails in `web/public/styles/` (`cinematic.jpg`, `anime.jpg`, `closeup.jpg`, `noir.jpg`) used inside `CreateProjectDialog`.
 - **Zero-Emoji Contract**: Strictly zero Unicode emojis in UI copy, placeholders, button labels, or documentation.
 
 ---
@@ -218,9 +223,12 @@ All spacing uses the 4px cadence: `4px` (`1`), `8px` (`2`), `12px` (`3`), `16px`
 
 All single-key and navigation shortcuts are **strictly ignored** when focus is inside `input`, `textarea`, `select`, or `[contenteditable]`, or when an open modal/sheet handles `Esc`.
 
-- `Space`: Play / pause Animatic on Contact Sheet
+- `Space`: Play / pause Animatic transport (`MonitorStage` / `AnimaticRail`)
 - `←` / `→`: Previous / next shot
 - `R`: Retake keyframe for selected shot
 - `L`: Toggle lock for selected shot
-- `Cmd/Ctrl + K`: Toggle Copilot drawer (`⌘K`)
+- `Cmd/Ctrl + K`: Toggle global `CommandPalette` (`⌘K`)
+- `Cmd/Ctrl + J`: Toggle AI Director Copilot (`⌘J`)
+- `Shift + G`: Toggle `directorGuides` overlay
+- `Shift + C`: Trigger `ClapperOverlay` production slate
 - `Esc`: Close active drawer / modal (handled natively by Radix Dialog)

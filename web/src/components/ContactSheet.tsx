@@ -51,10 +51,21 @@ export function ContactSheet({
   const selectedShotId = useStudioStore((s) => s.selectedShotId);
   const selectShot = useStudioStore((s) => s.selectShot);
   const openDrawer = useStudioStore((s) => s.openDrawer);
+  const setInspectorTab = useStudioStore((s) => s.setInspectorTab);
+  const inspectorDocked = useStudioStore((s) => s.inspectorDocked);
+  const setStudioView = useStudioStore((s) => s.setStudioView);
   const animaticShotId = useStudioStore((s) => s.animatic.currentShotId);
   const animaticPlaying = useStudioStore((s) => s.animatic.playing);
   const directorGuides = useStudioStore((s) => s.directorGuides);
   const toggleDirectorGuides = useStudioStore((s) => s.toggleDirectorGuides);
+
+  const shouldOpenSheetInspector = () => {
+    if (!inspectorDocked) return true;
+    if (typeof window !== "undefined" && typeof window.matchMedia === "function") {
+      return !window.matchMedia("(min-width: 1024px)").matches;
+    }
+    return false;
+  };
 
   const [draggedShotId, setDraggedShotId] = useState<string | null>(null);
   const [filter, setFilter] = useState<ShotFilter>("all");
@@ -276,16 +287,23 @@ export function ContactSheet({
                   animaticShotId === shot.id && (animaticPlaying || selectedShotId === shot.id)
                 }
                 onSelect={() => {
-                  selectShot(shot.id, true);
-                  openDrawer("inspector", "edit");
+                  const openSheet = shouldOpenSheetInspector();
+                  selectShot(shot.id, openSheet);
+                  if (openSheet) openDrawer("inspector", "edit");
+                }}
+                onDoubleClick={() => {
+                  selectShot(shot.id, false);
+                  setStudioView("monitor");
                 }}
                 onOpenTheater={onOpenTheater ? () => onOpenTheater(shot) : undefined}
                 onRetakeKeyframe={() => onRetakeKeyframe(shot)}
                 onGenerateVideo={() => onGenerateVideo(shot)}
                 onToggleLock={() => onToggleLock(shot)}
                 onOpenCompare={() => {
-                  selectShot(shot.id, true);
-                  openDrawer("inspector", "versions");
+                  const openSheet = shouldOpenSheetInspector();
+                  selectShot(shot.id, openSheet);
+                  setInspectorTab("versions");
+                  if (openSheet) openDrawer("inspector", "versions");
                 }}
                 onDragStart={handleDragStart(shot.id)}
                 onDragOver={handleDragOver}

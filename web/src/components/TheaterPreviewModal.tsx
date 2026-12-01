@@ -329,12 +329,33 @@ export function TheaterPreviewModal({
         </div>
 
         {/* Full-Stage Darkroom Viewport */}
-        <div className="relative bg-black flex items-center justify-center min-h-[320px] h-[54vh] overflow-hidden">
+        <div
+          className="relative bg-black flex items-center justify-center min-h-[320px] h-[54vh] overflow-hidden"
+          style={{ containerType: "size" }}
+        >
           {activeShot ? (
             <>
               <div
-                className="relative max-h-full max-w-full flex items-center justify-center"
-                style={{ aspectRatio: aspectRatioCss(aspectRatio) }}
+                className="relative max-h-full max-w-full flex items-center justify-center overflow-hidden"
+                style={{
+                  aspectRatio: aspectRatioCss(aspectRatio),
+                  width:
+                    aspectRatio === "9:16"
+                      ? "min(100cqw, calc(100cqh * 9 / 16))"
+                      : aspectRatio === "1:1"
+                        ? "min(100cqw, 100cqh)"
+                        : aspectRatio === "4:3"
+                          ? "min(100cqw, calc(100cqh * 4 / 3))"
+                          : "min(100cqw, calc(100cqh * 16 / 9))",
+                  height:
+                    aspectRatio === "9:16"
+                      ? "min(100cqh, calc(100cqw * 16 / 9))"
+                      : aspectRatio === "1:1"
+                        ? "min(100cqh, 100cqw)"
+                        : aspectRatio === "4:3"
+                          ? "min(100cqh, calc(100cqw * 3 / 4))"
+                          : "min(100cqh, calc(100cqw * 9 / 16))",
+                }}
               >
                 {videoSrc ? (
                   <video
@@ -344,7 +365,7 @@ export function TheaterPreviewModal({
                     poster={imageSrc}
                     playsInline
                     muted={Boolean(audioSrc)}
-                    className={`max-h-[54vh] w-full h-full object-contain ${
+                    className={`w-full h-full object-contain ${
                       filmStockMode ? "ks-film-stock" : ""
                     }`}
                   />
@@ -352,7 +373,7 @@ export function TheaterPreviewModal({
                   <img
                     src={imageSrc}
                     alt={activeShot.title || formatShotCode(activeShot.shotNumber)}
-                    className={`max-h-[54vh] w-full h-full object-contain select-none ${
+                    className={`w-full h-full object-contain select-none ${
                       filmStockMode ? "ks-film-stock" : ""
                     }`}
                   />

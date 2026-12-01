@@ -26,18 +26,18 @@ export function DirectorGuidesOverlay() {
   return (
     <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
       {/* 2.39:1 Scope letterbox hairlines */}
-      <div className="absolute inset-x-0 top-[12.8%] border-t border-amber/40" />
-      <div className="absolute inset-x-0 bottom-[12.8%] border-t border-amber/40" />
+      <div className="absolute inset-x-0 top-[12.8%] border-t border-white/25" />
+      <div className="absolute inset-x-0 bottom-[12.8%] border-t border-white/25" />
 
       {/* 85% Action-Safe dashed frame */}
-      <div className="absolute inset-[7.5%] rounded-sm border border-dashed border-white/35" />
+      <div className="absolute inset-[7.5%] rounded-sm border border-dashed border-white/25" />
 
       {/* Center optical crosshair */}
-      <span className="absolute left-1/2 top-1/2 h-px w-3.5 -translate-x-1/2 -translate-y-1/2 bg-amber/80" />
-      <span className="absolute left-1/2 top-1/2 h-3.5 w-px -translate-x-1/2 -translate-y-1/2 bg-amber/80" />
+      <span className="absolute left-1/2 top-1/2 h-px w-3 -translate-x-1/2 -translate-y-1/2 bg-white/40" />
+      <span className="absolute left-1/2 top-1/2 h-3 w-px -translate-x-1/2 -translate-y-1/2 bg-white/40" />
 
       {/* 24P corner telemetry */}
-      <span className="absolute bottom-1.5 right-2 font-mono text-xs font-medium text-amber/90 tabular-nums drop-shadow-sm">
+      <span className="absolute bottom-1.5 right-2 font-mono text-xs font-medium text-white/60 tabular-nums">
         24P
       </span>
     </div>
@@ -52,6 +52,7 @@ interface ShotCardProps {
   selected: boolean;
   isAnimaticActive: boolean;
   onSelect: () => void;
+  onDoubleClick?: () => void;
   onOpenTheater?: () => void;
   onRetakeKeyframe: () => void;
   onGenerateVideo: () => void;
@@ -70,6 +71,7 @@ export function ShotCard({
   selected,
   isAnimaticActive,
   onSelect,
+  onDoubleClick,
   onOpenTheater,
   onRetakeKeyframe,
   onGenerateVideo,
@@ -104,7 +106,7 @@ export function ShotCard({
       onDragOver={onDragOver}
       onDrop={onDrop}
       onClick={onSelect}
-      onDoubleClick={() => onOpenTheater?.()}
+      onDoubleClick={() => (onDoubleClick ? onDoubleClick() : onOpenTheater?.())}
       className={`group relative flex flex-col rounded-md border bg-surface shadow-specular overflow-hidden cursor-pointer transition-colors duration-150 ease-craft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber/70 focus-visible:ring-offset-1 focus-visible:ring-offset-ground ${borderClass}`}
     >
       {/* Artwork Stage (>= 68% visual dominance, NEVER hidden even in 5-6 col zoom) */}

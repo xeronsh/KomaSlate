@@ -4,19 +4,25 @@ import {
   CaretDown,
   Check,
   CircleNotch,
+  Crosshair,
+  DotsThree,
   DownloadSimple,
+  FilmSlate,
   FilmStrip,
   GearSix,
   Image,
   MagicWand,
   MagnifyingGlass,
-  Palette,
+  MonitorPlay,
+  SidebarSimple,
   Sparkle,
   SpeakerHigh,
+  SquaresFour,
   UsersThree,
 } from "@phosphor-icons/react";
 import type { Job, Project } from "@komaslate/shared";
 import { playClapperSnap } from "../lib/clapperAudio";
+import { cn } from "../lib/cn";
 import { STUDIO_THEMES, useStudioStore } from "../stores/studioStore";
 import { BrandLogo } from "./BrandLogo";
 import {
@@ -36,68 +42,10 @@ const BRAND_EASTER_CLICKS_REQUIRED = 5;
 const BRAND_EASTER_WINDOW_MS = 2000;
 let recentBrandClickTimestamps: number[] = [];
 
-function ThemePaletteMenu() {
-  const theme = useStudioStore((s) => s.theme);
-  const setTheme = useStudioStore((s) => s.setTheme);
-
-  return (
-    <DropdownMenu>
-      <SimpleTooltip content="切换配色主题">
-        <DropdownMenuTrigger asChild>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label="切换配色主题"
-          >
-            <Palette className="size-4" />
-          </Button>
-        </DropdownMenuTrigger>
-      </SimpleTooltip>
-
-      <DropdownMenuContent align="end" className="w-64">
-        <DropdownMenuLabel>摄影暗房主题</DropdownMenuLabel>
-        <DropdownMenuSeparator />
-        {STUDIO_THEMES.map((t) => {
-          const active = theme === t.id;
-          return (
-            <DropdownMenuItem
-              key={t.id}
-              onSelect={() => setTheme(t.id)}
-              className="flex items-center justify-between gap-2.5 py-2"
-            >
-              <span className="flex items-center gap-2.5 min-w-0">
-                <span
-                  aria-hidden="true"
-                  className="inline-flex size-5 shrink-0 items-center justify-center rounded-full border border-border-strong shadow-specular"
-                  style={{ backgroundColor: t.swatchGround }}
-                >
-                  <span
-                    className="size-2.5 rounded-full border border-black/15"
-                    style={{ backgroundColor: t.swatchAccent }}
-                  />
-                </span>
-                <span className="flex flex-col min-w-0">
-                  <span className="text-sm font-medium text-ink leading-tight truncate">
-                    {t.label}
-                  </span>
-                  <span className="text-xs text-muted leading-tight truncate">
-                    {t.description}
-                  </span>
-                </span>
-              </span>
-              {active ? <Check className="size-4 text-amber shrink-0" /> : null}
-            </DropdownMenuItem>
-          );
-        })}
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
-}
-
 export type BatchKind = "portraits" | "keyframes" | "videos" | "tts";
 
 interface TopBarProps {
-  mode: "home" | "studio";
+  mode?: "studio";
   project?: Project;
   characterCount?: number;
   activeJob?: Job | null;
@@ -107,7 +55,6 @@ interface TopBarProps {
 }
 
 export function TopBar({
-  mode,
   project,
   characterCount = 0,
   activeJob,
@@ -115,6 +62,16 @@ export function TopBar({
   onPlan,
   onOpenCommandPalette,
 }: TopBarProps) {
+  const theme = useStudioStore((s) => s.theme);
+  const setTheme = useStudioStore((s) => s.setTheme);
+  const studioView = useStudioStore((s) => s.studioView);
+  const setStudioView = useStudioStore((s) => s.setStudioView);
+  const inspectorDocked = useStudioStore((s) => s.inspectorDocked);
+  const toggleInspectorDocked = useStudioStore((s) => s.toggleInspectorDocked);
+  const directorGuides = useStudioStore((s) => s.directorGuides);
+  const toggleDirectorGuides = useStudioStore((s) => s.toggleDirectorGuides);
+  const filmStockMode = useStudioStore((s) => s.filmStockMode);
+  const toggleFilmStockMode = useStudioStore((s) => s.toggleFilmStockMode);
   const triggerClapper = useStudioStore((s) => s.triggerClapper);
   const openDrawer = useStudioStore((s) => s.openDrawer);
   const activeDrawer = useStudioStore((s) => s.activeDrawer);
@@ -137,52 +94,9 @@ export function TopBar({
   const isJobActive =
     Boolean(activeJob) && (activeJob?.status === "running" || activeJob?.status === "queued");
 
-  if (mode === "home") {
-    return (
-      <header className="sticky top-0 z-topbar h-12 shrink-0 px-4 sm:px-6 flex items-center justify-between gap-3 select-none">
-        <Link
-          to="/"
-          onClick={handleBrandClick}
-          className="flex items-center gap-2 shrink-0 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber/70 focus-visible:ring-offset-1 focus-visible:ring-offset-ground"
-        >
-          <BrandLogo size="md" />
-        </Link>
-
-        <div className="flex items-center gap-1.5 shrink-0">
-          {onOpenCommandPalette ? (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={onOpenCommandPalette}
-              className="gap-2 text-muted hover:text-ink"
-              aria-label="打开命令面板"
-            >
-              <MagnifyingGlass className="size-3.5" />
-              <span className="hidden sm:inline">搜索</span>
-              <Kbd>⌘K</Kbd>
-            </Button>
-          ) : null}
-
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => openDrawer(activeDrawer === "settings" ? "none" : "settings")}
-            className={activeDrawer === "settings" ? "bg-surface-hover text-ink" : undefined}
-            aria-label="设置"
-          >
-            <GearSix className="size-4" />
-            <span className="hidden sm:inline">设置</span>
-          </Button>
-
-          <ThemePaletteMenu />
-        </div>
-      </header>
-    );
-  }
-
   return (
     <header className="sticky top-0 z-topbar h-12 shrink-0 border-b border-hairline bg-ground/90 backdrop-blur-md px-4 flex items-center justify-between gap-3 select-none">
-      {/* Left: Back Link + Brand Logo + Project Title + Aspect Ratio */}
+      {/* Cluster 1: Back + BrandLogo + Project Title & Aspect Ratio */}
       <div className="flex items-center gap-2 min-w-0">
         <SimpleTooltip content="返回项目库">
           <Button variant="ghost" size="sm" asChild>
@@ -206,7 +120,7 @@ export function TopBar({
 
         {project ? (
           <div className="flex items-center gap-2 min-w-0">
-            <h1 className="text-sm font-medium text-ink truncate max-w-[140px] sm:max-w-[240px]">
+            <h1 className="text-sm font-medium text-ink truncate max-w-[120px] sm:max-w-[200px]">
               {project.title || "未命名项目"}
             </h1>
             <span className="hidden sm:inline font-mono text-xs text-muted tabular-nums shrink-0">
@@ -216,41 +130,62 @@ export function TopBar({
         ) : null}
       </div>
 
-      {/* Center: Command Palette Pill OR Live Progress Pill */}
-      <div className="hidden md:flex flex-1 justify-center max-w-sm">
+      {/* Cluster 2: 2-Segment Mode Switcher + Live Job Pill (only when active) */}
+      <div className="flex items-center gap-2.5 shrink-0">
+        <div
+          role="group"
+          aria-label="工作区视图模式"
+          className="inline-flex items-center rounded-md border border-hairline bg-sunken p-0.5"
+        >
+          <Button
+            type="button"
+            variant={studioView === "monitor" ? "secondary" : "ghost"}
+            size="sm"
+            aria-pressed={studioView === "monitor"}
+            onClick={() => setStudioView("monitor")}
+            className={cn(
+              "h-6 px-2.5 gap-1.5",
+              studioView === "monitor" ? "text-ink" : "text-muted hover:text-ink",
+            )}
+          >
+            <MonitorPlay className="size-3.5" />
+            <span className="hidden sm:inline">监视器</span>
+          </Button>
+          <Button
+            type="button"
+            variant={studioView === "grid" ? "secondary" : "ghost"}
+            size="sm"
+            aria-pressed={studioView === "grid"}
+            onClick={() => setStudioView("grid")}
+            className={cn(
+              "h-6 px-2.5 gap-1.5",
+              studioView === "grid" ? "text-ink" : "text-muted hover:text-ink",
+            )}
+          >
+            <SquaresFour className="size-3.5" />
+            <span className="hidden sm:inline">全景灯箱</span>
+          </Button>
+        </div>
+
         {isJobActive && activeJob ? (
-          <SimpleTooltip content={activeJob.message ?? "后台任务执行中，点击打开命令面板"}>
+          <SimpleTooltip content={activeJob.message ?? "后台任务执行中"}>
             <Button
               variant="outline"
               size="sm"
               onClick={onOpenCommandPalette}
-              className="h-7 rounded-full border-info/30 bg-info/10 text-info hover:bg-info/15 hover:border-info/40 px-3 gap-2 max-w-full"
+              className="hidden lg:inline-flex h-7 rounded-full border-info/30 bg-info/10 text-info hover:bg-info/15 hover:border-info/40 px-2.5 gap-1.5 max-w-[200px]"
             >
               <CircleNotch className="size-3.5 animate-spin shrink-0" />
-              <span className="truncate text-xs">{activeJob.message || "正在生成…"}</span>
+              <span className="truncate text-xs">{activeJob.message || "生成中…"}</span>
               <span className="font-mono text-xs tabular-nums shrink-0">
                 {Math.round(activeJob.progress * 100)}%
               </span>
             </Button>
           </SimpleTooltip>
-        ) : (
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={onOpenCommandPalette}
-            className="h-7 w-full max-w-[280px] justify-between rounded-full border-hairline bg-surface/80 px-3 text-xs text-muted hover:text-ink hover:border-border-strong shadow-specular"
-            aria-label="搜索镜头或命令"
-          >
-            <span className="flex items-center gap-2 truncate">
-              <MagnifyingGlass className="size-3.5 shrink-0" />
-              <span className="truncate">搜索镜头或命令…</span>
-            </span>
-            <Kbd>⌘K</Kbd>
-          </Button>
-        )}
+        ) : null}
       </div>
 
-      {/* Right: Quiet Ghost Controls + Separator + Batch Dropdown + Single Primary Export CTA */}
+      {/* Clusters 3-5: Cast + Batch + Primary Export + Overflow Menu + Inspector Toggle */}
       <div className="flex items-center gap-1.5 shrink-0">
         <Button
           variant="ghost"
@@ -266,44 +201,6 @@ export function TopBar({
           <span className="hidden lg:inline">角色</span>
           <span className="font-mono text-xs tabular-nums">{characterCount}</span>
         </Button>
-
-        <SimpleTooltip content="AI 导演助手 (⌘J)">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => openDrawer(activeDrawer === "copilot" ? "none" : "copilot")}
-            className={
-              activeDrawer === "copilot"
-                ? "bg-amber-soft text-amber hover:bg-amber-soft hover:text-amber"
-                : undefined
-            }
-            aria-label="打开项目助手"
-          >
-            <Sparkle className="size-4" />
-            <span className="hidden lg:inline">助手</span>
-          </Button>
-        </SimpleTooltip>
-
-        <SimpleTooltip content="模型与引擎设置">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => openDrawer(activeDrawer === "settings" ? "none" : "settings")}
-            className={
-              activeDrawer === "settings"
-                ? "bg-amber-soft text-amber hover:bg-amber-soft hover:text-amber"
-                : undefined
-            }
-            aria-label="设置"
-          >
-            <GearSix className="size-4" />
-            <span className="hidden xl:inline">设置</span>
-          </Button>
-        </SimpleTooltip>
-
-        <ThemePaletteMenu />
-
-        <Separator orientation="vertical" className="h-4 mx-0.5" />
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -347,6 +244,130 @@ export function TopBar({
           >
             <DownloadSimple className="size-3.5" />
             <span>导出</span>
+          </Button>
+        </SimpleTooltip>
+
+        <DropdownMenu>
+          <SimpleTooltip content="更多工具与主题">
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="icon-sm" aria-label="工作室菜单">
+                <DotsThree className="size-[18px]" />
+              </Button>
+            </DropdownMenuTrigger>
+          </SimpleTooltip>
+          <DropdownMenuContent align="end" className="w-60">
+            <DropdownMenuItem
+              onSelect={() => onOpenCommandPalette?.()}
+              className="justify-between"
+            >
+              <span className="flex items-center gap-2">
+                <MagnifyingGlass className="size-4 text-muted" />
+                <span>命令面板</span>
+              </span>
+              <Kbd>⌘K</Kbd>
+            </DropdownMenuItem>
+
+            <DropdownMenuItem
+              onSelect={() => openDrawer(activeDrawer === "copilot" ? "none" : "copilot")}
+              className="justify-between"
+            >
+              <span className="flex items-center gap-2">
+                <Sparkle className="size-4 text-amber" weight="duotone" />
+                <span>导演助手</span>
+              </span>
+              <Kbd>⌘J</Kbd>
+            </DropdownMenuItem>
+
+            <DropdownMenuSeparator />
+
+            <DropdownMenuItem
+              onSelect={() => toggleDirectorGuides()}
+              className="justify-between"
+            >
+              <span className="flex items-center gap-2">
+                <Crosshair className="size-4 text-muted" />
+                <span>导演构图线 (Shift+G)</span>
+              </span>
+              {directorGuides ? <Check className="size-4 text-amber" /> : null}
+            </DropdownMenuItem>
+
+            <DropdownMenuItem
+              onSelect={() => toggleFilmStockMode()}
+              className="justify-between"
+            >
+              <span className="flex items-center gap-2">
+                <FilmStrip className="size-4 text-muted" />
+                <span>35mm 银盐底片</span>
+              </span>
+              {filmStockMode ? <Check className="size-4 text-amber" /> : null}
+            </DropdownMenuItem>
+
+            <DropdownMenuItem
+              onSelect={() => {
+                triggerClapper(project?.title || "KomaSlate Studio");
+                playClapperSnap();
+              }}
+              className="justify-between"
+            >
+              <span className="flex items-center gap-2">
+                <FilmSlate className="size-4 text-muted" />
+                <span>打板开拍 (Shift+C)</span>
+              </span>
+            </DropdownMenuItem>
+
+            <DropdownMenuSeparator />
+            <DropdownMenuLabel>摄影暗房主题</DropdownMenuLabel>
+            {STUDIO_THEMES.map((t) => {
+              const active = theme === t.id;
+              return (
+                <DropdownMenuItem
+                  key={t.id}
+                  onSelect={() => setTheme(t.id)}
+                  className="justify-between gap-2"
+                >
+                  <span className="flex items-center gap-2 min-w-0">
+                    <span
+                      aria-hidden="true"
+                      className="inline-flex size-4 shrink-0 items-center justify-center rounded-full border border-border-strong"
+                      style={{ backgroundColor: t.swatchGround }}
+                    >
+                      <span
+                        className="size-2 rounded-full border border-black/15"
+                        style={{ backgroundColor: t.swatchAccent }}
+                      />
+                    </span>
+                    <span className="truncate">{t.label}</span>
+                  </span>
+                  {active ? <Check className="size-4 text-amber shrink-0" /> : null}
+                </DropdownMenuItem>
+              );
+            })}
+
+            <DropdownMenuSeparator />
+
+            <DropdownMenuItem
+              onSelect={() => openDrawer(activeDrawer === "settings" ? "none" : "settings")}
+            >
+              <GearSix className="size-4 text-muted" />
+              <span>模型设置</span>
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+
+        <SimpleTooltip content={inspectorDocked ? "收起右侧检查器" : "展开右侧检查器"}>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            onClick={toggleInspectorDocked}
+            aria-label={inspectorDocked ? "收起检查器" : "展开检查器"}
+            aria-pressed={inspectorDocked}
+            className={cn(
+              inspectorDocked
+                ? "bg-surface-hover text-ink"
+                : "text-muted hover:text-ink",
+            )}
+          >
+            <SidebarSimple className="size-[18px]" />
           </Button>
         </SimpleTooltip>
       </div>

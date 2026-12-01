@@ -12,7 +12,9 @@ import {
 } from "../components/ui";
 import { CommandPalette } from "../components/CommandPalette";
 import { ContactSheet } from "../components/ContactSheet";
+import { DockedInspector } from "../components/DockedInspector";
 import { HomePage } from "../pages/HomePage";
+import { MonitorStage } from "../components/MonitorStage";
 import { ShotCard } from "../components/ShotCard";
 import { handleStudioKeyDown } from "../pages/StudioPage";
 import { useStudioStore } from "../stores/studioStore";
@@ -33,6 +35,14 @@ afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
   useStudioStore.getState().setDensityCols(4);
+  useStudioStore.getState().setStudioView("monitor");
+  useStudioStore.setState({
+    inspectorDocked: true,
+    selectedShotId: null,
+    activeDrawer: "none",
+    inspectorTab: "edit",
+    animatic: { playing: false, currentShotId: null, elapsedInShotSec: 0 },
+  });
 });
 
 const SAMPLE_CHARACTER: Character = {
@@ -82,7 +92,7 @@ const SAMPLE_SHOT: Shot = {
 };
 
 describe("HomePage", () => {
-  it("renders Cinema Darkroom hero studio card and project library", async () => {
+  it("renders Studio Console rail, project gallery, and opens CreateProjectDialog with 4 real cinema style cards", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue({
       ok: true,
       status: 200,
@@ -105,18 +115,27 @@ describe("HomePage", () => {
       </QueryClientProvider>,
     );
 
-    const brandMark = screen.getByAltText("KomaSlate");
-    expect(brandMark).toBeTruthy();
-    expect(brandMark.parentElement?.textContent).toBe("KomaSlate");
-    const textarea = screen.getByPlaceholderText(/输入你的故事创意/) as HTMLTextAreaElement;
+    const brandMarks = screen.getAllByAltText("KomaSlate");
+    expect(brandMarks.length).toBeGreaterThanOrEqual(1);
+    expect(brandMarks[0]?.parentElement?.textContent).toBe("KomaSlate");
+    expect(screen.getByRole("heading", { name: "项目片场" })).toBeTruthy();
+    expect(screen.getByPlaceholderText(/搜索项目片名或故事/)).toBeTruthy();
+
+    // Open CreateProjectDialog via "+ 新建分镜"
+    const newButtons = screen.getAllByRole("button", { name: /新建分镜/ });
+    expect(newButtons.length).toBeGreaterThanOrEqual(1);
+    fireEvent.click(newButtons[0]!);
+
+    expect(screen.getByRole("dialog")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "新建分镜项目" })).toBeTruthy();
+    const textarea = screen.getByPlaceholderText(/描述你的故事开场/) as HTMLTextAreaElement;
     expect(textarea).toBeTruthy();
 
-    // 4 story starter pills populate logline on click
+    // 3 story starter pills populate logline on click
     const starterLabels = [
       "赛博雨夜侦探",
       "古刹风雪剑客",
       "凌晨便利店微电影",
-      "未来都市猫咪漫游",
     ];
     for (const label of starterLabels) {
       expect(screen.getByRole("button", { name: label })).toBeTruthy();
@@ -124,34 +143,40 @@ describe("HomePage", () => {
     fireEvent.click(screen.getByRole("button", { name: "赛博雨夜侦探" }));
     expect(textarea.value).toContain("机械义眼侦探陈默");
 
-    // 5 visual style swatch pills inside 视觉画风 group
+    // 4 real cinema visual style cards inside 视觉画风 group
     const styleGroup = screen.getByRole("group", { name: "视觉画风" });
-    const styleLabels = ["电影写实", "新海诚动画", "赛博霓虹", "水墨国漫", "胶片悬疑"];
-    expect(styleGroup.querySelectorAll("button").length).toBe(5);
-    for (const label of styleLabels) {
-      expect(screen.getByRole("button", { name: label })).toBeTruthy();
+    const expectedStyles = [
+      { label: "电影写实", src: "/styles/cinematic.jpg" },
+      { label: "剧场动画", src: "/styles/anime.jpg" },
+      { label: "暖调人像", src: "/styles/closeup.jpg" },
+      { label: "胶片悬疑", src: "/styles/noir.jpg" },
+    ];
+    expect(styleGroup.querySelectorAll("button").length).toBe(4);
+    for (const style of expectedStyles) {
+      expect(screen.getByRole("button", { name: new RegExp(style.label) })).toBeTruthy();
+      const img = screen.getByAltText(style.label) as HTMLImageElement;
+      expect(img.getAttribute("src")).toBe(style.src);
     }
-    expect(screen.getByRole("button", { name: "电影写实" }).getAttribute("aria-pressed")).toBe("true");
-    fireEvent.click(screen.getByRole("button", { name: "赛博霓虹" }));
-    expect(screen.getByRole("button", { name: "赛博霓虹" }).getAttribute("aria-pressed")).toBe("true");
-    expect(screen.getByRole("button", { name: "电影写实" }).getAttribute("aria-pressed")).toBe("false");
+    expect(screen.getByRole("button", { name: /电影写实/ }).getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: /胶片悬疑/ }));
+    expect(screen.getByRole("button", { name: /胶片悬疑/ }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("button", { name: /电影写实/ }).getAttribute("aria-pressed")).toBe("false");
 
-    // Hides raw stylePrompt & optional title inputs until 微调片名与画风参数 is toggled
+    // Hides raw stylePrompt & optional title inputs until 片名与高级词 is toggled
     expect(screen.queryByPlaceholderText("自定义画面风格提示词")).toBeNull();
-    expect(screen.queryByPlaceholderText(/项目片名/)).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: /微调片名与画风参数/ }));
+    expect(screen.queryByPlaceholderText(/项目片名（可选/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /片名与高级词/ }));
     const stylePromptInput = screen.getByPlaceholderText("自定义画面风格提示词") as HTMLInputElement;
     expect(stylePromptInput).toBeTruthy();
-    expect(stylePromptInput.value).toContain("cyberpunk");
-    expect(screen.getByPlaceholderText(/项目片名/)).toBeTruthy();
+    expect(stylePromptInput.value).toContain("noir");
+    expect(screen.getByPlaceholderText(/项目片名（可选/)).toBeTruthy();
 
-    // Accent CTA ("开始创作") + segmented aspect ratio bar
+    // Accent CTA ("创建并生成分镜") + segmented aspect ratio bar
     const submitBtn = screen.getByRole("button", { name: /创建并生成分镜/ });
     const btn16x9 = screen.getByRole("button", { name: /16:9/ });
     const btn9x16 = screen.getByRole("button", { name: /9:16/ });
     const btn1x1 = screen.getByRole("button", { name: /1:1/ });
     expect(submitBtn).toBeTruthy();
-    expect(submitBtn.textContent).toContain("开始创作");
     expect(submitBtn.getAttribute("type")).toBe("submit");
     expect(submitBtn.className).toContain("bg-amber");
     expect(submitBtn.className).toContain("text-amber-ink");
@@ -164,7 +189,7 @@ describe("HomePage", () => {
     expect(btn16x9.getAttribute("aria-pressed")).toBe("false");
   });
 
-  it("populates a curated story logline into the textarea when clicking 随机灵感", () => {
+  it("opens CreateProjectDialog and populates a curated story logline into the textarea when clicking 随机灵感", () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue({
       ok: true,
       status: 200,
@@ -187,7 +212,10 @@ describe("HomePage", () => {
       </QueryClientProvider>,
     );
 
-    const textarea = screen.getByPlaceholderText(/输入你的故事创意/) as HTMLTextAreaElement;
+    const newButtons = screen.getAllByRole("button", { name: /新建分镜/ });
+    fireEvent.click(newButtons[0]!);
+
+    const textarea = screen.getByPlaceholderText(/描述你的故事开场/) as HTMLTextAreaElement;
     expect(textarea.value).toBe("");
 
     const randomBtn = screen.getByRole("button", { name: "随机灵感" });
@@ -579,5 +607,124 @@ describe("studioStore themes and filmmaker Easter eggs", () => {
     useStudioStore.getState().closeClapper();
     expect(useStudioStore.getState().clapper.open).toBe(false);
     expect(useStudioStore.getState().clapper.take).toBe(1);
+  });
+
+  it("defaults studioView to monitor, switches between monitor and grid, and toggles inspectorDocked", () => {
+    const store = useStudioStore.getState();
+    expect(store.studioView).toBe("monitor");
+    expect(store.inspectorDocked).toBe(true);
+
+    store.setStudioView("grid");
+    expect(useStudioStore.getState().studioView).toBe("grid");
+
+    store.setStudioView("monitor");
+    expect(useStudioStore.getState().studioView).toBe("monitor");
+
+    store.toggleInspectorDocked();
+    expect(useStudioStore.getState().inspectorDocked).toBe(false);
+
+    store.toggleInspectorDocked();
+    expect(useStudioStore.getState().inspectorDocked).toBe(true);
+  });
+});
+
+describe("MonitorStage and DockedInspector", () => {
+  it("renders MonitorStage cleanly inside TooltipProvider and IconContext.Provider", () => {
+    const onAddShot = vi.fn();
+    const onRetakeKeyframe = vi.fn();
+    const onGenerateTts = vi.fn();
+    const onGenerateVideo = vi.fn();
+    const onToggleLock = vi.fn();
+    const onOpenTheater = vi.fn();
+
+    render(
+      <TooltipProvider>
+        <IconContext.Provider value={{ weight: "regular", size: 16 }}>
+          <MonitorStage
+            aspectRatio="16:9"
+            shots={[SAMPLE_SHOT]}
+            onAddShot={onAddShot}
+            onRetakeKeyframe={onRetakeKeyframe}
+            onGenerateTts={onGenerateTts}
+            onGenerateVideo={onGenerateVideo}
+            onToggleLock={onToggleLock}
+            onOpenTheater={onOpenTheater}
+          />
+        </IconContext.Provider>
+      </TooltipProvider>,
+    );
+
+    expect(screen.getByLabelText("导演监视器")).toBeTruthy();
+    expect(screen.getByLabelText("监视器走带控制")).toBeTruthy();
+    expect(screen.getByText("S01")).toBeTruthy();
+    expect(screen.getByText("S01 / 01")).toBeTruthy();
+    expect(screen.getAllByText(/这块怀表还在走/).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByLabelText("时间线进度")).toBeTruthy();
+    expect(screen.getByRole("slider")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "重绘首帧" }));
+    fireEvent.click(screen.getByRole("button", { name: "合成配音" }));
+    fireEvent.click(screen.getByRole("button", { name: "生成视频" }));
+    fireEvent.click(screen.getByRole("button", { name: "锁镜" }));
+    fireEvent.click(screen.getByRole("button", { name: "全屏影院" }));
+
+    expect(onRetakeKeyframe).toHaveBeenCalledWith(SAMPLE_SHOT);
+    expect(onGenerateTts).toHaveBeenCalledWith(SAMPLE_SHOT);
+    expect(onGenerateVideo).toHaveBeenCalledWith(SAMPLE_SHOT);
+    expect(onToggleLock).toHaveBeenCalledWith(SAMPLE_SHOT);
+    expect(onOpenTheater).toHaveBeenCalledWith(SAMPLE_SHOT);
+  });
+
+  it("renders DockedInspector cleanly inside TooltipProvider and IconContext.Provider and respects inspectorDocked", () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => [],
+    } as Response);
+
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+
+    const { rerender } = render(
+      <QueryClientProvider client={queryClient}>
+        <TooltipProvider>
+          <IconContext.Provider value={{ weight: "regular", size: 16 }}>
+            <DockedInspector
+              projectId="proj-1"
+              aspectRatio="16:9"
+              shot={SAMPLE_SHOT}
+              characters={[SAMPLE_CHARACTER]}
+            />
+          </IconContext.Provider>
+        </TooltipProvider>
+      </QueryClientProvider>,
+    );
+
+    expect(screen.getByLabelText("镜头检查器")).toBeTruthy();
+    expect(screen.getByText("S01")).toBeTruthy();
+    expect(screen.getByText("已自动保存")).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "镜头参数" })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: /版本对比/ })).toBeTruthy();
+    expect((screen.getByPlaceholderText("例如：雨巷开场") as HTMLInputElement).value).toBe("雨巷开场");
+    expect(screen.getByRole("button", { name: "阿林" }).getAttribute("aria-pressed")).toBe("true");
+
+    useStudioStore.getState().toggleInspectorDocked();
+    rerender(
+      <QueryClientProvider client={queryClient}>
+        <TooltipProvider>
+          <IconContext.Provider value={{ weight: "regular", size: 16 }}>
+            <DockedInspector
+              projectId="proj-1"
+              aspectRatio="16:9"
+              shot={SAMPLE_SHOT}
+              characters={[SAMPLE_CHARACTER]}
+            />
+          </IconContext.Provider>
+        </TooltipProvider>
+      </QueryClientProvider>,
+    );
+
+    expect(screen.queryByLabelText("镜头检查器")).toBeNull();
   });
 });

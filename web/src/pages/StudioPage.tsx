@@ -10,9 +10,11 @@ import { isEditableTarget } from "../lib/shortcuts";
 import { useProjectWebSocket } from "../lib/ws";
 import { useStudioStore } from "../stores/studioStore";
 import { TopBar, type BatchKind } from "../components/TopBar";
+import { MonitorStage } from "../components/MonitorStage";
+import { FilmstripTrack } from "../components/FilmstripTrack";
+import { DockedInspector } from "../components/DockedInspector";
 import { ContactSheet } from "../components/ContactSheet";
 import { AnimaticRail } from "../components/AnimaticRail";
-import { InspectorDrawer } from "../components/InspectorDrawer";
 import { CastDrawer } from "../components/CastDrawer";
 import { CopilotDrawer } from "../components/CopilotDrawer";
 import { SettingsDrawer } from "../components/SettingsDrawer";
@@ -139,6 +141,7 @@ export function StudioPage() {
 
   const selectedShotId = useStudioStore((s) => s.selectedShotId);
   const selectShot = useStudioStore((s) => s.selectShot);
+  const studioView = useStudioStore((s) => s.studioView);
   const activeDrawer = useStudioStore((s) => s.activeDrawer);
   const openDrawer = useStudioStore((s) => s.openDrawer);
   const closeDrawer = useStudioStore((s) => s.closeDrawer);
@@ -182,6 +185,11 @@ export function StudioPage() {
   const selectedShot = useMemo(
     () => shots.find((s) => s.id === selectedShotId) ?? null,
     [shots, selectedShotId],
+  );
+
+  const activeShot = useMemo(
+    () => selectedShot ?? shots.find((s) => s.id === animatic.currentShotId) ?? shots[0] ?? null,
+    [selectedShot, shots, animatic.currentShotId],
   );
 
   const runningJob = useMemo(() => {
@@ -233,8 +241,16 @@ export function StudioPage() {
         durationSec: 3,
       });
       queryClient.invalidateQueries({ queryKey: ["project", projectId] });
-      selectShot(created.id, true);
-      openDrawer("inspector", "edit");
+      const isDesktop =
+        typeof window !== "undefined" && typeof window.matchMedia === "function"
+          ? window.matchMedia("(min-width: 1024px)").matches
+          : true;
+      const openSheet = !isDesktop || !useStudioStore.getState().inspectorDocked;
+      selectShot(created.id, openSheet);
+      setAnimatic({ currentShotId: created.id, elapsedInShotSec: 0 });
+      if (openSheet) {
+        openDrawer("inspector", "edit");
+      }
       toast.success("已新增镜头");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "新增镜头失败");
@@ -275,6 +291,19 @@ export function StudioPage() {
       toast.success("已加入视频生成队列");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "转视频失败");
+    }
+  };
+
+  const handleGenerateTts = async (shot: Shot) => {
+    try {
+      const res = (await api.generateShotTts(shot.id)) as {
+        job?: { id: string };
+      };
+      if (res && "job" in res && res.job) upsertJob(res.job as never);
+      queryClient.invalidateQueries({ queryKey: ["project", projectId] });
+      toast.success("已加入配音合成队列");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "配音合成失败");
     }
   };
 
@@ -396,7 +425,8 @@ export function StudioPage() {
         toggleAnimatic: () => toggleAnimaticPlay(shots[0]?.id ?? null),
         stepShot: (delta) => {
           if (shots.length === 0) return;
-          const idx = shots.findIndex((s) => s.id === selectedShotId);
+          const currentId = selectedShotId ?? animatic.currentShotId ?? shots[0]?.id ?? null;
+          const idx = shots.findIndex((s) => s.id === currentId);
           const nextIdx =
             idx < 0
               ? 0
@@ -408,10 +438,10 @@ export function StudioPage() {
           }
         },
         retakeSelected: () => {
-          if (selectedShot) void handleRetakeKeyframe(selectedShot);
+          if (activeShot) void handleRetakeKeyframe(activeShot);
         },
         toggleLockSelected: () => {
-          if (selectedShot) void handleToggleLock(selectedShot);
+          if (activeShot) void handleToggleLock(activeShot);
         },
         toggleCopilot: () => {
           openDrawer(activeDrawer === "copilot" ? "none" : "copilot");
@@ -442,6 +472,8 @@ export function StudioPage() {
     shots,
     selectedShotId,
     selectedShot,
+    activeShot,
+    animatic.currentShotId,
     activeDrawer,
     commandPaletteOpen,
     theaterOpen,
@@ -461,7 +493,7 @@ export function StudioPage() {
 
   if (error || !project) {
     return (
-      <div className="h-screen flex flex-col bg-ground text-ink">
+      <div className="h-dvh flex flex-col bg-ground text-ink">
         <TopBar mode="studio" />
         <div className="flex-1 flex items-center justify-center p-5">
           <EmptyState
@@ -475,7 +507,7 @@ export function StudioPage() {
   }
 
   return (
-    <div className="h-screen flex flex-col bg-ground text-ink overflow-hidden">
+    <div className="h-dvh flex flex-col bg-ground text-ink overflow-hidden">
       <TopBar
         mode="studio"
         project={project}
@@ -486,23 +518,57 @@ export function StudioPage() {
         onOpenCommandPalette={() => setCommandPaletteOpen(true)}
       />
 
-      <ContactSheet
-        aspectRatio={project.aspectRatio}
-        shots={shots}
-        characters={characters}
-        onAddShot={handleAddShot}
-        onReorderShots={handleReorderShots}
-        onRetakeKeyframe={handleRetakeKeyframe}
-        onGenerateVideo={handleGenerateVideo}
-        onToggleLock={handleToggleLock}
-        onOpenTheater={openTheaterAtShot}
-      />
+      {/* Main Director Workstation */}
+      <div className="flex-1 min-h-0 flex overflow-hidden">
+        <div className="flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden">
+          {studioView === "monitor" ? (
+            <>
+              <MonitorStage
+                aspectRatio={project.aspectRatio}
+                shots={shots}
+                theaterOpen={theaterOpen}
+                onAddShot={handleAddShot}
+                onRetakeKeyframe={handleRetakeKeyframe}
+                onGenerateTts={handleGenerateTts}
+                onGenerateVideo={handleGenerateVideo}
+                onToggleLock={handleToggleLock}
+                onOpenTheater={openTheaterAtShot}
+              />
+              <FilmstripTrack
+                shots={shots}
+                onAddShot={handleAddShot}
+                onReorderShots={handleReorderShots}
+              />
+            </>
+          ) : (
+            <>
+              <ContactSheet
+                aspectRatio={project.aspectRatio}
+                shots={shots}
+                characters={characters}
+                onAddShot={handleAddShot}
+                onReorderShots={handleReorderShots}
+                onRetakeKeyframe={handleRetakeKeyframe}
+                onGenerateVideo={handleGenerateVideo}
+                onToggleLock={handleToggleLock}
+                onOpenTheater={openTheaterAtShot}
+              />
+              <AnimaticRail
+                shots={shots}
+                theaterOpen={theaterOpen}
+                onOpenTheater={() => openTheaterAtShot()}
+              />
+            </>
+          )}
+        </div>
 
-      <AnimaticRail
-        shots={shots}
-        theaterOpen={theaterOpen}
-        onOpenTheater={() => openTheaterAtShot()}
-      />
+        <DockedInspector
+          projectId={project.id}
+          aspectRatio={project.aspectRatio}
+          shot={activeShot}
+          characters={characters}
+        />
+      </div>
 
       <CommandPalette
         open={commandPaletteOpen}
@@ -510,8 +576,14 @@ export function StudioPage() {
         shots={shots}
         characters={characters}
         onSelectShot={(shotId) => {
-          selectShot(shotId, true);
-          openDrawer("inspector", "edit");
+          const isDesktop =
+            typeof window !== "undefined" && typeof window.matchMedia === "function"
+              ? window.matchMedia("(min-width: 1024px)").matches
+              : true;
+          const openSheet = !isDesktop || !useStudioStore.getState().inspectorDocked;
+          selectShot(shotId, openSheet);
+          setAnimatic({ currentShotId: shotId, elapsedInShotSec: 0 });
+          if (openSheet) openDrawer("inspector", "edit");
         }}
         onOpenCast={() => openDrawer("cast")}
         onAction={handleCommandAction}
@@ -525,20 +597,11 @@ export function StudioPage() {
         shots={shots}
         characters={characters}
         aspectRatio={project.aspectRatio}
-        initialShotId={selectedShotId ?? animatic.currentShotId ?? shots[0]?.id ?? null}
+        initialShotId={activeShot?.id ?? null}
         onSelectShot={(id) => selectShot(id, false)}
         onRetakeKeyframe={handleRetakeKeyframe}
         onToggleLock={handleToggleLock}
       />
-
-      {activeDrawer === "inspector" && selectedShot ? (
-        <InspectorDrawer
-          projectId={project.id}
-          aspectRatio={project.aspectRatio}
-          shot={selectedShot}
-          characters={characters}
-        />
-      ) : null}
 
       {activeDrawer === "cast" ? (
         <CastDrawer project={project} characters={characters} />

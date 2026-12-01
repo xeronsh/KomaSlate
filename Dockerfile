@@ -48,6 +48,7 @@ COPY --from=builder /app/packages/shared/dist ./packages/shared/dist
 COPY server/package.json ./server/package.json
 COPY --from=builder /app/server/dist ./server/dist
 COPY server/src/db/schema.sql ./server/dist/db/schema.sql
+COPY --from=builder /app/server/assets ./server/assets
 COPY --from=builder /app/web/dist ./web/dist
 
 RUN mkdir -p /app/data

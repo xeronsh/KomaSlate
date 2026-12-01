@@ -2,7 +2,8 @@ import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { deflateSync } from "node:zlib";
 import type { AspectRatio } from "@komaslate/shared";
@@ -14,6 +15,72 @@ import type {
 import type { LocalMediaStore } from "./store.js";
 
 const execFileAsync = promisify(execFile);
+
+const DEMO_FRAME_FILES = ["01_alley.jpg", "02_lens.jpg", "03_platform.jpg", "04_counter.jpg"] as const;
+
+function resolveDemoFramePaths(): string[] {
+  const moduleDir = dirname(fileURLToPath(import.meta.url));
+  const candidateDirs = [
+    resolve(moduleDir, "../../assets/demo-frames"),
+    resolve(moduleDir, "../../../assets/demo-frames"),
+    resolve(process.cwd(), "server/assets/demo-frames"),
+    resolve(process.cwd(), "assets/demo-frames"),
+  ];
+  for (const dir of candidateDirs) {
+    const paths = DEMO_FRAME_FILES.map((file) => join(dir, file));
+    if (paths.every((p) => existsSync(p))) {
+      return paths;
+    }
+  }
+  return [];
+}
+
+function extractShotIndex(prompt: string, filenameHint?: string): number | null {
+  if (filenameHint) {
+    const hintMatch = /(?:^|[^a-z0-9])(?:shot|s)[_-]?0*(\d{1,4})(?:$|[^a-z0-9])/i.exec(filenameHint);
+    if (hintMatch) {
+      const n = Number.parseInt(hintMatch[1]!, 10);
+      if (Number.isFinite(n) && n >= 1) return n;
+    }
+  }
+  if (prompt) {
+    const promptMatch = /(?:^|[^a-z0-9])(?:shot[\s_-]*0*(\d{1,4})|s0*(\d{2,3}))(?:$|[^a-z0-9])/i.exec(prompt);
+    const raw = promptMatch?.[1] ?? promptMatch?.[2];
+    if (raw) {
+      const n = Number.parseInt(raw, 10);
+      if (Number.isFinite(n) && n >= 1) return n;
+    }
+  }
+  return null;
+}
+
+function pickDemoFramePath(paths: string[], prompt: string, filenameHint?: string): string | null {
+  if (paths.length === 0) return null;
+  const shotIndex = extractShotIndex(prompt, filenameHint);
+  if (shotIndex !== null) {
+    return paths[(shotIndex - 1) % paths.length]!;
+  }
+  const digest = createHash("sha1")
+    .update(`${prompt}${filenameHint ?? ""}`)
+    .digest();
+  return paths[digest[0]! % paths.length]!;
+}
+
+function buildDemoGradeFilter(width: number, height: number, gradeKey: string): string {
+  const digest = createHash("sha1").update(gradeKey || "grade").digest();
+  const hueDeg = (((digest[0]! / 255) - 0.5) * 16).toFixed(2);
+  const sat = (0.92 + (digest[1]! / 255) * 0.16).toFixed(3);
+  const bright = (((digest[2]! / 255) - 0.5) * 0.08).toFixed(3);
+  const contrast = (0.95 + (digest[3]! / 255) * 0.13).toFixed(3);
+  return [
+    `scale=${width}:${height}:force_original_aspect_ratio=increase`,
+    "format=rgb24",
+    `crop=${width}:${height}`,
+    "setsar=1",
+    `hue=h=${hueDeg}:s=${sat}`,
+    `eq=brightness=${bright}:contrast=${contrast}`,
+  ].join(",");
+}
 
 interface CinemaMood {
   name: string;
@@ -386,13 +453,41 @@ export class LocalFfmpegService implements FfmpegService {
     height: number;
     title: string;
     subtitle?: string;
+    prompt?: string;
+    filenameHint?: string;
     signal?: AbortSignal;
   }): Promise<Buffer> {
     if (opts.signal?.aborted) {
       throw new Error("Dry-run image generation aborted");
     }
+    const w = Math.max(16, Math.min(2048, Math.round(opts.width)));
+    const h = Math.max(16, Math.min(2048, Math.round(opts.height)));
+    const promptText = opts.prompt ?? opts.subtitle ?? "";
+    const hint = opts.filenameHint ?? (opts.title && opts.title !== "slate" ? opts.title : undefined);
     const seedKey = `${opts.title || "slate"}|${opts.subtitle || ""}`;
-    return buildCinemaSlatePng(opts.width, opts.height, seedKey);
+
+    const demoPaths = resolveDemoFramePaths();
+    const chosen = pickDemoFramePath(demoPaths, promptText, hint);
+    if (chosen) {
+      const workDir = mkdtempSync(join(tmpdir(), "komaslate-dry-img-"));
+      const outPath = join(workDir, "plate.png");
+      try {
+        const vf = buildDemoGradeFilter(w, h, hint || seedKey);
+        await execFileAsync(
+          "ffmpeg",
+          ["-v", "error", "-y", "-i", chosen, "-vf", vf, "-frames:v", "1", outPath],
+          { signal: opts.signal, timeout: 15_000 },
+        );
+        return readFileSync(outPath);
+      } catch (err) {
+        if (opts.signal?.aborted) throw err;
+        // Fall back to pure-Node slate if ffmpeg is unavailable
+      } finally {
+        rmSync(workDir, { recursive: true, force: true });
+      }
+    }
+
+    return buildCinemaSlatePng(w, h, seedKey);
   }
 
   async generateDryRunVideo(opts: {
@@ -404,27 +499,53 @@ export class LocalFfmpegService implements FfmpegService {
     firstFrameImagePath?: string;
     signal?: AbortSignal;
   }): Promise<Buffer> {
-    const dur = Math.max(0.5, Math.min(30, opts.durationSec || 3));
+    if (opts.signal?.aborted) {
+      throw new Error("Dry-run video generation aborted");
+    }
+    const w = Math.max(16, Math.round(opts.width / 2) * 2);
+    const h = Math.max(16, Math.round(opts.height / 2) * 2);
+    const dur = Math.max(0.5, Math.min(30, opts.durationSec || 2));
+    const fps = 24;
+    const frames = Math.max(1, Math.round(dur * fps));
     const workDir = mkdtempSync(join(tmpdir(), "komaslate-dry-vid-"));
     const outPath = join(workDir, "slate.mp4");
 
     try {
-      const hasFirstFrame = Boolean(opts.firstFrameImagePath && existsSync(this.resolveInputPath(opts.firstFrameImagePath)));
+      const hasFirstFrame = Boolean(
+        opts.firstFrameImagePath && existsSync(this.resolveInputPath(opts.firstFrameImagePath)),
+      );
+      const hasDemoFrame = resolveDemoFramePaths().length > 0;
+      const animateKenBurns = hasFirstFrame || hasDemoFrame;
       let sourceImagePath: string;
       if (hasFirstFrame) {
         sourceImagePath = this.resolveInputPath(opts.firstFrameImagePath!);
       } else {
         sourceImagePath = join(workDir, "plate.png");
-        const plateBuf = buildCinemaSlatePng(
-          opts.width,
-          opts.height,
-          `${opts.title || "clip"}|${opts.subtitle || ""}`,
-        );
+        const plateBuf = await this.generateDryRunImage({
+          width: w,
+          height: h,
+          title: opts.title,
+          subtitle: opts.subtitle,
+          prompt: opts.subtitle ?? "",
+          filenameHint: opts.title,
+          signal: opts.signal,
+        });
         writeFileSync(sourceImagePath, plateBuf);
       }
 
-      const inputArgs = ["-loop", "1", "-t", dur.toFixed(3), "-i", sourceImagePath];
-      const baseScale = `scale=${opts.width}:${opts.height}:force_original_aspect_ratio=decrease,pad=${opts.width}:${opts.height}:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=24`;
+      const inputArgs = animateKenBurns
+        ? ["-i", sourceImagePath]
+        : ["-loop", "1", "-t", dur.toFixed(3), "-i", sourceImagePath];
+      const vf = animateKenBurns
+        ? [
+            `scale=${w}:${h}:force_original_aspect_ratio=decrease`,
+            `pad=${w}:${h}:(ow-iw)/2:(oh-ih)/2`,
+            "setsar=1",
+            `scale=${w * 2}:${h * 2}:flags=bicubic`,
+            `zoompan=z='min(1+0.08*on/${frames},1.10)':d=${frames}:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=${w}x${h}:fps=${fps}`,
+            "setpts=PTS-STARTPTS",
+          ].join(",")
+        : `scale=${w}:${h}:force_original_aspect_ratio=decrease,pad=${w}:${h}:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=${fps}`;
 
       await execFileAsync(
         "ffmpeg",
@@ -438,7 +559,7 @@ export class LocalFfmpegService implements FfmpegService {
           "-i",
           "anullsrc=channel_layout=stereo:sample_rate=44100",
           "-vf",
-          baseScale,
+          vf,
           "-shortest",
           "-c:v",
           "libx264",

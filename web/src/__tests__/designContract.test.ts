@@ -88,12 +88,16 @@ const SKELETON_FILE = join(UI_PRIMITIVES_DIR, "Skeleton.tsx");
 const CONTRACT_FILES = [...TARGET_FILES, SKELETON_FILE];
 
 describe("UI/UX Design Contract", () => {
-  it("discovers pages and components (excluding components/ui) plus Skeleton and ClapperOverlay", () => {
+  it("discovers pages and components (excluding components/ui) plus Skeleton and workstation components", () => {
     expect(TARGET_FILES.length).toBeGreaterThan(0);
     const relativeTargets = TARGET_FILES.map((file) => relative(REPO_ROOT, file));
     expect(relativeTargets).toContain("web/src/components/CommandPalette.tsx");
     expect(relativeTargets).toContain("web/src/components/TheaterPreviewModal.tsx");
     expect(relativeTargets).toContain("web/src/components/ClapperOverlay.tsx");
+    expect(relativeTargets).toContain("web/src/components/CreateProjectDialog.tsx");
+    expect(relativeTargets).toContain("web/src/components/MonitorStage.tsx");
+    expect(relativeTargets).toContain("web/src/components/FilmstripTrack.tsx");
+    expect(relativeTargets).toContain("web/src/components/DockedInspector.tsx");
     expect(existsSync(SKELETON_FILE)).toBe(true);
     for (const file of TARGET_FILES) {
       expect(file.startsWith(UI_PRIMITIVES_DIR)).toBe(false);
@@ -197,6 +201,10 @@ describe("UI/UX Design Contract", () => {
     const relativeWebSources = webSourceFiles.map((file) => relative(REPO_ROOT, file));
     expect(relativeWebSources).toContain("web/src/components/ClapperOverlay.tsx");
     expect(relativeWebSources).toContain("web/src/components/ui/Skeleton.tsx");
+    expect(relativeWebSources).toContain("web/src/components/CreateProjectDialog.tsx");
+    expect(relativeWebSources).toContain("web/src/components/MonitorStage.tsx");
+    expect(relativeWebSources).toContain("web/src/components/FilmstripTrack.tsx");
+    expect(relativeWebSources).toContain("web/src/components/DockedInspector.tsx");
 
     const violations: string[] = [];
     for (const file of webSourceFiles) {
@@ -229,6 +237,10 @@ describe("UI/UX Design Contract", () => {
     const relativeEmojiFiles = emojiFiles.map((file) => relative(REPO_ROOT, file));
     expect(relativeEmojiFiles).toContain("web/src/components/ClapperOverlay.tsx");
     expect(relativeEmojiFiles).toContain("web/src/components/ui/Skeleton.tsx");
+    expect(relativeEmojiFiles).toContain("web/src/components/CreateProjectDialog.tsx");
+    expect(relativeEmojiFiles).toContain("web/src/components/MonitorStage.tsx");
+    expect(relativeEmojiFiles).toContain("web/src/components/FilmstripTrack.tsx");
+    expect(relativeEmojiFiles).toContain("web/src/components/DockedInspector.tsx");
     const emojiRegex = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu;
     const violations: string[] = [];
 
@@ -246,12 +258,18 @@ describe("UI/UX Design Contract", () => {
     expect(violations).toEqual([]);
   });
 
-  it("verifies bespoke brand assets exist on disk", () => {
+  it("verifies bespoke brand assets, cinema style thumbnails, and demo frames exist on disk", () => {
     expect(existsSync(join(WEB_DIR, "public", "brand", "komaslate-mark.png"))).toBe(true);
     expect(existsSync(join(WEB_DIR, "public", "favicon.svg"))).toBe(true);
+    for (const file of ["cinematic.jpg", "closeup.jpg", "anime.jpg", "noir.jpg"]) {
+      expect(existsSync(join(WEB_DIR, "public", "styles", file))).toBe(true);
+    }
+    for (const file of ["01_alley.jpg", "02_lens.jpg", "03_platform.jpg", "04_counter.jpg"]) {
+      expect(existsSync(join(REPO_ROOT, "server", "assets", "demo-frames", file))).toBe(true);
+    }
   });
 
-  it("verifies DESIGN.md exists and documents required design tokens, 4 themes, Skeleton, and Easter egg rules", () => {
+  it("verifies DESIGN.md exists and documents required design tokens, Studio Console, workstation, 4 themes, Skeleton, and Easter egg rules", () => {
     const designDocPath = join(REPO_ROOT, "DESIGN.md");
     expect(existsSync(designDocPath)).toBe(true);
     const designDoc = readFileSync(designDocPath, "utf8");
@@ -265,6 +283,18 @@ describe("UI/UX Design Contract", () => {
     expect(designDoc).toContain("Geist Variable");
     expect(designDoc).toContain("Geist Mono Variable");
     expect(designDoc).toContain("Instrument Serif");
+
+    // Studio Console & Dual-Mode Monitor/Grid Workstation
+    expect(designDoc).toContain("CreateProjectDialog");
+    expect(designDoc).toContain("MonitorStage");
+    expect(designDoc).toContain("FilmstripTrack");
+    expect(designDoc).toContain("DockedInspector");
+    expect(designDoc).toContain("w-[228px]");
+    expect(designDoc).toContain("h-[156px]");
+    expect(designDoc).toContain("w-[348px]");
+    expect(designDoc).toContain("/styles/cinematic.jpg");
+    expect(designDoc).toContain("monitor");
+    expect(designDoc).toContain("grid");
 
     // 4 Luxury Studio Themes
     expect(designDoc).toContain("obsidian");
