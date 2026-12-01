@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowCounterClockwise,
+  Crosshair,
   FloppyDisk,
   Image,
   LockSimple,
@@ -30,6 +31,7 @@ import {
   SheetHeader,
   SheetTitle,
   SimpleTooltip,
+  Skeleton,
   Textarea,
 } from "./ui";
 
@@ -42,10 +44,12 @@ function CharacterCard({
   projectId,
   character,
   versions,
+  versionsLoading,
 }: {
   projectId: string;
   character: Character;
   versions: EntityVersion[];
+  versionsLoading: boolean;
 }) {
   const queryClient = useQueryClient();
   const upsertJob = useStudioStore((s) => s.upsertJob);
@@ -140,6 +144,7 @@ function CharacterCard({
   };
 
   const portraitUrl = mediaUrl(character.thumbPath ?? character.imagePath);
+  const isGenerating = character.status === "generating";
 
   return (
     <div
@@ -149,7 +154,7 @@ function CharacterCard({
     >
       {/* Avatar Preview + Identity Header */}
       <div className="flex items-start gap-3">
-        <div className="size-16 rounded-full border border-hairline bg-surface shrink-0 overflow-hidden shadow-specular flex items-center justify-center">
+        <div className="relative size-16 rounded-full border border-hairline bg-surface shrink-0 overflow-hidden shadow-specular flex items-center justify-center">
           {portraitUrl ? (
             <img
               src={portraitUrl}
@@ -159,6 +164,12 @@ function CharacterCard({
           ) : (
             <User className="size-5 text-muted" weight="duotone" />
           )}
+          {isGenerating ? (
+            <div className="absolute inset-0 bg-black/45 backdrop-blur-sm flex items-center justify-center">
+              <Skeleton className="absolute inset-0 rounded-full bg-sunken/50" />
+              <Crosshair className="relative size-4 text-amber animate-spin" />
+            </div>
+          ) : null}
         </div>
 
         <div className="flex-1 min-w-0 flex flex-col gap-2">
@@ -169,6 +180,12 @@ function CharacterCard({
               onChange={(e) => setName(e.target.value)}
               className="flex-1 min-w-0 bg-surface font-medium"
             />
+            {isGenerating ? (
+              <Badge variant="amber" className="shrink-0">
+                <Crosshair className="size-3.5 animate-spin" />
+                <span>立绘生成中…</span>
+              </Badge>
+            ) : null}
             {character.locked ? (
               <Badge variant="amber" className="shrink-0">
                 <LockSimple className="size-3.5" weight="fill" />
@@ -321,7 +338,9 @@ function CharacterCard({
             <span>{saveChar.isPending ? "保存中…" : "保存"}</span>
           </Button>
 
-          {versions.length > 0 ? (
+          {versionsLoading ? (
+            <Skeleton className="h-7 w-20 rounded-md" />
+          ) : versions.length > 0 ? (
             <Button
               variant="ghost"
               size="sm"
@@ -382,7 +401,7 @@ export function CastDrawer({ project, characters }: CastDrawerProps) {
     setStylePrompt(project.stylePrompt);
   }, [project.stylePrompt]);
 
-  const { data: allVersions = [] } = useQuery({
+  const { data: allVersions = [], isLoading: versionsLoading } = useQuery({
     queryKey: ["versions", project.id, "character"],
     queryFn: () => api.listVersions(project.id, { entityType: "character" }),
   });
@@ -505,6 +524,7 @@ export function CastDrawer({ project, characters }: CastDrawerProps) {
                     projectId={project.id}
                     character={char}
                     versions={allVersions.filter((v) => v.entityId === char.id)}
+                    versionsLoading={versionsLoading}
                   />
                 ))}
               </div>

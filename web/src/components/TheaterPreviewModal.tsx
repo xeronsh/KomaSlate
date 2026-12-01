@@ -14,6 +14,8 @@ import {
 import type { AspectRatio, Character, Shot } from "@komaslate/shared";
 import { isEditableTarget } from "../lib/shortcuts";
 import { aspectRatioCss, formatDuration, formatShotCode, formatTimecode, mediaUrl } from "../lib/timecode";
+import { useStudioStore } from "../stores/studioStore";
+import { DirectorGuidesOverlay } from "./ShotCard";
 import {
   Badge,
   Button,
@@ -50,6 +52,9 @@ export function TheaterPreviewModal({
   onRetakeKeyframe,
   onToggleLock,
 }: TheaterPreviewModalProps) {
+  const directorGuides = useStudioStore((s) => s.directorGuides);
+  const filmStockMode = useStudioStore((s) => s.filmStockMode);
+
   const orderedShots = useMemo(
     () => [...shots].sort((a, b) => a.sortOrder - b.sortOrder),
     [shots],
@@ -339,13 +344,17 @@ export function TheaterPreviewModal({
                     poster={imageSrc}
                     playsInline
                     muted={Boolean(audioSrc)}
-                    className="max-h-[54vh] w-full h-full object-contain"
+                    className={`max-h-[54vh] w-full h-full object-contain ${
+                      filmStockMode ? "ks-film-stock" : ""
+                    }`}
                   />
                 ) : imageSrc ? (
                   <img
                     src={imageSrc}
                     alt={activeShot.title || formatShotCode(activeShot.shotNumber)}
-                    className="max-h-[54vh] w-full h-full object-contain select-none"
+                    className={`max-h-[54vh] w-full h-full object-contain select-none ${
+                      filmStockMode ? "ks-film-stock" : ""
+                    }`}
                   />
                 ) : (
                   <div className="flex flex-col items-center justify-center gap-2 text-muted p-12">
@@ -353,6 +362,8 @@ export function TheaterPreviewModal({
                     <span className="text-xs font-mono">当前镜头尚未生成首帧</span>
                   </div>
                 )}
+
+                {directorGuides ? <DirectorGuidesOverlay /> : null}
               </div>
 
               {/* Lower-Third Cinema Subtitle */}
@@ -463,7 +474,9 @@ export function TheaterPreviewModal({
                     <img
                       src={thumb}
                       alt={formatShotCode(shot.shotNumber)}
-                      className="w-full h-full object-cover"
+                      className={`w-full h-full object-cover ${
+                        filmStockMode ? "ks-film-stock" : ""
+                      }`}
                     />
                   ) : (
                     <Image className="size-4 text-muted opacity-50" />

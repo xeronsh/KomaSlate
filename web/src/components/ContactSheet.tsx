@@ -1,5 +1,6 @@
 import { useMemo, useState, type DragEvent } from "react";
-import { ArrowsDownUp, FilmSlate, Plus, SlidersHorizontal } from "@phosphor-icons/react";
+import { ArrowsDownUp, Crosshair, FilmSlate, Plus, SlidersHorizontal } from "@phosphor-icons/react";
+import { toast } from "sonner";
 import type { AspectRatio, Character, Shot } from "@komaslate/shared";
 import { formatTimecode } from "../lib/timecode";
 import { useStudioStore, type DensityCols } from "../stores/studioStore";
@@ -52,6 +53,8 @@ export function ContactSheet({
   const openDrawer = useStudioStore((s) => s.openDrawer);
   const animaticShotId = useStudioStore((s) => s.animatic.currentShotId);
   const animaticPlaying = useStudioStore((s) => s.animatic.playing);
+  const directorGuides = useStudioStore((s) => s.directorGuides);
+  const toggleDirectorGuides = useStudioStore((s) => s.toggleDirectorGuides);
 
   const [draggedShotId, setDraggedShotId] = useState<string | null>(null);
   const [filter, setFilter] = useState<ShotFilter>("all");
@@ -77,6 +80,12 @@ export function ContactSheet({
 
   const totalDurationSec = sortedShots.reduce((acc, s) => acc + (s.durationSec || 0), 0);
   const compact = densityCols >= 5;
+  const completionPct = useMemo(() => {
+    if (sortedShots.length === 0) return 0;
+    const keyframedCount = sortedShots.filter((s) => Boolean(s.imagePath)).length;
+    const lockedCount = sortedShots.filter((s) => s.locked).length;
+    return Math.min(100, Math.round(((keyframedCount + lockedCount) / (sortedShots.length * 2)) * 100));
+  }, [sortedShots]);
 
   const handleDragStart = (shotId: string) => (e: DragEvent<HTMLDivElement>) => {
     setDraggedShotId(shotId);
@@ -119,7 +128,7 @@ export function ContactSheet({
       className="flex-1 min-h-0 flex flex-col bg-ground"
     >
       {/* Quiet Sub-Toolbar (44px / h-11) */}
-      <div className="h-11 shrink-0 px-5 border-b border-hairline bg-ground flex items-center justify-between gap-3">
+      <div className="relative h-11 shrink-0 px-5 border-b border-hairline bg-ground flex items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
           {/* Segmented Smart Filter Pills */}
           <div
@@ -173,6 +182,27 @@ export function ContactSheet({
             </span>
           </div>
 
+          <SimpleTooltip content="导演构图线 (Shift+G)">
+            <Button
+              variant={directorGuides ? "secondary" : "ghost"}
+              size="icon-sm"
+              aria-pressed={directorGuides}
+              onClick={() => {
+                const next = !directorGuides;
+                toggleDirectorGuides();
+                toast.success(next ? "已开启导演安全框与 2.39:1 构图线" : "已关闭导演构图线");
+              }}
+              className={
+                directorGuides
+                  ? "bg-amber-soft text-amber hover:bg-amber-soft hover:text-amber"
+                  : undefined
+              }
+              aria-label="导演构图线"
+            >
+              <Crosshair className="size-3.5" />
+            </Button>
+          </SimpleTooltip>
+
           <SimpleTooltip content="按镜号顺序重排">
             <Button
               variant="ghost"
@@ -189,6 +219,17 @@ export function ContactSheet({
             <Plus className="size-3.5" />
             <span>新增镜头</span>
           </Button>
+        </div>
+
+        {/* 2px Production Progress Micro-Bar */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-0.5 bg-transparent overflow-hidden"
+        >
+          <div
+            className="h-full bg-amber transition-all duration-300 ease-craft"
+            style={{ width: `${completionPct}%` }}
+          />
         </div>
       </div>
 

@@ -74,7 +74,7 @@ export default {
         popover: "var(--ks-shadow-popover)",
         modal: "var(--ks-shadow-modal)",
         specular: "inset 0 1px 0 var(--ks-specular)",
-        dock: "0 16px 40px -8px rgba(0,0,0,0.55), 0 0 0 1px var(--ks-border-strong)",
+        dock: "var(--ks-shadow-dock)",
       },
       transitionTimingFunction: {
         craft: "cubic-bezier(0.22, 1, 0.36, 1)",

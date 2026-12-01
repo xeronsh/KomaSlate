@@ -1,8 +1,8 @@
 import type { DragEvent } from "react";
 import {
   ArrowsLeftRight,
-  CircleNotch,
   CornersOut,
+  Crosshair,
   FilmStrip,
   Image,
   LockSimple,
@@ -18,7 +18,31 @@ import {
   isDryRunAsset,
   mediaUrl,
 } from "../lib/timecode";
-import { Badge, Button, SimpleTooltip } from "./ui";
+import { useStudioStore } from "../stores/studioStore";
+import { Badge, Button, SimpleTooltip, Skeleton } from "./ui";
+
+/** Non-interactive ARRI/Cinema safe-area viewfinder overlay (2.39:1 scope hairlines, 85% action-safe, crosshair, 24P telemetry). */
+export function DirectorGuidesOverlay() {
+  return (
+    <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+      {/* 2.39:1 Scope letterbox hairlines */}
+      <div className="absolute inset-x-0 top-[12.8%] border-t border-amber/40" />
+      <div className="absolute inset-x-0 bottom-[12.8%] border-t border-amber/40" />
+
+      {/* 85% Action-Safe dashed frame */}
+      <div className="absolute inset-[7.5%] rounded-sm border border-dashed border-white/35" />
+
+      {/* Center optical crosshair */}
+      <span className="absolute left-1/2 top-1/2 h-px w-3.5 -translate-x-1/2 -translate-y-1/2 bg-amber/80" />
+      <span className="absolute left-1/2 top-1/2 h-3.5 w-px -translate-x-1/2 -translate-y-1/2 bg-amber/80" />
+
+      {/* 24P corner telemetry */}
+      <span className="absolute bottom-1.5 right-2 font-mono text-xs font-medium text-amber/90 tabular-nums drop-shadow-sm">
+        24P
+      </span>
+    </div>
+  );
+}
 
 interface ShotCardProps {
   shot: Shot;
@@ -55,10 +79,13 @@ export function ShotCard({
   onDragOver,
   onDrop,
 }: ShotCardProps) {
+  const directorGuides = useStudioStore((s) => s.directorGuides);
+  const filmStockMode = useStudioStore((s) => s.filmStockMode);
   const thumbSrc = mediaUrl(shot.thumbPath ?? shot.imagePath);
   const isDryRun = isDryRunAsset(shot.imagePath) || isDryRunAsset(shot.videoPath);
   const boundCharacters = characters.filter((c) => shot.characterIds.includes(c.id));
   const isGenerating = shot.status === "generating";
+  const showCornerTicks = selected || shot.locked || isAnimaticActive;
 
   const borderClass =
     shot.locked || isAnimaticActive
@@ -90,7 +117,9 @@ export function ShotCard({
             src={thumbSrc}
             alt={shot.title || formatShotCode(shot.shotNumber)}
             loading="lazy"
-            className="w-full h-full object-cover select-none"
+            className={`w-full h-full object-cover select-none ${
+              filmStockMode ? "ks-film-stock" : ""
+            }`}
           />
         ) : (
           <div className="w-full h-full flex flex-col items-center justify-center gap-1.5 text-muted">
@@ -98,6 +127,19 @@ export function ShotCard({
             <span className="text-xs font-mono">待生成首帧</span>
           </div>
         )}
+
+        {/* ARRI / Cinema Safe-Area Guides */}
+        {directorGuides ? <DirectorGuidesOverlay /> : null}
+
+        {/* Viewfinder corner L-ticks (8px thin amber brackets) */}
+        {showCornerTicks ? (
+          <div aria-hidden="true" className="pointer-events-none absolute inset-1.5">
+            <span className="absolute top-0 left-0 size-2 border-t border-l border-amber" />
+            <span className="absolute top-0 right-0 size-2 border-t border-r border-amber" />
+            <span className="absolute bottom-0 left-0 size-2 border-b border-l border-amber" />
+            <span className="absolute bottom-0 right-0 size-2 border-b border-r border-amber" />
+          </div>
+        ) : null}
 
         {/* Top-left: Single compact glass badge (S01 · 4.0s) */}
         <div className="absolute top-2 left-2 inline-flex items-center gap-1 rounded-sm border border-white/15 bg-black/70 backdrop-blur-md px-1.5 py-0.5 font-mono text-xs font-medium text-white tabular-nums">
@@ -144,12 +186,16 @@ export function ShotCard({
           ) : null}
         </div>
 
-        {/* Generating overlay */}
+        {/* Darkroom Exposure Shimmer */}
         {isGenerating ? (
-          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center">
-            <Badge variant="info" className="bg-surface-elevated px-2.5 py-1 gap-1.5">
-              <CircleNotch className="size-3.5 animate-spin" />
-              <span>生成中</span>
+          <div className="absolute inset-0 bg-black/55 backdrop-blur-sm flex items-center justify-center">
+            <Skeleton className="absolute inset-0 rounded-none bg-sunken/40" />
+            <Badge
+              variant="amber"
+              className="relative bg-surface-elevated/95 px-2.5 py-1 gap-1.5 shadow-dock"
+            >
+              <Crosshair className="size-3.5 animate-spin" />
+              <span>显影生成中…</span>
             </Badge>
           </div>
         ) : null}

@@ -1,22 +1,85 @@
 import { create } from "zustand";
 import type { Job } from "@komaslate/shared";
 
-export type ThemeMode = "dark" | "light";
+export type StudioTheme = "obsidian" | "velvet" | "archival" | "industrial";
+
+export interface StudioThemeDefinition {
+  id: StudioTheme;
+  label: string;
+  description: string;
+  swatchGround: string;
+  swatchAccent: string;
+  isDark: boolean;
+}
+
+export const STUDIO_THEMES: StudioThemeDefinition[] = [
+  {
+    id: "obsidian",
+    label: "黑曜暗房",
+    description: "低亮度纯黑曜石暗房与影院琥珀金",
+    swatchGround: "#09090B",
+    swatchAccent: "#F59E0B",
+    isDark: true,
+  },
+  {
+    id: "velvet",
+    label: "胶片丝绒",
+    description: "深浓缩咖啡底色与香槟哑光金",
+    swatchGround: "#0E0C0A",
+    swatchAccent: "#D4A85F",
+    isDark: true,
+  },
+  {
+    id: "archival",
+    label: "档案纸本",
+    description: "温暖原棉纸本底色与赤陶朱砂点缀",
+    swatchGround: "#F4EFE6",
+    swatchAccent: "#B84A2D",
+    isDark: false,
+  },
+  {
+    id: "industrial",
+    label: "工业机台",
+    description: "哑光精密灰机台与信号朱红高亮",
+    swatchGround: "#ECEDF0",
+    swatchAccent: "#E5481F",
+    isDark: false,
+  },
+];
+
 export type DensityCols = 3 | 4 | 5 | 6;
 export type StudioDrawer = "none" | "inspector" | "cast" | "copilot" | "settings" | "export";
 export type InspectorTab = "edit" | "versions";
 
+export interface ClapperState {
+  open: boolean;
+  take: number;
+  sceneLabel: string;
+}
+
 const THEME_STORAGE_KEY = "komaslate.theme";
 const DENSITY_STORAGE_KEY = "komaslate.densityCols";
 
-function readInitialTheme(): ThemeMode {
+function normalizeTheme(raw: string | null): StudioTheme {
+  if (raw === "dark" || raw === "obsidian") return "obsidian";
+  if (raw === "velvet") return "velvet";
+  if (raw === "light" || raw === "archival") return "archival";
+  if (raw === "industrial") return "industrial";
+  return "obsidian";
+}
+
+function readInitialTheme(): StudioTheme {
   try {
     const saved = localStorage.getItem(THEME_STORAGE_KEY);
-    if (saved === "light" || saved === "dark") return saved;
+    const normalized = normalizeTheme(saved);
+    if (saved === "dark" || saved === "light") {
+      localStorage.setItem(THEME_STORAGE_KEY, normalized);
+    }
+    return normalized;
   } catch {
     // ignore storage errors in restricted contexts
   }
-  return "dark";
+  return "obsidian";
 }
 
 function readInitialDensity(): DensityCols {
@@ -29,13 +92,13 @@ function readInitialDensity(): DensityCols {
   return 4;
 }
 
-export function applyThemeToDom(theme: ThemeMode): void {
+export function isDarkStudioTheme(theme: StudioTheme): boolean {
+  return theme === "obsidian" || theme === "velvet";
+}
+
+export function applyThemeToDom(theme: StudioTheme): void {
   if (typeof document === "undefined") return;
-  if (theme === "light") {
-    document.documentElement.setAttribute("data-theme", "light");
-  } else {
-    document.documentElement.removeAttribute("data-theme");
-  }
+  document.documentElement.dataset.theme = theme;
 }
 
 export interface AnimaticState {
@@ -45,7 +108,7 @@ export interface AnimaticState {
 }
 
 interface StudioState {
-  theme: ThemeMode;
+  theme: StudioTheme;
   densityCols: DensityCols;
   selectedShotId: string | null;
   activeDrawer: StudioDrawer;
@@ -54,7 +117,12 @@ interface StudioState {
   activeJobs: Record<string, Job>;
   streamingMessage: { id: string; content: string } | null;
 
-  setTheme: (theme: ThemeMode) => void;
+  // Filmmaker Easter eggs
+  directorGuides: boolean;
+  filmStockMode: boolean;
+  clapper: ClapperState;
+
+  setTheme: (theme: StudioTheme) => void;
   toggleTheme: () => void;
   setDensityCols: (cols: DensityCols) => void;
   selectShot: (shotId: string | null, openInspector?: boolean) => void;
@@ -66,6 +134,10 @@ interface StudioState {
   upsertJob: (job: Job) => void;
   clearProjectJobs: () => void;
   appendChatDelta: (messageId: string, delta: string, done?: boolean) => void;
+  toggleDirectorGuides: () => void;
+  toggleFilmStockMode: () => void;
+  triggerClapper: (sceneLabel?: string) => void;
+  closeClapper: () => void;
   resetStudioUi: () => void;
 }
 
@@ -83,6 +155,14 @@ export const useStudioStore = create<StudioState>((set, get) => ({
   activeJobs: {},
   streamingMessage: null,
 
+  directorGuides: false,
+  filmStockMode: false,
+  clapper: {
+    open: false,
+    take: 0,
+    sceneLabel: "KOMASLATE",
+  },
+
   setTheme: (theme) => {
     applyThemeToDom(theme);
     try {
@@ -94,7 +174,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
   },
 
   toggleTheme: () => {
-    const next: ThemeMode = get().theme === "dark" ? "light" : "dark";
+    const next: StudioTheme = isDarkStudioTheme(get().theme) ? "archival" : "obsidian";
     get().setTheme(next);
   },
 
@@ -166,13 +246,34 @@ export const useStudioStore = create<StudioState>((set, get) => ({
       };
     }),
 
+  toggleDirectorGuides: () =>
+    set((state) => ({ directorGuides: !state.directorGuides })),
+
+  toggleFilmStockMode: () =>
+    set((state) => ({ filmStockMode: !state.filmStockMode })),
+
+  triggerClapper: (sceneLabel) =>
+    set((state) => ({
+      clapper: {
+        open: true,
+        take: state.clapper.take + 1,
+        sceneLabel: sceneLabel?.trim() || "KOMASLATE",
+      },
+    })),
+
+  closeClapper: () =>
+    set((state) => ({
+      clapper: { ...state.clapper, open: false },
+    })),
+
   resetStudioUi: () =>
-    set({
+    set((state) => ({
       selectedShotId: null,
       activeDrawer: "none",
       inspectorTab: "edit",
       animatic: { playing: false, currentShotId: null, elapsedInShotSec: 0 },
       activeJobs: {},
       streamingMessage: null,
-    }),
+      clapper: { ...state.clapper, open: false },
+    })),
 }));

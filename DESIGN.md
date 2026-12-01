@@ -32,34 +32,46 @@ Outside `web/src/components/ui/`:
 
 ---
 
-## 3. Color System (Cinema Darkroom & Light Mode)
+## 3. Color System (4 Curated Luxury Studio Themes)
 
-Theme preference persists in `localStorage` under `komaslate.theme` (`"dark"` default | `"light"` via `[data-theme="light"]` on `<html>`).
+Theme preference persists in `localStorage` under `komaslate.theme` (`"obsidian"` default, applied via `document.documentElement.dataset.theme`). Legacy `"dark"` migrates automatically to `"obsidian"` and legacy `"light"` migrates to `"archival"`.
 
-| Token | CSS Variable | Dark (`:root`) | Light (`[data-theme="light"]`) | Tailwind Class Example | Semantic Role |
-| --- | --- | --- | --- | --- | --- |
-| `ground` | `--ks-ground` | `#09090B` | `#F8F8FA` | `bg-ground` | App canvas background |
-| `surface` | `--ks-surface` | `#111216` | `#FFFFFF` | `bg-surface` | Cards, TopBar, Sheets |
-| `surface-elevated` | `--ks-surface-elevated` | `#181A20` | `#FFFFFF` | `bg-surface-elevated` | Floating Dialogs, Popovers, Menus, CommandPalette, elevated controls |
-| `surface-hover` | `--ks-surface-hover` | `#1C1F26` | `#F4F4F6` | `hover:bg-surface-hover` | Interactive surface hover fill |
-| `sunken` | `--ks-sunken` | `#0D0E12` | `#F1F2F5` | `bg-sunken` | Inputs, wells, preview frames, inactive tracks |
-| `hairline` | `--ks-hairline` | `rgba(255, 255, 255, 0.08)` | `rgba(9, 9, 11, 0.08)` | `border-hairline` | 1px translucent luminance-tuned structural borders & dividers |
-| `border-strong` | `--ks-border-strong` | `rgba(255, 255, 255, 0.15)` | `rgba(9, 9, 11, 0.16)` | `border-border-strong` | Emphasized borders, focus-adjacent edges, dock outlines |
-| `specular` | `--ks-specular` | `rgba(255, 255, 255, 0.06)` | `rgba(255, 255, 255, 0.9)` | `shadow-specular` | 1px top inset catchlight (`inset 0 1px 0 var(--ks-specular)`) |
-| `dock-bg` | `--ks-dock-bg` | `rgba(17, 18, 22, 0.84)` | `rgba(255, 255, 255, 0.88)` | `bg-dock-bg` | Translucent floating transport/action docks |
-| `ink` | `--ks-ink` | `#F4F4F5` | `#111114` | `text-ink` | Primary text, active icons, Studio Neutral `primary` button fill |
-| `muted` | `--ks-muted` | `#A1A1AA` | `#52525B` | `text-muted` | Secondary metadata, labels, inactive icons |
-| `subtle` | `--ks-subtle` | `#71717A` | `#71717A` | `text-subtle` | Placeholders, disabled hints, tertiary captions |
-| `amber` | `--ks-amber` | `#F59E0B` | `#D97706` | `bg-amber` / `text-amber` | Reserved primary creation CTA (`accent`), Lock state, Active selection, Playhead |
-| `amber-hover` | `--ks-amber-hover` | `#FBBF24` | `#B45309` | `hover:bg-amber-hover` | Reserved `accent` CTA hover fill |
-| `amber-ink` | `--ks-amber-ink` | `#09090B` | `#FFFFFF` | `text-amber-ink` | High-contrast ink on `amber` fill |
-| `amber-soft` | `--ks-amber-soft` | `rgba(245, 158, 11, 0.12)` | `rgba(217, 119, 6, 0.10)` | `bg-amber-soft` | Active pill tint, amber badge fill, subtle highlight |
-| `info` | `--ks-info` | `#3B82F6` | `#2563EB` | `text-info` / `bg-info` | Active job progress & informational status |
-| `success` | `--ks-success` | `#10B981` | `#059669` | `text-success` / `bg-success` | Ready state, verified connection |
-| `error` | `--ks-error` | `#EF4444` | `#DC2626` | `text-error` / `bg-error` | Error state, destructive action |
+### Theme Presets (`STUDIO_THEMES` in `web/src/stores/studioStore.ts`)
+| ID | Label | Polarity | Ground | Surface | Elevated / Sunken | Ink | Muted | Accent (`--ks-amber`) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `obsidian` | 黑曜暗房 | Dark (`color-scheme: dark`) | `#09090B` | `#111216` | `#181A20` / `#0D0E12` | `#F4F4F5` | `#A1A1AA` | `#F59E0B` (Cinema Amber) |
+| `velvet` | 胶片丝绒 | Warm Dark (`color-scheme: dark`) | `#0E0C0A` | `#171411` | `#201C18` / `#120F0C` | `#F3EFE9` | `#A89F94` | `#D4A85F` (Muted Gold) |
+| `archival` | 档案纸本 | Warm Light (`color-scheme: light`) | `#F4EFE6` | `#FCF9F4` | `#FFFFFF` / `#EAE3D7` | `#1C1A17` | `#6E665C` | `#B84A2D` (Deep Terracotta) |
+| `industrial` | 工业机台 | Neutral Light (`color-scheme: light`) | `#ECEDF0` | `#F8F9FB` | `#FFFFFF` / `#E2E4E9` | `#16171B` | `#5E616C` | `#E5481F` (Signal Vermilion) |
+
+### Semantic Token Reference
+| Token | CSS Variable | Obsidian (`:root`) | Velvet | Archival | Industrial | Semantic Role |
+| --- | --- | --- | --- | --- | --- | --- |
+| `ground` | `--ks-ground` | `#09090B` | `#0E0C0A` | `#F4EFE6` | `#ECEDF0` | App canvas background |
+| `surface` | `--ks-surface` | `#111216` | `#171411` | `#FCF9F4` | `#F8F9FB` | Cards, TopBar, Sheets |
+| `surface-elevated` | `--ks-surface-elevated` | `#181A20` | `#201C18` | `#FFFFFF` | `#FFFFFF` | Floating Dialogs, Popovers, Menus, CommandPalette |
+| `surface-hover` | `--ks-surface-hover` | `#1C1F26` | `#26211C` | `#EFE9DE` | `#EEF0F4` | Interactive surface hover fill |
+| `sunken` | `--ks-sunken` | `#0D0E12` | `#120F0C` | `#EAE3D7` | `#E2E4E9` | Inputs, wells, preview frames, skeletons |
+| `hairline` | `--ks-hairline` | `rgba(255,255,255,0.08)` | `rgba(243,239,233,0.09)` | `rgba(28,26,23,0.10)` | `rgba(22,23,27,0.10)` | 1px translucent luminance-tuned structural borders |
+| `border-strong` | `--ks-border-strong` | `rgba(255,255,255,0.15)` | `rgba(243,239,233,0.16)` | `rgba(28,26,23,0.18)` | `rgba(22,23,27,0.18)` | Emphasized borders, dock outlines |
+| `specular` | `--ks-specular` | `rgba(255,255,255,0.06)` | `rgba(243,239,233,0.07)` | `rgba(255,255,255,0.85)` | `rgba(255,255,255,0.90)` | 1px top inset catchlight (`inset 0 1px 0 var(--ks-specular)`) |
+| `dock-bg` | `--ks-dock-bg` | `rgba(17,18,22,0.84)` | `rgba(23,20,17,0.86)` | `rgba(252,249,244,0.88)` | `rgba(248,249,251,0.88)` | Translucent floating transport/action docks |
+| `ink` | `--ks-ink` | `#F4F4F5` | `#F3EFE9` | `#1C1A17` | `#16171B` | Primary text, active icons, `primary` button fill |
+| `muted` | `--ks-muted` | `#A1A1AA` | `#A89F94` | `#6E665C` | `#5E616C` | Secondary metadata, labels, inactive icons |
+| `subtle` | `--ks-subtle` | `#71717A` | `#786F65` | `#92897D` | `#858995` | Placeholders, disabled hints, tertiary captions |
+| `amber` | `--ks-amber` | `#F59E0B` | `#D4A85F` | `#B84A2D` | `#E5481F` | Reserved primary creation CTA (`accent`), Lock state, Playhead |
+| `amber-hover` | `--ks-amber-hover` | `#FBBF24` | `#E0B975` | `#9C3B21` | `#C93B16` | Reserved `accent` CTA hover fill |
+| `amber-ink` | `--ks-amber-ink` | `#09090B` | `#0E0C0A` | `#FCF9F4` | `#FFFFFF` | High-contrast ink on `amber` fill |
+| `amber-soft` | `--ks-amber-soft` | `rgba(245,158,11,0.12)` | `rgba(212,168,95,0.14)` | `rgba(184,74,45,0.10)` | `rgba(229,72,31,0.10)` | Active pill tint, badge fill, subtle highlight |
+| `info` | `--ks-info` | `#3B82F6` | `#5B8DEF` | `#2563EB` | `#2563EB` | Active job progress & informational status |
+| `success` | `--ks-success` | `#10B981` | `#2EA67A` | `#0D7A55` | `#059669` | Ready state, verified connection |
+| `error` | `--ks-error` | `#EF4444` | `#E05A47` | `#C53030` | `#DC2626` | Error state, destructive action |
 
 Additional surface utilities in `web/src/index.css`:
-- `.ks-spotlight`: Subtle dual radial ambient spotlight used on HomePage (`rgba(245, 158, 11, 0.065)` + top white/ink wash).
+- `.ks-spotlight`: Theme-tuned dual radial ambient spotlight used on HomePage.
+- `.ks-grain`: Subtle `0.025` opacity inline SVG `feTurbulence` film grain overlay (`pointer-events: none`).
+- `.ks-shimmer`: Compositor-only `transform: translateX(...)` darkroom light-sweep animation (suppressed under `prefers-reduced-motion`).
+- `.ks-film-stock`: `grayscale(100%) contrast(1.12) brightness(0.96)` monochrome silver-halide preview filter.
 
 ---
 
@@ -149,10 +161,16 @@ All spacing uses the 4px cadence: `4px` (`1`), `8px` (`2`), `12px` (`3`), `16px`
 - `glass`: Floating media overlay (`border-white/15 bg-black/75 text-white backdrop-blur-md shadow-specular hover:bg-black/90`) — for floating ShotCard hover docks.
 - `danger`: Destructive confirmation (`border-error/40 bg-error/15 text-error hover:bg-error/25`).
 
-### Control Craft (`Sheet`, `Slider`, `CommandPalette`)
+### Control Craft (`Sheet`, `Slider`, `CommandPalette`, `Skeleton`)
 - **`SheetContent`**: Prevents initial auto-focus on header buttons (`onOpenAutoFocus` prevents child focus and focuses the sheet container) so header tooltips never pop open involuntarily when opening a drawer.
 - **`Slider`**: Sleek `h-1` track with `size-3` circular thumb growing to `size-3.5` on hover/active with crisp amber ring.
-- **`CommandPalette` (`web/src/components/CommandPalette.tsx`)**: `cmdk` + Radix `Dialog` (`z-modal`) grouping `快速操作`, `分镜镜头`, and `角色圣经` with `Kbd` hints and `12px` floor.
+- **`CommandPalette` (`web/src/components/CommandPalette.tsx`)**: `cmdk` + Radix `Dialog` (`z-modal`) grouping `快速操作`, `配色主题` (`theme:obsidian`, `theme:velvet`, `theme:archival`, `theme:industrial`), `导演暗房彩蛋` (`clapper`, `director-guides`, `film-stock`), `分镜镜头`, and `角色圣经` with `Kbd` hints and `12px` floor.
+- **Content-Mirrored Skeleton Primitives (`web/src/components/ui/Skeleton.tsx`)**: Exports `Skeleton`, `ProjectCardSkeleton` (16:9 HomePage card), `ShotCardSkeleton` (ShotCard aspect + editorial body), and `StudioSkeleton` (TopBar `h-12` + SubToolbar `h-11` + 6-card ContactSheet + floating AnimaticRail dock), all powered by `.ks-shimmer`.
+
+### Filmmaker Easter Eggs (`studioStore.ts`, `ClapperOverlay.tsx`, `clapperAudio.ts`)
+- **Production Clapper Slate (`triggerClapper`, `ClapperOverlay`, `playClapperSnap`)**: Synthesizes a 45ms wooden slate snap via Web Audio API and displays a `z-modal` diagonal amber/obsidian clapper hinge (`SCENE 01 · TAKE 0N · 24 FPS` + `sceneLabel` in `Geist Mono` `tabular-nums`), auto-closing at `750ms` and honoring `prefers-reduced-motion`.
+- **Director Guides (`directorGuides`, `toggleDirectorGuides`)**: Toggles rule-of-thirds and `2.39:1` scope framing overlays across studio frames.
+- **Film Stock Preview (`filmStockMode`, `toggleFilmStockMode`)**: Toggles `.ks-film-stock` (`grayscale(100%) contrast(1.12) brightness(0.96)`) monochrome silver-halide preview across storyboard media.
 
 ### Semantic Z-Index Tokens
 **Arbitrary `z-[...]` classes are banned.** Always use semantic tokens defined in `tailwind.config.ts`:

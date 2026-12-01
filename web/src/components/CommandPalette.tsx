@@ -2,6 +2,8 @@ import * as React from "react";
 import { Command } from "cmdk";
 import type { Character, Shot } from "@komaslate/shared";
 import {
+  Check,
+  Crosshair,
   DownloadSimple,
   FilmSlate,
   FilmStrip,
@@ -9,6 +11,7 @@ import {
   House,
   Image,
   MagnifyingGlass,
+  Palette,
   Plus,
   Sparkle,
   SpeakerHigh,
@@ -18,6 +21,7 @@ import {
 } from "@phosphor-icons/react";
 import { cn } from "../lib/cn";
 import { formatDuration, formatShotCode } from "../lib/timecode";
+import { STUDIO_THEMES, useStudioStore } from "../stores/studioStore";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "./ui/Dialog";
 import { Kbd } from "./ui/Kbd";
 
@@ -31,6 +35,13 @@ export type CommandPaletteAction =
   | "copilot"
   | "settings"
   | "theme"
+  | "theme:obsidian"
+  | "theme:velvet"
+  | "theme:archival"
+  | "theme:industrial"
+  | "clapper"
+  | "director-guides"
+  | "film-stock"
   | "home";
 
 export interface CommandPaletteProps {
@@ -103,8 +114,8 @@ const ACTION_ENTRIES: ActionEntry[] = [
   },
   {
     action: "theme",
-    label: "切换暗房 / 浅色主题",
-    keywords: "theme dark light 主题 切换",
+    label: "切换暗房 / 纸本主题",
+    keywords: "theme dark light obsidian archival 主题 切换",
     icon: <Sun className="size-4 text-muted" />,
   },
   {
@@ -138,6 +149,9 @@ export function CommandPalette({
   onAction,
 }: CommandPaletteProps) {
   const [search, setSearch] = React.useState("");
+  const currentTheme = useStudioStore((s) => s.theme);
+  const directorGuides = useStudioStore((s) => s.directorGuides);
+  const filmStockMode = useStudioStore((s) => s.filmStockMode);
 
   React.useEffect(() => {
     if (!open) {
@@ -168,7 +182,7 @@ export function CommandPalette({
       >
         <DialogTitle className="sr-only">全局命令面板</DialogTitle>
         <DialogDescription className="sr-only">
-          搜索并执行快速操作、跳转分镜镜头或查看角色圣经
+          搜索并执行快速操作、切换配色主题、触发导演暗房彩蛋、跳转分镜镜头或查看角色圣经
         </DialogDescription>
 
         <Command className="flex w-full flex-col overflow-hidden bg-transparent text-ink" loop>
@@ -177,13 +191,13 @@ export function CommandPalette({
             <Command.Input
               value={search}
               onValueChange={setSearch}
-              placeholder="输入命令、镜头编号（如 S01）或角色名称..."
+              placeholder="输入命令、镜头编号（如 S01）、主题、彩蛋或角色名称..."
               className="h-full w-full bg-transparent text-sm text-ink placeholder:text-subtle focus:outline-none"
             />
             <Kbd>Esc</Kbd>
           </div>
 
-          <Command.List className="max-h-[360px] overflow-y-auto p-1.5">
+          <Command.List className="max-h-[380px] overflow-y-auto p-1.5">
             <Command.Empty className="py-10 text-center text-xs text-muted">
               未找到匹配的命令、镜头或角色
             </Command.Empty>
@@ -218,6 +232,100 @@ export function CommandPalette({
                   </span>
                 </Command.Item>
               ) : null}
+            </Command.Group>
+
+            <Command.Separator className="my-1 h-px bg-hairline" />
+
+            <Command.Group heading="配色主题" className={GROUP_CLASS}>
+              {STUDIO_THEMES.map((themeItem) => {
+                const isActive = currentTheme === themeItem.id;
+                const themeAction: CommandPaletteAction = `theme:${themeItem.id}`;
+                return (
+                  <Command.Item
+                    key={themeItem.id}
+                    value={`主题 ${themeItem.label} ${themeItem.id} ${themeItem.description} theme palette`}
+                    onSelect={() => runAction(themeAction)}
+                    className={ITEM_CLASS}
+                  >
+                    <span className="flex min-w-0 items-center gap-2.5">
+                      <span
+                        aria-hidden="true"
+                        className="inline-flex size-4 shrink-0 items-center justify-center rounded-sm border border-border-strong"
+                        style={{ backgroundColor: themeItem.swatchGround }}
+                      >
+                        <span
+                          className="size-2 rounded-full"
+                          style={{ backgroundColor: themeItem.swatchAccent }}
+                        />
+                      </span>
+                      <span className="truncate font-medium">{themeItem.label}</span>
+                      <span className="truncate text-xs text-muted">{themeItem.description}</span>
+                    </span>
+                    {isActive ? (
+                      <span className="inline-flex items-center gap-1 shrink-0 text-xs text-amber">
+                        <Check className="size-3.5" />
+                        <span>当前</span>
+                      </span>
+                    ) : (
+                      <Palette className="size-3.5 shrink-0 text-subtle" />
+                    )}
+                  </Command.Item>
+                );
+              })}
+            </Command.Group>
+
+            <Command.Separator className="my-1 h-px bg-hairline" />
+
+            <Command.Group heading="导演暗房彩蛋" className={GROUP_CLASS}>
+              <Command.Item
+                value="打板 场记板 clapper slate take 24fps 彩蛋"
+                onSelect={() => runAction("clapper")}
+                className={ITEM_CLASS}
+              >
+                <span className="flex min-w-0 items-center gap-2.5">
+                  <FilmSlate className="size-4 shrink-0 text-amber" weight="duotone" />
+                  <span className="truncate">打板开拍（场记板音效彩蛋）</span>
+                </span>
+                <span className="shrink-0 font-mono text-xs text-muted tabular-nums">24 FPS</span>
+              </Command.Item>
+
+              <Command.Item
+                value="导演取景参考线 三分法 遮幅 director guides 2.39:1 scope 彩蛋"
+                onSelect={() => runAction("director-guides")}
+                className={ITEM_CLASS}
+              >
+                <span className="flex min-w-0 items-center gap-2.5">
+                  <Crosshair className="size-4 shrink-0 text-muted" />
+                  <span className="truncate">导演取景参考线（三分法 · 2.39:1 遮幅）</span>
+                </span>
+                <span
+                  className={cn(
+                    "shrink-0 text-xs tabular-nums",
+                    directorGuides ? "text-amber font-medium" : "text-muted",
+                  )}
+                >
+                  {directorGuides ? "已开启" : "已关闭"}
+                </span>
+              </Command.Item>
+
+              <Command.Item
+                value="黑白银盐胶片模式 film stock kodak tri-x bw grayscale 彩蛋"
+                onSelect={() => runAction("film-stock")}
+                className={ITEM_CLASS}
+              >
+                <span className="flex min-w-0 items-center gap-2.5">
+                  <FilmStrip className="size-4 shrink-0 text-muted" />
+                  <span className="truncate">黑白银盐胶片模式（Tri-X 映片）</span>
+                </span>
+                <span
+                  className={cn(
+                    "shrink-0 text-xs tabular-nums",
+                    filmStockMode ? "text-amber font-medium" : "text-muted",
+                  )}
+                >
+                  {filmStockMode ? "已开启" : "已关闭"}
+                </span>
+              </Command.Item>
             </Command.Group>
 
             {orderedShots.length > 0 ? (

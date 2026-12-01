@@ -4,7 +4,12 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import { IconContext } from "@phosphor-icons/react";
 import type { Character, Shot } from "@komaslate/shared";
-import { TooltipProvider, Slider } from "../components/ui";
+import {
+  ProjectCardSkeleton,
+  StudioSkeleton,
+  TooltipProvider,
+  Slider,
+} from "../components/ui";
 import { CommandPalette } from "../components/CommandPalette";
 import { ContactSheet } from "../components/ContactSheet";
 import { HomePage } from "../pages/HomePage";
@@ -157,6 +162,43 @@ describe("HomePage", () => {
     fireEvent.click(btn9x16);
     expect(btn9x16.getAttribute("aria-pressed")).toBe("true");
     expect(btn16x9.getAttribute("aria-pressed")).toBe("false");
+  });
+
+  it("populates a curated story logline into the textarea when clicking 随机灵感", () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => [],
+    } as Response);
+
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter>
+          <TooltipProvider>
+            <IconContext.Provider value={{ weight: "regular", size: 16 }}>
+              <HomePage />
+            </IconContext.Provider>
+          </TooltipProvider>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    const textarea = screen.getByPlaceholderText(/输入你的故事创意/) as HTMLTextAreaElement;
+    expect(textarea.value).toBe("");
+
+    const randomBtn = screen.getByRole("button", { name: "随机灵感" });
+    fireEvent.click(randomBtn);
+    const firstLogline = textarea.value;
+    expect(firstLogline.length).toBeGreaterThan(15);
+    expect(firstLogline).toContain("近地轨道废弃气象站里");
+
+    fireEvent.click(randomBtn);
+    expect(textarea.value.length).toBeGreaterThan(15);
+    expect(textarea.value).not.toBe(firstLogline);
   });
 });
 
@@ -445,5 +487,97 @@ describe("Studio keyboard shortcut input-focus guard", () => {
       window.removeEventListener("keydown", listener);
       container.remove();
     }
+  });
+});
+
+describe("Skeleton loaders", () => {
+  it("renders ProjectCardSkeleton and StudioSkeleton cleanly inside TooltipProvider and IconContext.Provider", () => {
+    const { container, rerender } = render(
+      <TooltipProvider>
+        <IconContext.Provider value={{ weight: "regular", size: 16 }}>
+          <ProjectCardSkeleton />
+        </IconContext.Provider>
+      </TooltipProvider>,
+    );
+
+    expect(container.querySelector(".ks-shimmer")).toBeTruthy();
+    expect(container.querySelector(".aspect-video")).toBeTruthy();
+
+    rerender(
+      <TooltipProvider>
+        <IconContext.Provider value={{ weight: "regular", size: 16 }}>
+          <StudioSkeleton />
+        </IconContext.Provider>
+      </TooltipProvider>,
+    );
+
+    expect(screen.getByLabelText("正在加载摄影暗房")).toBeTruthy();
+    expect(container.querySelectorAll(".ks-shimmer").length).toBeGreaterThanOrEqual(6);
+  });
+});
+
+describe("studioStore themes and filmmaker Easter eggs", () => {
+  it("switches across all 4 luxury themes and syncs document.documentElement.dataset.theme", () => {
+    try {
+      const store = useStudioStore.getState();
+      for (const theme of ["obsidian", "velvet", "archival", "industrial"] as const) {
+        store.setTheme(theme);
+        expect(useStudioStore.getState().theme).toBe(theme);
+        expect(document.documentElement.dataset.theme).toBe(theme);
+        expect(localStorage.getItem("komaslate.theme")).toBe(theme);
+      }
+    } finally {
+      useStudioStore.getState().setTheme("obsidian");
+      localStorage.removeItem("komaslate.theme");
+    }
+  });
+
+  it('migrates legacy "dark" -> "obsidian" and "light" -> "archival" from localStorage on store init', async () => {
+    try {
+      localStorage.setItem("komaslate.theme", "dark");
+      vi.resetModules();
+      const modDark = await import("../stores/studioStore");
+      expect(modDark.useStudioStore.getState().theme).toBe("obsidian");
+      expect(localStorage.getItem("komaslate.theme")).toBe("obsidian");
+
+      localStorage.setItem("komaslate.theme", "light");
+      vi.resetModules();
+      const modLight = await import("../stores/studioStore");
+      expect(modLight.useStudioStore.getState().theme).toBe("archival");
+      expect(localStorage.getItem("komaslate.theme")).toBe("archival");
+    } finally {
+      localStorage.removeItem("komaslate.theme");
+      delete document.documentElement.dataset.theme;
+      vi.resetModules();
+    }
+  });
+
+  it("toggles directorGuides, filmStockMode, and triggers/closes clapper slate", () => {
+    useStudioStore.setState({
+      directorGuides: false,
+      filmStockMode: false,
+      clapper: { open: false, take: 0, sceneLabel: "KOMASLATE" },
+    });
+
+    useStudioStore.getState().toggleDirectorGuides();
+    expect(useStudioStore.getState().directorGuides).toBe(true);
+    useStudioStore.getState().toggleDirectorGuides();
+    expect(useStudioStore.getState().directorGuides).toBe(false);
+
+    useStudioStore.getState().toggleFilmStockMode();
+    expect(useStudioStore.getState().filmStockMode).toBe(true);
+    useStudioStore.getState().toggleFilmStockMode();
+    expect(useStudioStore.getState().filmStockMode).toBe(false);
+
+    useStudioStore.getState().triggerClapper("雨巷第一场");
+    expect(useStudioStore.getState().clapper).toEqual({
+      open: true,
+      take: 1,
+      sceneLabel: "雨巷第一场",
+    });
+
+    useStudioStore.getState().closeClapper();
+    expect(useStudioStore.getState().clapper.open).toBe(false);
+    expect(useStudioStore.getState().clapper.take).toBe(1);
   });
 });

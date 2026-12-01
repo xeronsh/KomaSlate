@@ -6,6 +6,7 @@ import {
   CaretDown,
   CaretUp,
   CircleNotch,
+  DiceFive,
   FilmSlate,
   SlidersHorizontal,
   Sparkle,
@@ -14,24 +15,102 @@ import {
 import { toast } from "sonner";
 import type { AspectRatio } from "@komaslate/shared";
 import { api, type ProjectListItem } from "../lib/api";
+import { playClapperSnap } from "../lib/clapperAudio";
 import { isEditableTarget } from "../lib/shortcuts";
 import { mediaUrl } from "../lib/timecode";
 import { useStudioStore } from "../stores/studioStore";
 import { TopBar } from "../components/TopBar";
 import { SettingsDrawer } from "../components/SettingsDrawer";
+import { ClapperOverlay } from "../components/ClapperOverlay";
 import { CommandPalette, type CommandPaletteAction } from "../components/CommandPalette";
 import {
   Button,
   EmptyState,
   Input,
+  ProjectCardSkeleton,
   SimpleTooltip,
   Textarea,
 } from "../components/ui";
 
-const ASPECT_OPTIONS: { value: AspectRatio; label: string }[] = [
-  { value: "16:9", label: "16:9" },
-  { value: "9:16", label: "9:16" },
-  { value: "1:1", label: "1:1" },
+const ASPECT_OPTIONS: { value: AspectRatio; label: string; frameClass: string }[] = [
+  { value: "16:9", label: "16:9", frameClass: "w-4 h-2.5" },
+  { value: "9:16", label: "9:16", frameClass: "w-2.5 h-4" },
+  { value: "1:1", label: "1:1", frameClass: "w-3 h-3" },
+];
+
+const RANDOM_INSPIRATIONS: { genre: string; title: string; logline: string }[] = [
+  {
+    genre: "科幻",
+    title: "深空修钟人",
+    logline:
+      "近地轨道废弃气象站里，失聪机械师林野每天准时校正一台停止走动的铜摆钟，直到窗外地球同步轨道上出现第二颗缓慢闪烁的蓝月。",
+  },
+  {
+    genre: "科幻",
+    title: "记忆当铺",
+    logline:
+      "地下地铁末班车停运后的街角，记忆当铺老板将客人典当的初雪气味封入玻璃安瓿瓶，却在瓶底看见自己十年前被删去的航站楼画面。",
+  },
+  {
+    genre: "武侠",
+    title: "芦苇渡残剑",
+    logline:
+      "秋水涨漫的渡口暮色中，断臂老船夫用竹篙接下黑衣杀手三招快剑，竹篙劈裂处露出一柄封尘二十年的青铜细刃。",
+  },
+  {
+    genre: "武侠",
+    title: "客栈听雨录",
+    logline:
+      "江南梅雨连下七夜，荒山客栈大堂四张八仙桌各自坐着互不相识的镖师、盲琴师与道童，窗外一道惊雷劈落，桌上茶盏同时震碎。",
+  },
+  {
+    genre: "黑色悬疑",
+    title: "暗房显影液",
+    logline:
+      "老城拆迁前的最后一夜，法医摄影师在地下室暗房冲洗一卷匿名胶卷，红灯下显影液里的陌生公寓窗台，赫然站着此刻正在敲门的人。",
+  },
+  {
+    genre: "黑色悬疑",
+    title: "雨夜红伞",
+    logline:
+      "台风登陆前的跨海大桥收费站，夜班警员从监控回放中发现，一辆黑色轿车连续四次通过同一条ETC通道，副驾红伞却每次换了不同的人。",
+  },
+  {
+    genre: "都市日常",
+    title: "天台晾衣绳",
+    logline:
+      "老式筒子楼顶层天台，互不往来的剪辑师与夜间面包师共用一根晾衣绳，被风吹乱的衬衫口袋里掉出一张写满配方的电影票根。",
+  },
+  {
+    genre: "都市日常",
+    title: "末班有轨电车",
+    logline:
+      "深秋零点的有轨电车穿过梧桐大道，车厢里只剩加班回家的女孩与抱着大提琴盒的老人，电车临时改道停在一座尚未开灯的海滨栈桥边。",
+  },
+  {
+    genre: "超现实",
+    title: "楼梯尽头的海",
+    logline:
+      "老旧居民楼三楼半的防盗门后没有四楼，推开门是一片没有潮汐的镜面浅海，漂浮着住户们遗失多年的钥匙、旧信封与发条玩具。",
+  },
+  {
+    genre: "超现实",
+    title: "时钟倒流街区",
+    logline:
+      "午后两点整，整条梧桐街的落叶同时悬停并飞回枝头，咖啡馆里打翻的拿铁重新聚拢回陶瓷杯，唯有橱窗外的小黑狗继续向前奔跑。",
+  },
+  {
+    genre: "动画短片",
+    title: "纸鹤信使",
+    logline:
+      "山谷邮局退休那天，最后一只由旧信纸折成的白鹤乘着季风飞越灯塔与云海，把一封迟到四十年的夏令营回信衔到海边画室窗台。",
+  },
+  {
+    genre: "动画短片",
+    title: "路灯修理工",
+    logline:
+      "住在城市高架桥缝隙里的小小灯匠背着黄铜梯子和星尘玻璃罐，每逢雾夜爬上熄灭的路灯罩，用微弱荧光点亮夜归人的斑马线。",
+  },
 ];
 
 const STORY_STARTERS: { label: string; logline: string }[] = [
@@ -121,7 +200,11 @@ export function HomePage() {
   const queryClient = useQueryClient();
   const activeDrawer = useStudioStore((s) => s.activeDrawer);
   const openDrawer = useStudioStore((s) => s.openDrawer);
+  const setTheme = useStudioStore((s) => s.setTheme);
   const toggleTheme = useStudioStore((s) => s.toggleTheme);
+  const triggerClapper = useStudioStore((s) => s.triggerClapper);
+  const toggleDirectorGuides = useStudioStore((s) => s.toggleDirectorGuides);
+  const toggleFilmStockMode = useStudioStore((s) => s.toggleFilmStockMode);
 
   const [logline, setLogline] = useState("");
   const [title, setTitle] = useState("");
@@ -130,6 +213,7 @@ export function HomePage() {
   const [stylePrompt, setStylePrompt] = useState<string>(STYLE_PRESETS[0].prompt);
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [inspirationIdx, setInspirationIdx] = useState(-1);
 
   const { data: projects = [], isLoading } = useQuery({
     queryKey: ["projects"],
@@ -217,6 +301,14 @@ export function HomePage() {
     }
   };
 
+  const handleRandomInspiration = () => {
+    const nextIdx = (inspirationIdx + 1) % RANDOM_INSPIRATIONS.length;
+    const picked = RANDOM_INSPIRATIONS[nextIdx];
+    setInspirationIdx(nextIdx);
+    setLogline(picked.logline);
+    toast.success(`已填入灵感：${picked.genre} · ${picked.title}`);
+  };
+
   const handlePaletteAction = (action: CommandPaletteAction) => {
     switch (action) {
       case "settings":
@@ -225,6 +317,34 @@ export function HomePage() {
       case "theme":
         toggleTheme();
         break;
+      case "theme:obsidian":
+        setTheme("obsidian");
+        break;
+      case "theme:velvet":
+        setTheme("velvet");
+        break;
+      case "theme:archival":
+        setTheme("archival");
+        break;
+      case "theme:industrial":
+        setTheme("industrial");
+        break;
+      case "clapper":
+        triggerClapper("KomaSlate Studio");
+        playClapperSnap();
+        break;
+      case "director-guides": {
+        const next = !useStudioStore.getState().directorGuides;
+        toggleDirectorGuides();
+        toast.success(next ? "已开启导演安全框与 2.39:1 构图线" : "已关闭导演构图线");
+        break;
+      }
+      case "film-stock": {
+        const next = !useStudioStore.getState().filmStockMode;
+        toggleFilmStockMode();
+        toast.success(next ? "已装入 35mm 银盐底片模式" : "已退出 35mm 银盐模式");
+        break;
+      }
       case "home":
         navigate("/");
         break;
@@ -235,7 +355,8 @@ export function HomePage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-ground text-ink ks-spotlight">
+    <div className="relative min-h-screen flex flex-col bg-ground text-ink ks-spotlight">
+      <div aria-hidden="true" className="fixed inset-0 ks-grain" />
       <TopBar mode="home" onOpenCommandPalette={() => setPaletteOpen(true)} />
 
       <main className="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 pt-8 pb-16 flex flex-col gap-12">
@@ -263,7 +384,7 @@ export function HomePage() {
               className="border-0 bg-transparent shadow-none px-1 py-1 text-base leading-6 resize-none focus-visible:ring-0 focus-visible:ring-offset-0"
             />
 
-            {/* 4 Clickable 1-Click Story Starter Pills */}
+            {/* 4 Clickable 1-Click Story Starter Pills + Random Inspiration */}
             <div className="flex flex-wrap items-center gap-1.5">
               {STORY_STARTERS.map((starter) => (
                 <Button
@@ -278,6 +399,16 @@ export function HomePage() {
                   <span>{starter.label}</span>
                 </Button>
               ))}
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={handleRandomInspiration}
+                className="rounded-full text-amber hover:text-amber hover:bg-amber-soft"
+              >
+                <DiceFive className="size-3.5" weight="duotone" />
+                <span>随机灵感</span>
+              </Button>
             </div>
 
             {/* 5 Visual Style Swatch Pills */}
@@ -352,11 +483,15 @@ export function HomePage() {
                         onClick={() => setAspectRatio(opt.value)}
                         className={
                           active
-                            ? "font-mono tabular-nums text-ink"
-                            : "font-mono tabular-nums text-muted hover:text-ink"
+                            ? "font-mono tabular-nums text-ink gap-1.5"
+                            : "font-mono tabular-nums text-muted hover:text-ink gap-1.5"
                         }
                       >
-                        {opt.label}
+                        <span
+                          aria-hidden="true"
+                          className={`inline-block rounded-sm border border-current opacity-80 shrink-0 ${opt.frameClass}`}
+                        />
+                        <span>{opt.label}</span>
                       </Button>
                     );
                   })}
@@ -411,9 +546,10 @@ export function HomePage() {
           </div>
 
           {isLoading ? (
-            <div className="py-12 flex items-center justify-center gap-2 text-xs text-muted">
-              <CircleNotch className="size-4 animate-spin text-amber" />
-              <span>正在加载项目库…</span>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              <ProjectCardSkeleton />
+              <ProjectCardSkeleton />
+              <ProjectCardSkeleton />
             </div>
           ) : projects.length === 0 ? (
             <EmptyState
@@ -440,7 +576,7 @@ export function HomePage() {
                         <img
                           src={cover}
                           alt={proj.title}
-                          className="w-full h-full object-cover select-none"
+                          className="w-full h-full object-cover select-none transition-transform duration-300 ease-craft group-hover:scale-[1.02]"
                         />
                       ) : (
                         <div className="w-full h-full flex items-center justify-center text-muted">
@@ -487,6 +623,8 @@ export function HomePage() {
         onOpenChange={setPaletteOpen}
         onAction={handlePaletteAction}
       />
+
+      <ClapperOverlay />
 
       {activeDrawer === "settings" ? <SettingsDrawer /> : null}
     </div>

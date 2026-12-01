@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  Crosshair,
   FilmStrip,
   FloppyDisk,
   Image,
@@ -32,6 +33,7 @@ import {
   SheetHeader,
   SheetTitle,
   SimpleTooltip,
+  Skeleton,
   Tabs,
   TabsContent,
   TabsList,
@@ -84,7 +86,7 @@ export function InspectorDrawer({
     setPreviewMode(shot.videoPath ? "video" : "image");
   }, [shot]);
 
-  const { data: versions = [] } = useQuery({
+  const { data: versions = [], isLoading: versionsLoading } = useQuery({
     queryKey: ["versions", projectId, "shot", shot.id],
     queryFn: () =>
       api.listVersions(projectId, { entityType: "shot", entityId: shot.id }),
@@ -233,6 +235,19 @@ export function InspectorDrawer({
               />
             )}
 
+            {shot.status === "generating" ? (
+              <div className="absolute inset-0 bg-black/55 backdrop-blur-sm flex items-center justify-center">
+                <Skeleton className="absolute inset-0 rounded-none bg-sunken/40" />
+                <Badge
+                  variant="amber"
+                  className="relative bg-surface-elevated/95 px-2.5 py-1 gap-1.5 shadow-dock"
+                >
+                  <Crosshair className="size-3.5 animate-spin" />
+                  <span>显影生成中…</span>
+                </Badge>
+              </div>
+            ) : null}
+
             {vidSrc ? (
               <div className="absolute top-2.5 right-2.5 flex items-center gap-1 rounded-md border border-hairline bg-dock-bg p-0.5 shadow-specular backdrop-blur-md">
                 <Button
@@ -351,12 +366,23 @@ export function InspectorDrawer({
           <ScrollArea className="flex-1 min-h-0">
             <div className="p-5">
               <TabsContent value="versions" className="mt-0">
-                <VersionCompare
-                  versions={versions}
-                  aspectRatio={aspectRatio}
-                  onRestore={(vid) => restoreMutation.mutate(vid)}
-                  restoring={restoreMutation.isPending}
-                />
+                {versionsLoading ? (
+                  <div className="flex flex-col gap-3" aria-label="正在加载历史版本">
+                    <div className="grid grid-cols-2 gap-3">
+                      <Skeleton className="h-9 w-full" />
+                      <Skeleton className="h-9 w-full" />
+                    </div>
+                    <Skeleton className="aspect-video w-full" />
+                    <Skeleton className="h-20 w-full" />
+                  </div>
+                ) : (
+                  <VersionCompare
+                    versions={versions}
+                    aspectRatio={aspectRatio}
+                    onRestore={(vid) => restoreMutation.mutate(vid)}
+                    restoring={restoreMutation.isPending}
+                  />
+                )}
               </TabsContent>
 
               <TabsContent value="edit" className="mt-0 flex flex-col gap-5">

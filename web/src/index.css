@@ -2,7 +2,8 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
+:root,
+[data-theme="obsidian"] {
   --ks-ground: #09090b;
   --ks-surface: #111216;
   --ks-surface-elevated: #181a20;
@@ -24,31 +25,85 @@
   --ks-error: #ef4444;
   --ks-shadow-popover: 0 12px 32px -6px rgba(0, 0, 0, 0.65), 0 2px 8px -2px rgba(0, 0, 0, 0.45), inset 0 1px 0 var(--ks-specular);
   --ks-shadow-modal: 0 24px 56px -12px rgba(0, 0, 0, 0.78), 0 8px 20px -4px rgba(0, 0, 0, 0.5), inset 0 1px 0 var(--ks-specular);
+  --ks-shadow-dock: 0 16px 40px -8px rgba(0, 0, 0, 0.55), 0 0 0 1px var(--ks-border-strong);
   color-scheme: dark;
 }
 
-[data-theme="light"] {
-  --ks-ground: #f8f8fa;
-  --ks-surface: #ffffff;
+[data-theme="velvet"] {
+  --ks-ground: #0e0c0a;
+  --ks-surface: #171411;
+  --ks-surface-elevated: #201c18;
+  --ks-surface-hover: #26211c;
+  --ks-sunken: #120f0c;
+  --ks-hairline: rgba(243, 239, 233, 0.09);
+  --ks-border-strong: rgba(243, 239, 233, 0.16);
+  --ks-specular: rgba(243, 239, 233, 0.07);
+  --ks-ink: #f3efe9;
+  --ks-muted: #a89f94;
+  --ks-subtle: #786f65;
+  --ks-amber: #d4a85f;
+  --ks-amber-hover: #e0b975;
+  --ks-amber-ink: #0e0c0a;
+  --ks-amber-soft: rgba(212, 168, 95, 0.14);
+  --ks-dock-bg: rgba(23, 20, 17, 0.86);
+  --ks-info: #5b8def;
+  --ks-success: #2ea67a;
+  --ks-error: #e05a47;
+  --ks-shadow-popover: 0 12px 32px -6px rgba(8, 6, 4, 0.7), 0 2px 8px -2px rgba(8, 6, 4, 0.5), inset 0 1px 0 var(--ks-specular);
+  --ks-shadow-modal: 0 24px 56px -12px rgba(8, 6, 4, 0.82), 0 8px 20px -4px rgba(8, 6, 4, 0.55), inset 0 1px 0 var(--ks-specular);
+  --ks-shadow-dock: 0 16px 40px -8px rgba(8, 6, 4, 0.62), 0 0 0 1px var(--ks-border-strong);
+  color-scheme: dark;
+}
+
+[data-theme="archival"] {
+  --ks-ground: #f4efe6;
+  --ks-surface: #fcf9f4;
   --ks-surface-elevated: #ffffff;
-  --ks-surface-hover: #f4f4f6;
-  --ks-sunken: #f1f2f5;
-  --ks-hairline: rgba(9, 9, 11, 0.08);
-  --ks-border-strong: rgba(9, 9, 11, 0.16);
-  --ks-specular: rgba(255, 255, 255, 0.9);
-  --ks-ink: #111114;
-  --ks-muted: #52525b;
-  --ks-subtle: #71717a;
-  --ks-amber: #d97706;
-  --ks-amber-hover: #b45309;
+  --ks-surface-hover: #efe9de;
+  --ks-sunken: #eae3d7;
+  --ks-hairline: rgba(28, 26, 23, 0.10);
+  --ks-border-strong: rgba(28, 26, 23, 0.18);
+  --ks-specular: rgba(255, 255, 255, 0.85);
+  --ks-ink: #1c1a17;
+  --ks-muted: #6e665c;
+  --ks-subtle: #92897d;
+  --ks-amber: #b84a2d;
+  --ks-amber-hover: #9c3b21;
+  --ks-amber-ink: #fcf9f4;
+  --ks-amber-soft: rgba(184, 74, 45, 0.10);
+  --ks-dock-bg: rgba(252, 249, 244, 0.88);
+  --ks-info: #2563eb;
+  --ks-success: #0d7a55;
+  --ks-error: #c53030;
+  --ks-shadow-popover: 0 10px 24px -6px rgba(28, 26, 23, 0.12), 0 2px 8px -2px rgba(28, 26, 23, 0.06), inset 0 1px 0 var(--ks-specular);
+  --ks-shadow-modal: 0 24px 48px -12px rgba(28, 26, 23, 0.16), 0 8px 20px -4px rgba(28, 26, 23, 0.08), inset 0 1px 0 var(--ks-specular);
+  --ks-shadow-dock: 0 16px 36px -8px rgba(28, 26, 23, 0.14), 0 0 0 1px var(--ks-border-strong);
+  color-scheme: light;
+}
+
+[data-theme="industrial"] {
+  --ks-ground: #ecedf0;
+  --ks-surface: #f8f9fb;
+  --ks-surface-elevated: #ffffff;
+  --ks-surface-hover: #eef0f4;
+  --ks-sunken: #e2e4e9;
+  --ks-hairline: rgba(22, 23, 27, 0.10);
+  --ks-border-strong: rgba(22, 23, 27, 0.18);
+  --ks-specular: rgba(255, 255, 255, 0.90);
+  --ks-ink: #16171b;
+  --ks-muted: #5e616c;
+  --ks-subtle: #858995;
+  --ks-amber: #e5481f;
+  --ks-amber-hover: #c93b16;
   --ks-amber-ink: #ffffff;
-  --ks-amber-soft: rgba(217, 119, 6, 0.10);
-  --ks-dock-bg: rgba(255, 255, 255, 0.88);
+  --ks-amber-soft: rgba(229, 72, 31, 0.10);
+  --ks-dock-bg: rgba(248, 249, 251, 0.88);
   --ks-info: #2563eb;
   --ks-success: #059669;
   --ks-error: #dc2626;
-  --ks-shadow-popover: 0 10px 24px -6px rgba(9, 9, 11, 0.12), 0 2px 8px -2px rgba(9, 9, 11, 0.06), inset 0 1px 0 var(--ks-specular);
-  --ks-shadow-modal: 0 24px 48px -12px rgba(9, 9, 11, 0.16), 0 8px 20px -4px rgba(9, 9, 11, 0.08), inset 0 1px 0 var(--ks-specular);
+  --ks-shadow-popover: 0 10px 24px -6px rgba(22, 23, 27, 0.12), 0 2px 8px -2px rgba(22, 23, 27, 0.06), inset 0 1px 0 var(--ks-specular);
+  --ks-shadow-modal: 0 24px 48px -12px rgba(22, 23, 27, 0.16), 0 8px 20px -4px rgba(22, 23, 27, 0.08), inset 0 1px 0 var(--ks-specular);
+  --ks-shadow-dock: 0 16px 36px -8px rgba(22, 23, 27, 0.14), 0 0 0 1px var(--ks-border-strong);
   color-scheme: light;
 }
 
@@ -76,10 +131,85 @@ body,
     radial-gradient(85% 55% at 50% -12%, rgba(255, 255, 255, 0.04) 0%, transparent 65%);
 }
 
-[data-theme="light"] .ks-spotlight {
+[data-theme="velvet"] .ks-spotlight {
   background-image:
-    radial-gradient(60% 45% at 50% 0%, rgba(217, 119, 6, 0.055) 0%, rgba(217, 119, 6, 0) 70%),
-    radial-gradient(85% 55% at 50% -12%, rgba(9, 9, 11, 0.025) 0%, transparent 65%);
+    radial-gradient(60% 45% at 50% 0%, rgba(212, 168, 95, 0.07) 0%, rgba(212, 168, 95, 0) 70%),
+    radial-gradient(85% 55% at 50% -12%, rgba(243, 239, 233, 0.035) 0%, transparent 65%);
+}
+
+[data-theme="archival"] .ks-spotlight {
+  background-image:
+    radial-gradient(60% 45% at 50% 0%, rgba(184, 74, 45, 0.055) 0%, rgba(184, 74, 45, 0) 70%),
+    radial-gradient(85% 55% at 50% -12%, rgba(28, 26, 23, 0.025) 0%, transparent 65%);
+}
+
+[data-theme="industrial"] .ks-spotlight {
+  background-image:
+    radial-gradient(60% 45% at 50% 0%, rgba(229, 72, 31, 0.05) 0%, rgba(229, 72, 31, 0) 70%),
+    radial-gradient(85% 55% at 50% -12%, rgba(22, 23, 27, 0.025) 0%, transparent 65%);
+}
+
+/* Subtle 0.025 opacity inline SVG feTurbulence film grain overlay */
+.ks-grain {
+  pointer-events: none;
+  opacity: 0.025;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+  background-size: 160px 160px;
+}
+
+/* Compositor-only darkroom light-sweep shimmer */
+@keyframes ks-shimmer-sweep {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.ks-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+
+.ks-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--ks-specular) 45%,
+    transparent 100%
+  );
+  animation: ks-shimmer-sweep 1.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  pointer-events: none;
+}
+
+/* Kodak Tri-X / B&W Contact Sheet Film Stock Preview Mode */
+.ks-film-stock {
+  filter: grayscale(100%) contrast(1.12) brightness(0.96);
+  transition: filter 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Crisp clapperboard hinge snap animation */
+@keyframes ks-clapper-hinge {
+  0% {
+    transform: rotate(-22deg);
+  }
+  55% {
+    transform: rotate(2deg);
+  }
+  100% {
+    transform: rotate(0deg);
+  }
+}
+
+.ks-clapper-arm {
+  transform-origin: left bottom;
+  animation: ks-clapper-hinge 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 /* Crisp thin darkroom scrollbars */
@@ -189,6 +319,16 @@ body,
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .ks-shimmer::after {
+    animation: none !important;
+    opacity: 0 !important;
+  }
+
+  .ks-clapper-arm {
+    animation: none !important;
+    transform: rotate(0deg) !important;
+  }
+
   *,
   *::before,
   *::after {

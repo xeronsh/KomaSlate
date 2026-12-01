@@ -84,13 +84,17 @@ const TARGET_FILES = [
   ...collectTsxFiles(join(WEB_SRC_DIR, "pages")),
   ...collectTsxFiles(join(WEB_SRC_DIR, "components")),
 ];
+const SKELETON_FILE = join(UI_PRIMITIVES_DIR, "Skeleton.tsx");
+const CONTRACT_FILES = [...TARGET_FILES, SKELETON_FILE];
 
 describe("UI/UX Design Contract", () => {
-  it("discovers pages and components (excluding components/ui)", () => {
+  it("discovers pages and components (excluding components/ui) plus Skeleton and ClapperOverlay", () => {
     expect(TARGET_FILES.length).toBeGreaterThan(0);
     const relativeTargets = TARGET_FILES.map((file) => relative(REPO_ROOT, file));
     expect(relativeTargets).toContain("web/src/components/CommandPalette.tsx");
     expect(relativeTargets).toContain("web/src/components/TheaterPreviewModal.tsx");
+    expect(relativeTargets).toContain("web/src/components/ClapperOverlay.tsx");
+    expect(existsSync(SKELETON_FILE)).toBe(true);
     for (const file of TARGET_FILES) {
       expect(file.startsWith(UI_PRIMITIVES_DIR)).toBe(false);
     }
@@ -98,7 +102,7 @@ describe("UI/UX Design Contract", () => {
 
   it("bans raw <button> tags in favor of Button primitive", () => {
     const violations: string[] = [];
-    for (const file of TARGET_FILES) {
+    for (const file of CONTRACT_FILES) {
       const content = readFileSync(file, "utf8");
       const regex = /<button(?:\s|>|\/)/g;
       let match: RegExpExecArray | null;
@@ -111,7 +115,7 @@ describe("UI/UX Design Contract", () => {
 
   it('bans raw <select> tags and type="range" inputs in favor of Radix Select/Slider', () => {
     const violations: string[] = [];
-    for (const file of TARGET_FILES) {
+    for (const file of CONTRACT_FILES) {
       const content = readFileSync(file, "utf8");
       const selectRegex = /<select(?:\s|>|\/)/g;
       let match: RegExpExecArray | null;
@@ -132,7 +136,7 @@ describe("UI/UX Design Contract", () => {
 
   it('bans raw visible <input> and <textarea> tags (allows only <input type="file" className="hidden">)', () => {
     const violations: string[] = [];
-    for (const file of TARGET_FILES) {
+    for (const file of CONTRACT_FILES) {
       const content = readFileSync(file, "utf8");
       const textareaRegex = /<textarea(?:\s|>|\/)/g;
       let match: RegExpExecArray | null;
@@ -159,7 +163,7 @@ describe("UI/UX Design Contract", () => {
 
   it("bans sub-12px font size classes (text-[<12px])", () => {
     const violations: string[] = [];
-    for (const file of TARGET_FILES) {
+    for (const file of CONTRACT_FILES) {
       const content = readFileSync(file, "utf8");
       const regex = /text-\[(\d+(?:\.\d+)?)px\]/g;
       let match: RegExpExecArray | null;
@@ -176,7 +180,7 @@ describe("UI/UX Design Contract", () => {
 
   it("bans arbitrary z-index classes (z-[...])", () => {
     const violations: string[] = [];
-    for (const file of TARGET_FILES) {
+    for (const file of CONTRACT_FILES) {
       const content = readFileSync(file, "utf8");
       const regex = /\bz-\[/g;
       let match: RegExpExecArray | null;
@@ -190,6 +194,9 @@ describe("UI/UX Design Contract", () => {
   it("enforces Phosphor Icon Library across web/src (zero lucide-react imports and zero strokeWidth attributes)", () => {
     const webSourceFiles = collectAllFiles(WEB_SRC_DIR, TESTS_DIR);
     expect(webSourceFiles.length).toBeGreaterThan(0);
+    const relativeWebSources = webSourceFiles.map((file) => relative(REPO_ROOT, file));
+    expect(relativeWebSources).toContain("web/src/components/ClapperOverlay.tsx");
+    expect(relativeWebSources).toContain("web/src/components/ui/Skeleton.tsx");
 
     const violations: string[] = [];
     for (const file of webSourceFiles) {
@@ -219,6 +226,9 @@ describe("UI/UX Design Contract", () => {
       join(REPO_ROOT, "DESIGN.md"),
       join(REPO_ROOT, "README.md"),
     ];
+    const relativeEmojiFiles = emojiFiles.map((file) => relative(REPO_ROOT, file));
+    expect(relativeEmojiFiles).toContain("web/src/components/ClapperOverlay.tsx");
+    expect(relativeEmojiFiles).toContain("web/src/components/ui/Skeleton.tsx");
     const emojiRegex = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu;
     const violations: string[] = [];
 
@@ -241,7 +251,7 @@ describe("UI/UX Design Contract", () => {
     expect(existsSync(join(WEB_DIR, "public", "favicon.svg"))).toBe(true);
   });
 
-  it("verifies DESIGN.md exists and documents required design tokens", () => {
+  it("verifies DESIGN.md exists and documents required design tokens, 4 themes, Skeleton, and Easter egg rules", () => {
     const designDocPath = join(REPO_ROOT, "DESIGN.md");
     expect(existsSync(designDocPath)).toBe(true);
     const designDoc = readFileSync(designDocPath, "utf8");
@@ -255,5 +265,26 @@ describe("UI/UX Design Contract", () => {
     expect(designDoc).toContain("Geist Variable");
     expect(designDoc).toContain("Geist Mono Variable");
     expect(designDoc).toContain("Instrument Serif");
+
+    // 4 Luxury Studio Themes
+    expect(designDoc).toContain("obsidian");
+    expect(designDoc).toContain("velvet");
+    expect(designDoc).toContain("archival");
+    expect(designDoc).toContain("industrial");
+    expect(designDoc).toContain("komaslate.theme");
+
+    // Skeleton primitives
+    expect(designDoc).toContain("Skeleton");
+    expect(designDoc).toContain("ProjectCardSkeleton");
+    expect(designDoc).toContain("ShotCardSkeleton");
+    expect(designDoc).toContain("StudioSkeleton");
+    expect(designDoc).toContain(".ks-shimmer");
+
+    // Filmmaker Easter eggs
+    expect(designDoc).toContain("ClapperOverlay");
+    expect(designDoc).toContain("triggerClapper");
+    expect(designDoc).toContain("directorGuides");
+    expect(designDoc).toContain("filmStockMode");
+    expect(designDoc).toContain(".ks-film-stock");
   });
 });

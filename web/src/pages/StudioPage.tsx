@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { CircleNotch, WarningCircle } from "@phosphor-icons/react";
+import { WarningCircle } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import type { Shot } from "@komaslate/shared";
 import { api } from "../lib/api";
+import { playClapperSnap } from "../lib/clapperAudio";
 import { isEditableTarget } from "../lib/shortcuts";
 import { useProjectWebSocket } from "../lib/ws";
 import { useStudioStore } from "../stores/studioStore";
@@ -16,9 +17,23 @@ import { CastDrawer } from "../components/CastDrawer";
 import { CopilotDrawer } from "../components/CopilotDrawer";
 import { SettingsDrawer } from "../components/SettingsDrawer";
 import { ExportModal } from "../components/ExportModal";
+import { ClapperOverlay } from "../components/ClapperOverlay";
 import { CommandPalette, type CommandPaletteAction } from "../components/CommandPalette";
 import { TheaterPreviewModal } from "../components/TheaterPreviewModal";
-import { EmptyState } from "../components/ui";
+import { EmptyState, StudioSkeleton } from "../components/ui";
+
+const KONAMI_SEQUENCE = [
+  "ArrowUp",
+  "ArrowUp",
+  "ArrowDown",
+  "ArrowDown",
+  "ArrowLeft",
+  "ArrowRight",
+  "ArrowLeft",
+  "ArrowRight",
+  "b",
+  "a",
+] as const;
 
 export interface ShortcutHandlers {
   toggleAnimatic: () => void;
@@ -27,6 +42,8 @@ export interface ShortcutHandlers {
   toggleLockSelected: () => void;
   toggleCopilot: () => void;
   toggleCommandPalette?: () => void;
+  triggerClapper?: () => void;
+  toggleDirectorGuides?: () => void;
   closeDrawer: () => void;
   isOverlayOpen?: boolean;
 }
@@ -64,6 +81,18 @@ export function handleStudioKeyDown(
   }
 
   if (handlers.isOverlayOpen) {
+    return;
+  }
+
+  if (event.shiftKey && event.key.toLowerCase() === "c" && handlers.triggerClapper) {
+    event.preventDefault();
+    handlers.triggerClapper();
+    return;
+  }
+
+  if (event.shiftKey && event.key.toLowerCase() === "g" && handlers.toggleDirectorGuides) {
+    event.preventDefault();
+    handlers.toggleDirectorGuides();
     return;
   }
 
@@ -118,11 +147,16 @@ export function StudioPage() {
   const setAnimatic = useStudioStore((s) => s.setAnimatic);
   const activeJobs = useStudioStore((s) => s.activeJobs);
   const upsertJob = useStudioStore((s) => s.upsertJob);
+  const setTheme = useStudioStore((s) => s.setTheme);
   const toggleTheme = useStudioStore((s) => s.toggleTheme);
+  const triggerClapper = useStudioStore((s) => s.triggerClapper);
+  const toggleDirectorGuides = useStudioStore((s) => s.toggleDirectorGuides);
+  const toggleFilmStockMode = useStudioStore((s) => s.toggleFilmStockMode);
   const resetStudioUi = useStudioStore((s) => s.resetStudioUi);
 
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
   const [theaterOpen, setTheaterOpen] = useState(false);
+  const konamiBufferRef = useRef<string[]>([]);
 
   useEffect(() => {
     resetStudioUi();
@@ -245,10 +279,19 @@ export function StudioPage() {
   };
 
   const handleToggleLock = async (shot: Shot) => {
+    const willBeAllLocked =
+      !shot.locked &&
+      shots.length > 0 &&
+      shots.every((s) => (s.id === shot.id ? !shot.locked : s.locked));
+
     try {
       await api.toggleShotLock(shot.id, !shot.locked);
       queryClient.invalidateQueries({ queryKey: ["project", projectId] });
-      toast.success(shot.locked ? "已解锁镜头" : "已锁定镜头");
+      if (willBeAllLocked) {
+        toast.success("全片锁镜杀青 · 可随时导出 FCPXML 剪辑包");
+      } else {
+        toast.success(shot.locked ? "已解锁镜头" : "已锁定镜头");
+      }
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "锁镜切换失败");
     }
@@ -294,6 +337,34 @@ export function StudioPage() {
       case "theme":
         toggleTheme();
         break;
+      case "theme:obsidian":
+        setTheme("obsidian");
+        break;
+      case "theme:velvet":
+        setTheme("velvet");
+        break;
+      case "theme:archival":
+        setTheme("archival");
+        break;
+      case "theme:industrial":
+        setTheme("industrial");
+        break;
+      case "clapper":
+        triggerClapper(project?.title || "KomaSlate Studio");
+        playClapperSnap();
+        break;
+      case "director-guides": {
+        const next = !useStudioStore.getState().directorGuides;
+        toggleDirectorGuides();
+        toast.success(next ? "已开启导演安全框与 2.39:1 构图线" : "已关闭导演构图线");
+        break;
+      }
+      case "film-stock": {
+        const next = !useStudioStore.getState().filmStockMode;
+        toggleFilmStockMode();
+        toast.success(next ? "已装入 35mm 银盐底片模式" : "已退出 35mm 银盐模式");
+        break;
+      }
       case "home":
         navigate("/");
         break;
@@ -306,6 +377,21 @@ export function StudioPage() {
       commandPaletteOpen || theaterOpen || activeDrawer !== "none";
 
     const onKeyDown = (event: KeyboardEvent) => {
+      if (!isEditableTarget(event.target) && !event.metaKey && !event.ctrlKey && !event.altKey) {
+        const normalizedKey = event.key.length === 1 ? event.key.toLowerCase() : event.key;
+        const nextBuffer = [...konamiBufferRef.current, normalizedKey].slice(-KONAMI_SEQUENCE.length);
+        konamiBufferRef.current = nextBuffer;
+        if (
+          nextBuffer.length === KONAMI_SEQUENCE.length &&
+          KONAMI_SEQUENCE.every((k, i) => nextBuffer[i] === k)
+        ) {
+          konamiBufferRef.current = [];
+          const next = !useStudioStore.getState().filmStockMode;
+          toggleFilmStockMode();
+          toast.success(next ? "已装入 35mm 银盐底片模式" : "已退出 35mm 银盐模式");
+        }
+      }
+
       handleStudioKeyDown(event, {
         toggleAnimatic: () => toggleAnimaticPlay(shots[0]?.id ?? null),
         stepShot: (delta) => {
@@ -333,6 +419,15 @@ export function StudioPage() {
         toggleCommandPalette: () => {
           setCommandPaletteOpen((v) => !v);
         },
+        triggerClapper: () => {
+          triggerClapper(project?.title || "KomaSlate Studio");
+          playClapperSnap();
+        },
+        toggleDirectorGuides: () => {
+          const next = !useStudioStore.getState().directorGuides;
+          toggleDirectorGuides();
+          toast.success(next ? "已开启导演安全框与 2.39:1 构图线" : "已关闭导演构图线");
+        },
         closeDrawer: () => {
           closeDrawer();
         },
@@ -343,6 +438,7 @@ export function StudioPage() {
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [
+    project?.title,
     shots,
     selectedShotId,
     selectedShot,
@@ -354,20 +450,13 @@ export function StudioPage() {
     setAnimatic,
     openDrawer,
     closeDrawer,
+    triggerClapper,
+    toggleDirectorGuides,
+    toggleFilmStockMode,
   ]);
 
   if (isLoading) {
-    return (
-      <div className="h-screen flex flex-col bg-ground text-ink">
-        <TopBar mode="studio" />
-        <div className="flex-1 flex items-center justify-center p-5">
-          <div className="flex items-center gap-2 text-sm text-muted">
-            <CircleNotch className="size-4 animate-spin text-amber" />
-            <span>正在打开摄影暗房…</span>
-          </div>
-        </div>
-      </div>
-    );
+    return <StudioSkeleton />;
   }
 
   if (error || !project) {
@@ -427,6 +516,8 @@ export function StudioPage() {
         onOpenCast={() => openDrawer("cast")}
         onAction={handleCommandAction}
       />
+
+      <ClapperOverlay />
 
       <TheaterPreviewModal
         open={theaterOpen}

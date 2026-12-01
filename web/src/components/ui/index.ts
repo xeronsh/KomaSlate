@@ -72,3 +72,13 @@ export { Separator, type SeparatorProps } from "./Separator";
 export { ScrollArea, ScrollBar } from "./ScrollArea";
 export { Kbd, type KbdProps } from "./Kbd";
 export { EmptyState, type EmptyStateProps } from "./EmptyState";
+export {
+  Skeleton,
+  ProjectCardSkeleton,
+  ShotCardSkeleton,
+  StudioSkeleton,
+  type SkeletonProps,
+  type ProjectCardSkeletonProps,
+  type ShotCardSkeletonProps,
+  type StudioSkeletonProps,
+} from "./Skeleton";

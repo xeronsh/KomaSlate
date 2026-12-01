@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import {
   ArrowLeft,
   CaretDown,
+  Check,
   CircleNotch,
   DownloadSimple,
   FilmStrip,
@@ -9,26 +10,89 @@ import {
   Image,
   MagicWand,
   MagnifyingGlass,
-  Moon,
+  Palette,
   Sparkle,
   SpeakerHigh,
-  Sun,
   UsersThree,
 } from "@phosphor-icons/react";
 import type { Job, Project } from "@komaslate/shared";
-import { useStudioStore } from "../stores/studioStore";
+import { playClapperSnap } from "../lib/clapperAudio";
+import { STUDIO_THEMES, useStudioStore } from "../stores/studioStore";
 import { BrandLogo } from "./BrandLogo";
 import {
   Button,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
   Kbd,
   Separator,
   SimpleTooltip,
 } from "./ui";
+
+const BRAND_EASTER_CLICKS_REQUIRED = 5;
+const BRAND_EASTER_WINDOW_MS = 2000;
+let recentBrandClickTimestamps: number[] = [];
+
+function ThemePaletteMenu() {
+  const theme = useStudioStore((s) => s.theme);
+  const setTheme = useStudioStore((s) => s.setTheme);
+
+  return (
+    <DropdownMenu>
+      <SimpleTooltip content="切换配色主题">
+        <DropdownMenuTrigger asChild>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label="切换配色主题"
+          >
+            <Palette className="size-4" />
+          </Button>
+        </DropdownMenuTrigger>
+      </SimpleTooltip>
+
+      <DropdownMenuContent align="end" className="w-64">
+        <DropdownMenuLabel>摄影暗房主题</DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        {STUDIO_THEMES.map((t) => {
+          const active = theme === t.id;
+          return (
+            <DropdownMenuItem
+              key={t.id}
+              onSelect={() => setTheme(t.id)}
+              className="flex items-center justify-between gap-2.5 py-2"
+            >
+              <span className="flex items-center gap-2.5 min-w-0">
+                <span
+                  aria-hidden="true"
+                  className="inline-flex size-5 shrink-0 items-center justify-center rounded-full border border-border-strong shadow-specular"
+                  style={{ backgroundColor: t.swatchGround }}
+                >
+                  <span
+                    className="size-2.5 rounded-full border border-black/15"
+                    style={{ backgroundColor: t.swatchAccent }}
+                  />
+                </span>
+                <span className="flex flex-col min-w-0">
+                  <span className="text-sm font-medium text-ink leading-tight truncate">
+                    {t.label}
+                  </span>
+                  <span className="text-xs text-muted leading-tight truncate">
+                    {t.description}
+                  </span>
+                </span>
+              </span>
+              {active ? <Check className="size-4 text-amber shrink-0" /> : null}
+            </DropdownMenuItem>
+          );
+        })}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
 
 export type BatchKind = "portraits" | "keyframes" | "videos" | "tts";
 
@@ -51,10 +115,24 @@ export function TopBar({
   onPlan,
   onOpenCommandPalette,
 }: TopBarProps) {
-  const theme = useStudioStore((s) => s.theme);
-  const toggleTheme = useStudioStore((s) => s.toggleTheme);
+  const triggerClapper = useStudioStore((s) => s.triggerClapper);
   const openDrawer = useStudioStore((s) => s.openDrawer);
   const activeDrawer = useStudioStore((s) => s.activeDrawer);
+
+  const handleBrandClick = () => {
+    const now = Date.now();
+    const recent = recentBrandClickTimestamps.filter(
+      (ts) => now - ts <= BRAND_EASTER_WINDOW_MS,
+    );
+    recent.push(now);
+    if (recent.length >= BRAND_EASTER_CLICKS_REQUIRED) {
+      recentBrandClickTimestamps = [];
+      triggerClapper(project?.title || "KomaSlate Studio");
+      playClapperSnap();
+    } else {
+      recentBrandClickTimestamps = recent;
+    }
+  };
 
   const isJobActive =
     Boolean(activeJob) && (activeJob?.status === "running" || activeJob?.status === "queued");
@@ -64,6 +142,7 @@ export function TopBar({
       <header className="sticky top-0 z-topbar h-12 shrink-0 px-4 sm:px-6 flex items-center justify-between gap-3 select-none">
         <Link
           to="/"
+          onClick={handleBrandClick}
           className="flex items-center gap-2 shrink-0 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber/70 focus-visible:ring-offset-1 focus-visible:ring-offset-ground"
         >
           <BrandLogo size="md" />
@@ -95,20 +174,7 @@ export function TopBar({
             <span className="hidden sm:inline">设置</span>
           </Button>
 
-          <SimpleTooltip content={theme === "dark" ? "切换浅色模式" : "切换暗房模式"}>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              onClick={toggleTheme}
-              aria-label="明/暗切换"
-            >
-              {theme === "dark" ? (
-                <Sun className="size-4" />
-              ) : (
-                <Moon className="size-4" />
-              )}
-            </Button>
-          </SimpleTooltip>
+          <ThemePaletteMenu />
         </div>
       </header>
     );
@@ -131,6 +197,7 @@ export function TopBar({
 
         <Link
           to="/"
+          onClick={handleBrandClick}
           aria-label="KomaSlate 首页"
           className="flex items-center shrink-0 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber/70 focus-visible:ring-offset-1 focus-visible:ring-offset-ground"
         >
@@ -234,20 +301,7 @@ export function TopBar({
           </Button>
         </SimpleTooltip>
 
-        <SimpleTooltip content={theme === "dark" ? "切换浅色模式" : "切换暗房模式"}>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            onClick={toggleTheme}
-            aria-label="明/暗切换"
-          >
-            {theme === "dark" ? (
-              <Sun className="size-4" />
-            ) : (
-              <Moon className="size-4" />
-            )}
-          </Button>
-        </SimpleTooltip>
+        <ThemePaletteMenu />
 
         <Separator orientation="vertical" className="h-4 mx-0.5" />
 

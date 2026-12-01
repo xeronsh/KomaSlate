@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "sonner";
-import { applyThemeToDom, useStudioStore } from "./stores/studioStore";
+import { applyThemeToDom, isDarkStudioTheme, useStudioStore } from "./stores/studioStore";
 import { HomePage } from "./pages/HomePage";
 import { StudioPage } from "./pages/StudioPage";
 
@@ -33,7 +33,7 @@ export function App() {
         </Routes>
       </BrowserRouter>
       <Toaster
-        theme={theme}
+        theme={isDarkStudioTheme(theme) ? "dark" : "light"}
         position="bottom-right"
         toastOptions={{
           style: {
