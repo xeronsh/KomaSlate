@@ -1,0 +1,688 @@
+import { Agent, type AgentMessage, type AgentTool, type StreamFn } from "@earendil-works/pi-agent-core";
+import {
+  createAssistantMessageEventStream,
+  type AssistantMessage,
+  type AssistantMessageEventStream,
+  type Message,
+  type Model,
+  type TextContent,
+  type ToolCall,
+} from "@earendil-works/pi-ai";
+import { streamSimple as streamAnthropic } from "@earendil-works/pi-ai/api/anthropic-messages";
+import { streamSimple as streamGoogle } from "@earendil-works/pi-ai/api/google-generative-ai";
+import { streamSimple as streamOpenAi } from "@earendil-works/pi-ai/api/openai-completions";
+import {
+  getPresetById,
+  type ChatMessage,
+  type ProviderConfig,
+  type ToolConfirmation,
+} from "@komaslate/shared";
+import { newId, nowIso, type KomaDb } from "../db/index.js";
+import type { StudioActions } from "../jobs/actions.js";
+import type { WsHub } from "../ws.js";
+
+function zeroUsage() {
+  return {
+    input: 0,
+    output: 0,
+    cacheRead: 0,
+    cacheWrite: 0,
+    totalTokens: 0,
+    cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
+  };
+}
+
+function buildModelFromConfig(config: ProviderConfig): { model: Model<any>; streamFn: StreamFn } {
+  const preset = getPresetById(config.presetId);
+  const protocol = preset?.protocol ?? "openai-compatible";
+
+  if (protocol === "anthropic") {
+    const model: Model<"anthropic-messages"> = {
+      id: config.model,
+      name: config.model,
+      api: "anthropic-messages",
+      provider: "anthropic",
+      baseUrl: config.baseUrl,
+      reasoning: false,
+      input: ["text"],
+      cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+      contextWindow: 200000,
+      maxTokens: 4096,
+    };
+    return { model, streamFn: streamAnthropic as unknown as StreamFn };
+  }
+
+  if (protocol === "gemini") {
+    const model: Model<"google-generative-ai"> = {
+      id: config.model,
+      name: config.model,
+      api: "google-generative-ai",
+      provider: "google",
+      baseUrl: config.baseUrl,
+      reasoning: false,
+      input: ["text"],
+      cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+      contextWindow: 200000,
+      maxTokens: 4096,
+    };
+    return { model, streamFn: streamGoogle as unknown as StreamFn };
+  }
+
+  const model: Model<"openai-completions"> = {
+    id: config.model,
+    name: config.model,
+    api: "openai-completions",
+    provider: preset?.id ?? "openai",
+    baseUrl: config.baseUrl,
+    reasoning: false,
+    input: ["text"],
+    cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+    contextWindow: 128000,
+    maxTokens: 4096,
+  };
+  return { model, streamFn: streamOpenAi as unknown as StreamFn };
+}
+
+function createDryRunStreamFn(projectId: string, db: KomaDb): StreamFn {
+  return (model, context) => {
+    const stream = createAssistantMessageEventStream();
+
+    queueMicrotask(() => {
+      const lastMsg = context.messages[context.messages.length - 1];
+      const userMessages = context.messages.filter((m) => m.role === "user");
+      const lastUser = userMessages[userMessages.length - 1];
+      const userText =
+        typeof lastUser?.content === "string"
+          ? lastUser.content
+          : Array.isArray(lastUser?.content)
+            ? lastUser.content
+                .filter((b): b is TextContent => b.type === "text")
+                .map((b) => b.text)
+                .join(" ")
+            : "";
+
+      const project = db.getProject(projectId);
+      const shots = db.listShots(projectId);
+      const characters = db.listCharacters(projectId);
+
+      // If previous message was a toolResult, summarize it concisely
+      if (lastMsg?.role === "toolResult") {
+        const resultText = lastMsg.content
+          .filter((b): b is TextContent => b.type === "text")
+          .map((b) => b.text)
+          .join("\n");
+        const reply = `[模拟助手] 已查询项目状态：\n${resultText.slice(0, 600)}\n\n如需调整分镜提示词、重绘首帧或生成视频，请直接告诉我镜头编号（如 S01）。`;
+        emitTextResponse(stream, model, reply);
+        return;
+      }
+
+      const lower = userText.toLowerCase();
+
+      // Match shot reference like S01 / 镜头1 / 第1镜
+      const shotMatch = userText.match(/(?:s0*|镜头\s*|第\s*)(\d+)/i);
+      const shotIdx = shotMatch ? Number(shotMatch[1]) - 1 : 0;
+      const targetShot = shots[shotIdx] ?? shots[0];
+
+      if (
+        (lower.includes("重绘") || lower.includes("首帧") || lower.includes("keyframe")) &&
+        targetShot
+      ) {
+        emitToolCallResponse(stream, model, {
+          type: "toolCall",
+          id: newId("tc"),
+          name: "regenerate_shot_keyframe",
+          arguments: { shotId: targetShot.id, note: userText },
+        });
+        return;
+      }
+
+      if ((lower.includes("视频") || lower.includes("video")) && targetShot) {
+        emitToolCallResponse(stream, model, {
+          type: "toolCall",
+          id: newId("tc"),
+          name: "regenerate_shot_video",
+          arguments: { shotId: targetShot.id, note: userText },
+        });
+        return;
+      }
+
+      if (
+        (lower.includes("提示词") || lower.includes("prompt") || lower.includes("改") || lower.includes("台词")) &&
+        targetShot
+      ) {
+        emitToolCallResponse(stream, model, {
+          type: "toolCall",
+          id: newId("tc"),
+          name: "update_shot_prompt",
+          arguments: {
+            shotId: targetShot.id,
+            visualPrompt: `${targetShot.visualPrompt || targetShot.sceneDescription}（根据建议优化：${userText.slice(0, 60)}）`,
+          },
+        });
+        return;
+      }
+
+      if (lower.includes("策划") || lower.includes("生成分镜") || lower.includes("plan")) {
+        emitToolCallResponse(stream, model, {
+          type: "toolCall",
+          id: newId("tc"),
+          name: "generate_project_plan",
+          arguments: { prompt: userText },
+        });
+        return;
+      }
+
+      if (
+        lower.includes("查看") ||
+        lower.includes("列出") ||
+        lower.includes("多少") ||
+        lower.includes("status") ||
+        lower.includes("list")
+      ) {
+        emitToolCallResponse(stream, model, {
+          type: "toolCall",
+          id: newId("tc"),
+          name: "inspect_project",
+          arguments: {},
+        });
+        return;
+      }
+
+      const summary = `[模拟助手] 当前项目「${project?.title ?? projectId}」共有 ${characters.length} 位角色、${shots.length} 个镜头（画幅 ${project?.aspectRatio ?? "16:9"}）。\n我可以帮你：\n1. 查看角色与分镜详情\n2. 修改指定镜头提示词（如「修改 S01 提示词」）\n3. 发起重绘首帧 / 生成视频 / 重新策划分镜（均需你点击确认后执行）。`;
+      emitTextResponse(stream, model, summary);
+    });
+
+    return stream;
+  };
+}
+
+function emitTextResponse(stream: AssistantMessageEventStream, model: Model<any>, text: string): void {
+  const msg: AssistantMessage = {
+    role: "assistant",
+    content: [{ type: "text", text }],
+    api: model.api,
+    provider: model.provider,
+    model: model.id,
+    usage: zeroUsage(),
+    stopReason: "stop",
+    timestamp: Date.now(),
+  };
+
+  stream.push({ type: "start", partial: { ...msg, content: [], stopReason: "pending" } });
+  stream.push({ type: "text_start", contentIndex: 0, partial: { ...msg, content: [{ type: "text", text: "" }], stopReason: "pending" } });
+  stream.push({ type: "text_delta", contentIndex: 0, delta: text, partial: { ...msg, stopReason: "pending" } });
+  stream.push({ type: "text_end", contentIndex: 0, content: text, partial: { ...msg, stopReason: "pending" } });
+  stream.push({ type: "done", reason: "stop", message: msg });
+  stream.end(msg);
+}
+
+function emitToolCallResponse(
+  stream: AssistantMessageEventStream,
+  model: Model<any>,
+  toolCall: ToolCall,
+): void {
+  const msg: AssistantMessage = {
+    role: "assistant",
+    content: [toolCall],
+    api: model.api,
+    provider: model.provider,
+    model: model.id,
+    usage: zeroUsage(),
+    stopReason: "toolUse",
+    timestamp: Date.now(),
+  };
+
+  stream.push({ type: "start", partial: { ...msg, content: [], stopReason: "pending" } });
+  stream.push({ type: "toolcall_start", contentIndex: 0, partial: msg });
+  stream.push({ type: "toolcall_end", contentIndex: 0, toolCall, partial: msg });
+  stream.push({ type: "done", reason: "toolUse", message: msg });
+  stream.end(msg);
+}
+
+export class CopilotService {
+  constructor(
+    private readonly db: KomaDb,
+    private readonly actions: StudioActions,
+    private readonly wsHub: WsHub,
+  ) {}
+
+  private persistAndBroadcastMessage(input: Parameters<KomaDb["addChatMessage"]>[0]): ChatMessage {
+    const saved = this.db.addChatMessage(input);
+    this.wsHub.broadcast(input.projectId, {
+      type: "chat:message",
+      projectId: input.projectId,
+      message: saved,
+    });
+    return saved;
+  }
+
+  private createTools(projectId: string, createdMessages: ChatMessage[]): AgentTool<any>[] {
+    const inspectProjectTool: AgentTool<any> = {
+      name: "inspect_project",
+      label: "查看项目概览",
+      description: "Read current project metadata, stylePrompt, character count, and shot count.",
+      parameters: { type: "object", properties: {}, additionalProperties: false },
+      execute: async () => {
+        const project = this.db.getProject(projectId);
+        const characters = this.db.listCharacters(projectId);
+        const shots = this.db.listShots(projectId);
+        const payload = {
+          project: project
+            ? {
+                id: project.id,
+                title: project.title,
+                aspectRatio: project.aspectRatio,
+                stylePrompt: project.stylePrompt,
+                status: project.status,
+              }
+            : null,
+          characterCount: characters.length,
+          shotCount: shots.length,
+          lockedShots: shots.filter((s) => s.locked).length,
+        };
+        return {
+          content: [{ type: "text", text: JSON.stringify(payload, null, 2) }],
+          details: payload,
+        };
+      },
+    };
+
+    const listShotsTool: AgentTool<any> = {
+      name: "list_shots",
+      label: "列出分镜列表",
+      description: "List all shots in the current project with shotNumber, title, dialogue, prompts, and lock state.",
+      parameters: { type: "object", properties: {}, additionalProperties: false },
+      execute: async () => {
+        const shots = this.db.listShots(projectId).map((s) => ({
+          id: s.id,
+          shotNumber: s.shotNumber,
+          title: s.title,
+          sceneDescription: s.sceneDescription,
+          dialogue: s.dialogue,
+          visualPrompt: s.visualPrompt,
+          cameraNote: s.cameraNote,
+          durationSec: s.durationSec,
+          locked: s.locked,
+          stale: s.stale,
+          hasImage: Boolean(s.imagePath),
+          hasVideo: Boolean(s.videoPath),
+          hasAudio: Boolean(s.audioPath),
+        }));
+        return {
+          content: [{ type: "text", text: JSON.stringify(shots, null, 2) }],
+          details: { count: shots.length },
+        };
+      },
+    };
+
+    const listCharactersTool: AgentTool<any> = {
+      name: "list_characters",
+      label: "列出角色列表",
+      description: "List all characters in the current project.",
+      parameters: { type: "object", properties: {}, additionalProperties: false },
+      execute: async () => {
+        const characters = this.db.listCharacters(projectId).map((c) => ({
+          id: c.id,
+          name: c.name,
+          description: c.description,
+          visualPrompt: c.visualPrompt,
+          voiceId: c.voiceId,
+          locked: c.locked,
+          hasPortrait: Boolean(c.imagePath),
+        }));
+        return {
+          content: [{ type: "text", text: JSON.stringify(characters, null, 2) }],
+          details: { count: characters.length },
+        };
+      },
+    };
+
+    const createConfirmationTool = (
+      name: string,
+      label: string,
+      description: string,
+      parameters: Record<string, unknown>,
+      summarize: (params: Record<string, unknown>) => string,
+    ): AgentTool<any> => ({
+      name,
+      label,
+      description: `${description} Requires explicit user confirmation before executing.`,
+      parameters,
+      execute: async (toolCallId, params: Record<string, unknown>) => {
+        const summary = summarize(params);
+        const confirmationId = newId("conf");
+        const confirmation: ToolConfirmation = {
+          id: confirmationId,
+          projectId,
+          toolName: name,
+          args: params,
+          summary,
+          status: "pending",
+          createdAt: nowIso(),
+        };
+
+        const msg = this.persistAndBroadcastMessage({
+          projectId,
+          role: "tool",
+          content: summary,
+          toolCallId,
+          toolName: name,
+          confirmation,
+        });
+        createdMessages.push(msg);
+
+        return {
+          content: [
+            {
+              type: "text",
+              text: JSON.stringify({
+                status: "pending_confirmation",
+                confirmationId,
+                summary,
+              }),
+            },
+          ],
+          details: confirmation,
+          terminate: true,
+        };
+      },
+    });
+
+    const updateShotPromptTool = createConfirmationTool(
+      "update_shot_prompt",
+      "修改镜头提示词",
+      "Update a shot's title, sceneDescription, visualPrompt, videoPrompt, cameraNote, or dialogue.",
+      {
+        type: "object",
+        properties: {
+          shotId: { type: "string" },
+          title: { type: "string" },
+          sceneDescription: { type: "string" },
+          visualPrompt: { type: "string" },
+          videoPrompt: { type: "string" },
+          cameraNote: { type: "string" },
+          dialogue: { type: "string" },
+        },
+        required: ["shotId"],
+      },
+      (params) => {
+        const shot = this.db.getShot(String(params.shotId ?? ""));
+        const label = shot ? `S${String(shot.shotNumber).padStart(2, "0")} (${shot.title})` : String(params.shotId);
+        return `修改镜头 ${label} 的提示词/台词设定`;
+      },
+    );
+
+    const regenerateKeyframeTool = createConfirmationTool(
+      "regenerate_shot_keyframe",
+      "重绘镜头首帧",
+      "Enqueue keyframe image generation for a specific shot.",
+      {
+        type: "object",
+        properties: {
+          shotId: { type: "string" },
+          note: { type: "string" },
+        },
+        required: ["shotId"],
+      },
+      (params) => {
+        const shot = this.db.getShot(String(params.shotId ?? ""));
+        const label = shot ? `S${String(shot.shotNumber).padStart(2, "0")} (${shot.title})` : String(params.shotId);
+        return `重新生成镜头 ${label} 的首帧画面`;
+      },
+    );
+
+    const regenerateVideoTool = createConfirmationTool(
+      "regenerate_shot_video",
+      "生成镜头视频",
+      "Enqueue video generation for a specific shot.",
+      {
+        type: "object",
+        properties: {
+          shotId: { type: "string" },
+          note: { type: "string" },
+        },
+        required: ["shotId"],
+      },
+      (params) => {
+        const shot = this.db.getShot(String(params.shotId ?? ""));
+        const label = shot ? `S${String(shot.shotNumber).padStart(2, "0")} (${shot.title})` : String(params.shotId);
+        return `为镜头 ${label} 生成视频片段`;
+      },
+    );
+
+    const generatePlanTool = createConfirmationTool(
+      "generate_project_plan",
+      "生成分镜策划",
+      "Regenerate project outline, characters, and unlocked shots from story concept.",
+      {
+        type: "object",
+        properties: {
+          prompt: { type: "string" },
+        },
+      },
+      () => `重新生成项目分镜策划（将保留所有已锁定的角色和镜头）`,
+    );
+
+    return [
+      inspectProjectTool,
+      listShotsTool,
+      listCharactersTool,
+      updateShotPromptTool,
+      regenerateKeyframeTool,
+      regenerateVideoTool,
+      generatePlanTool,
+    ];
+  }
+
+  async chat(projectId: string, content: string): Promise<ChatMessage[]> {
+    const project = this.db.getProject(projectId);
+    if (!project) throw new Error(`Project not found: ${projectId}`);
+
+    const userMsg = this.persistAndBroadcastMessage({
+      projectId,
+      role: "user",
+      content,
+    });
+
+    const createdMessages: ChatMessage[] = [userMsg];
+    const history = this.db.listChatMessages(projectId);
+    const priorLlmMessages: AgentMessage[] = [];
+    for (const m of history) {
+      if (m.id === userMsg.id) continue;
+      if (m.role === "user") {
+        priorLlmMessages.push({
+          role: "user",
+          content: m.content,
+          timestamp: Date.parse(m.createdAt) || Date.now(),
+        });
+      } else if (m.role === "assistant" && m.content.trim()) {
+        priorLlmMessages.push({
+          role: "assistant",
+          content: [{ type: "text", text: m.content }],
+          api: "openai-completions",
+          provider: "openai",
+          model: "history",
+          usage: zeroUsage(),
+          stopReason: "stop",
+          timestamp: Date.parse(m.createdAt) || Date.now(),
+        });
+      }
+    }
+
+    const textConfig = this.db.getCapabilityConfig("text");
+    const { model, streamFn } = textConfig.dryRun
+      ? {
+          model: buildModelFromConfig(textConfig).model,
+          streamFn: createDryRunStreamFn(projectId, this.db),
+        }
+      : buildModelFromConfig(textConfig);
+
+    const systemPrompt = [
+      "你是 KomaSlate 影视分镜助手，请用简洁中文回复创作者。",
+      "读取项目或分镜信息请直接调用只读工具（inspect_project / list_shots / list_characters）。",
+      "任何修改提示词或触发付费媒体生成的工具（update_shot_prompt / regenerate_shot_keyframe / regenerate_shot_video / generate_project_plan）都会创建确认卡片等待用户确认，调用后请简短说明已提交确认请求。",
+    ].join("\n");
+
+    const tools = this.createTools(projectId, createdMessages);
+
+    const agent = new Agent({
+      initialState: {
+        systemPrompt,
+        model,
+        tools,
+        messages: priorLlmMessages,
+      },
+      streamFn,
+      getApiKey: () => textConfig.apiKey || undefined,
+      convertToLlm: (msgs) => msgs as Message[],
+    });
+
+    let streamMsgId = newId("msg");
+
+    agent.subscribe((event) => {
+      if (event.type === "message_start" && event.message.role === "assistant") {
+        streamMsgId = newId("msg");
+      } else if (event.type === "message_update" && event.assistantMessageEvent.type === "text_delta") {
+        this.wsHub.broadcast(projectId, {
+          type: "chat:delta",
+          projectId,
+          messageId: streamMsgId,
+          delta: event.assistantMessageEvent.delta,
+          done: false,
+        });
+      } else if (event.type === "message_end" && event.message.role === "assistant") {
+        const text = event.message.content
+          .filter((b): b is TextContent => b.type === "text")
+          .map((b) => b.text)
+          .join("");
+
+        if (event.message.stopReason === "error" && event.message.errorMessage) {
+          const errReply = this.persistAndBroadcastMessage({
+            id: streamMsgId,
+            projectId,
+            role: "assistant",
+            content: `模型调用失败：${event.message.errorMessage}`,
+          });
+          createdMessages.push(errReply);
+          return;
+        }
+
+        if (text.trim().length > 0) {
+          this.wsHub.broadcast(projectId, {
+            type: "chat:delta",
+            projectId,
+            messageId: streamMsgId,
+            delta: "",
+            done: true,
+          });
+          const saved = this.persistAndBroadcastMessage({
+            id: streamMsgId,
+            projectId,
+            role: "assistant",
+            content: text,
+          });
+          createdMessages.push(saved);
+        }
+      }
+    });
+
+    await agent.prompt(content);
+    await agent.waitForIdle();
+
+    return createdMessages;
+  }
+
+  async resolveConfirmation(confirmationId: string, approved: boolean): Promise<ChatMessage | null> {
+    const msg = this.db.getChatMessageByConfirmationId(confirmationId);
+    if (!msg || !msg.confirmation) return null;
+
+    const conf = msg.confirmation;
+    if (conf.status !== "pending") {
+      return msg;
+    }
+
+    if (!approved) {
+      const updatedConf: ToolConfirmation = {
+        ...conf,
+        status: "rejected",
+        resolvedAt: nowIso(),
+      };
+      const updated = this.db.updateChatMessage(msg.id, { confirmation: updatedConf })!;
+      this.wsHub.broadcast(msg.projectId, {
+        type: "chat:message",
+        projectId: msg.projectId,
+        message: updated,
+      });
+      return updated;
+    }
+
+    try {
+      const args = conf.args ?? {};
+      let result: unknown;
+
+      if (conf.toolName === "update_shot_prompt") {
+        const shotId = String(args.shotId ?? "");
+        const updatedShot = this.db.updateShot(shotId, {
+          ...(typeof args.title === "string" ? { title: args.title } : {}),
+          ...(typeof args.sceneDescription === "string" ? { sceneDescription: args.sceneDescription } : {}),
+          ...(typeof args.visualPrompt === "string" ? { visualPrompt: args.visualPrompt } : {}),
+          ...(typeof args.videoPrompt === "string" ? { videoPrompt: args.videoPrompt } : {}),
+          ...(typeof args.cameraNote === "string" ? { cameraNote: args.cameraNote } : {}),
+          ...(typeof args.dialogue === "string" ? { dialogue: args.dialogue } : {}),
+        });
+        if (!updatedShot) throw new Error(`Shot not found: ${shotId}`);
+        this.wsHub.broadcast(updatedShot.projectId, {
+          type: "shot:updated",
+          projectId: updatedShot.projectId,
+          shot: updatedShot,
+        });
+        result = { shot: updatedShot };
+      } else if (conf.toolName === "regenerate_shot_keyframe") {
+        const shotId = String(args.shotId ?? "");
+        const note = typeof args.note === "string" ? args.note : undefined;
+        const job = this.actions.enqueueShotKeyframe(shotId, note);
+        result = { job };
+      } else if (conf.toolName === "regenerate_shot_video") {
+        const shotId = String(args.shotId ?? "");
+        const note = typeof args.note === "string" ? args.note : undefined;
+        const job = this.actions.enqueueShotVideo(shotId, note);
+        result = { job };
+      } else if (conf.toolName === "generate_project_plan") {
+        const prompt = typeof args.prompt === "string" ? args.prompt : undefined;
+        const job = this.actions.enqueuePlan(conf.projectId, prompt);
+        result = { job };
+      } else {
+        throw new Error(`Unsupported confirmation tool: ${conf.toolName}`);
+      }
+
+      const updatedConf: ToolConfirmation = {
+        ...conf,
+        status: "approved",
+        result,
+        resolvedAt: nowIso(),
+      };
+      const updated = this.db.updateChatMessage(msg.id, { confirmation: updatedConf })!;
+      this.wsHub.broadcast(msg.projectId, {
+        type: "chat:message",
+        projectId: msg.projectId,
+        message: updated,
+      });
+      return updated;
+    } catch (err) {
+      const errMsg = err instanceof Error ? err.message : String(err);
+      const updatedConf: ToolConfirmation = {
+        ...conf,
+        status: "rejected",
+        error: errMsg,
+        resolvedAt: nowIso(),
+      };
+      const updated = this.db.updateChatMessage(msg.id, { confirmation: updatedConf })!;
+      this.wsHub.broadcast(msg.projectId, {
+        type: "chat:message",
+        projectId: msg.projectId,
+        message: updated,
+      });
+      return updated;
+    }
+  }
+}

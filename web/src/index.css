@@ -1,0 +1,85 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --ks-ground: #0b0c0e;
+  --ks-surface: #121418;
+  --ks-sunken: #1a1d23;
+  --ks-hairline: #262a33;
+  --ks-ink: #f3f4f6;
+  --ks-muted: #9ca3af;
+  --ks-amber: #f59e0b;
+  --ks-amber-ink: #0b0c0e;
+  --ks-amber-soft: rgba(245, 158, 11, 0.14);
+  --ks-info: #3b82f6;
+  --ks-success: #10b981;
+  --ks-error: #ef4444;
+  color-scheme: dark;
+}
+
+[data-theme="light"] {
+  --ks-ground: #fafafa;
+  --ks-surface: #ffffff;
+  --ks-sunken: #f3f4f6;
+  --ks-hairline: #e5e7eb;
+  --ks-ink: #111827;
+  --ks-muted: #6b7280;
+  --ks-amber: #d97706;
+  --ks-amber-ink: #ffffff;
+  --ks-amber-soft: rgba(217, 119, 6, 0.12);
+  --ks-info: #2563eb;
+  --ks-success: #059669;
+  --ks-error: #dc2626;
+  color-scheme: light;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+  background-color: var(--ks-ground);
+  color: var(--ks-ink);
+  font-family: "Inter", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Crisp thin darkroom scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--ks-hairline) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background-color: var(--ks-hairline);
+  border-radius: 9999px;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background-color: var(--ks-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
