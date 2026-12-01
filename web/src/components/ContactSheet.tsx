@@ -1,8 +1,9 @@
 import { useState, type DragEvent } from "react";
-import { ArrowUpDown, Plus, SlidersHorizontal } from "lucide-react";
+import { ArrowUpDown, Film, Plus, SlidersHorizontal } from "lucide-react";
 import type { AspectRatio, Character, Shot } from "@komaslate/shared";
 import { formatTimecode } from "../lib/timecode";
 import { useStudioStore, type DensityCols } from "../stores/studioStore";
+import { Badge, Button, EmptyState, SimpleTooltip, Slider } from "./ui";
 import { ShotCard } from "./ShotCard";
 
 interface ContactSheetProps {
@@ -87,82 +88,79 @@ export function ContactSheet({
       aria-label="分镜台"
       className="flex-1 min-h-0 flex flex-col bg-ground"
     >
-      {/* Contact Sheet Header Strip */}
-      <div className="h-10 shrink-0 px-4 border-b border-hairline bg-surface/60 flex items-center justify-between gap-3">
+      {/* Contact Sheet Sub-Toolbar (44px / h-11) */}
+      <div className="h-11 shrink-0 px-5 border-b border-hairline bg-surface flex items-center justify-between gap-3">
         <div className="flex items-center gap-4">
-          <div className="flex items-center gap-2 text-xs text-muted">
-            <span className="font-mono tabular-nums text-ink font-medium">
+          <div className="flex items-center gap-2">
+            <Badge variant="neutral" className="font-mono tabular-nums text-ink">
               {sortedShots.length} 镜
-            </span>
-            <span className="text-hairline">|</span>
-            <span className="font-mono tabular-nums text-ink">
+            </Badge>
+            <Badge variant="outline" className="font-mono tabular-nums">
               {formatTimecode(totalDurationSec)}
-            </span>
+            </Badge>
           </div>
 
           <div className="hidden sm:flex items-center gap-2 text-xs text-muted">
-            <SlidersHorizontal className="w-3.5 h-3.5" strokeWidth={1.5} />
-            <label htmlFor="density-slider" className="text-[11px]">
-              密度
-            </label>
-            <input
-              id="density-slider"
-              type="range"
+            <SlidersHorizontal className="size-3.5" strokeWidth={1.5} />
+            <span id="density-slider-label">密度</span>
+            <Slider
+              aria-labelledby="density-slider-label"
+              aria-label="网格密度"
               min={3}
               max={6}
               step={1}
-              value={densityCols}
-              onChange={(e) => setDensityCols(Number(e.target.value) as DensityCols)}
-              className="w-20 accent-[var(--ks-amber)] cursor-pointer"
+              value={[densityCols]}
+              onValueChange={([v]) => {
+                if (v !== undefined) setDensityCols(v as DensityCols);
+              }}
+              className="w-24"
             />
-            <span className="font-mono tabular-nums text-[11px] text-ink w-6">
+            <Badge variant="neutral" className="w-10 justify-center font-mono tabular-nums text-ink">
               {densityCols}列
-            </span>
+            </Badge>
           </div>
         </div>
 
         <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={handleSortByShotNumber}
-            disabled={sortedShots.length < 2}
-            className="h-7 px-2.5 rounded border border-hairline bg-sunken text-muted hover:text-ink hover:border-muted disabled:opacity-40 text-xs inline-flex items-center gap-1.5 transition-colors"
-            title="按镜号顺序重排"
-          >
-            <ArrowUpDown className="w-3.5 h-3.5" strokeWidth={1.5} />
-            <span className="hidden sm:inline">一键按序重排</span>
-          </button>
+          <SimpleTooltip content="按镜号顺序重排">
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={handleSortByShotNumber}
+              disabled={sortedShots.length < 2}
+              aria-label="一键按序重排"
+            >
+              <ArrowUpDown className="size-3.5" strokeWidth={1.5} />
+              <span className="hidden sm:inline">一键按序重排</span>
+            </Button>
+          </SimpleTooltip>
 
-          <button
-            type="button"
-            onClick={onAddShot}
-            className="h-7 px-2.5 rounded bg-amber text-amber-ink hover:opacity-90 text-xs font-medium inline-flex items-center gap-1 transition-opacity"
-          >
-            <Plus className="w-3.5 h-3.5" strokeWidth={1.75} />
+          <Button variant="primary" size="sm" onClick={onAddShot}>
+            <Plus className="size-3.5" strokeWidth={1.5} />
             <span>新增镜头</span>
-          </button>
+          </Button>
         </div>
       </div>
 
-      {/* Adaptive Grid */}
-      <div className="flex-1 min-h-0 overflow-y-auto p-4">
+      {/* Adaptive Grid (p-5 / 20px, gap-4 at 3-4 cols, gap-3 at 5-6 cols) */}
+      <div className="flex-1 min-h-0 overflow-y-auto p-5">
         {sortedShots.length === 0 ? (
-          <div className="h-full min-h-[320px] flex flex-col items-center justify-center text-center border border-dashed border-hairline rounded-lg p-8">
-            <p className="text-sm text-ink font-medium mb-1">分镜台还是空的</p>
-            <p className="text-xs text-muted mb-4">
-              点击右上角「批量生成 → 生成分镜计划」，或手动新增第一个镜头。
-            </p>
-            <button
-              type="button"
-              onClick={onAddShot}
-              className="h-8 px-3 rounded bg-amber text-amber-ink text-xs font-medium inline-flex items-center gap-1.5"
-            >
-              <Plus className="w-3.5 h-3.5" strokeWidth={1.75} />
-              <span>新增镜头</span>
-            </button>
-          </div>
+          <EmptyState
+            className="h-full min-h-[320px]"
+            icon={<Film className="size-5" strokeWidth={1.5} />}
+            title="分镜台还是空的"
+            description="点击右上角「批量生成 → 生成分镜计划」，或手动新增第一个镜头。"
+            action={
+              <Button variant="primary" size="md" onClick={onAddShot}>
+                <Plus className="size-4" strokeWidth={1.5} />
+                <span>新增镜头</span>
+              </Button>
+            }
+          />
         ) : (
-          <div className={`grid gap-3 ${GRID_CLASS_BY_DENSITY[densityCols]}`}>
+          <div
+            className={`grid ${compact ? "gap-3" : "gap-4"} ${GRID_CLASS_BY_DENSITY[densityCols]}`}
+          >
             {sortedShots.map((shot) => (
               <ShotCard
                 key={shot.id}

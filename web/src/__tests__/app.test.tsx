@@ -3,13 +3,25 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import type { Character, Shot } from "@komaslate/shared";
+import { TooltipProvider, Slider } from "../components/ui";
+import { ContactSheet } from "../components/ContactSheet";
 import { HomePage } from "../pages/HomePage";
 import { ShotCard } from "../components/ShotCard";
 import { handleStudioKeyDown } from "../pages/StudioPage";
+import { useStudioStore } from "../stores/studioStore";
+
+if (typeof globalThis.ResizeObserver === "undefined") {
+  globalThis.ResizeObserver = class ResizeObserver {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  };
+}
 
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  useStudioStore.getState().setDensityCols(4);
 });
 
 const SAMPLE_CHARACTER: Character = {
@@ -73,17 +85,28 @@ describe("HomePage", () => {
     render(
       <QueryClientProvider client={queryClient}>
         <MemoryRouter>
-          <HomePage />
+          <TooltipProvider>
+            <HomePage />
+          </TooltipProvider>
         </MemoryRouter>
       </QueryClientProvider>,
     );
 
     expect(screen.getByText("KomaSlate")).toBeTruthy();
     expect(screen.getByPlaceholderText(/输入你的故事创意/)).toBeTruthy();
-    expect(screen.getByRole("button", { name: /创建并生成分镜/ })).toBeTruthy();
-    expect(screen.getByRole("button", { name: /16:9/ })).toBeTruthy();
-    expect(screen.getByRole("button", { name: /9:16/ })).toBeTruthy();
-    expect(screen.getByRole("button", { name: /1:1/ })).toBeTruthy();
+    const submitBtn = screen.getByRole("button", { name: /创建并生成分镜/ });
+    const btn16x9 = screen.getByRole("button", { name: /16:9/ });
+    const btn9x16 = screen.getByRole("button", { name: /9:16/ });
+    const btn1x1 = screen.getByRole("button", { name: /1:1/ });
+    expect(submitBtn).toBeTruthy();
+    expect(submitBtn.getAttribute("type")).toBe("submit");
+    expect(btn16x9.getAttribute("aria-pressed")).toBe("true");
+    expect(btn9x16.getAttribute("aria-pressed")).toBe("false");
+    expect(btn1x1.getAttribute("aria-pressed")).toBe("false");
+
+    fireEvent.click(btn9x16);
+    expect(btn9x16.getAttribute("aria-pressed")).toBe("true");
+    expect(btn16x9.getAttribute("aria-pressed")).toBe("false");
   });
 });
 
@@ -91,19 +114,21 @@ describe("ShotCard", () => {
   it("renders shot metadata, dry-run badge, lock state, and hides secondary text in 5-6 col compact zoom while keeping thumbnail", () => {
     const noop = () => {};
     const { rerender } = render(
-      <ShotCard
-        shot={SAMPLE_SHOT}
-        aspectRatio="16:9"
-        characters={[SAMPLE_CHARACTER]}
-        compact={false}
-        selected={false}
-        isAnimaticActive={false}
-        onSelect={noop}
-        onRetakeKeyframe={noop}
-        onGenerateVideo={noop}
-        onToggleLock={noop}
-        onOpenCompare={noop}
-      />,
+      <TooltipProvider>
+        <ShotCard
+          shot={SAMPLE_SHOT}
+          aspectRatio="16:9"
+          characters={[SAMPLE_CHARACTER]}
+          compact={false}
+          selected={false}
+          isAnimaticActive={false}
+          onSelect={noop}
+          onRetakeKeyframe={noop}
+          onGenerateVideo={noop}
+          onToggleLock={noop}
+          onOpenCompare={noop}
+        />
+      </TooltipProvider>,
     );
 
     expect(screen.getByText("S01")).toBeTruthy();
@@ -115,25 +140,121 @@ describe("ShotCard", () => {
 
     // Locked + 5-6 col compact mode: secondary text hidden, thumbnail ALWAYS visible, amber lock shown
     rerender(
-      <ShotCard
-        shot={{ ...SAMPLE_SHOT, locked: true }}
-        aspectRatio="16:9"
-        characters={[SAMPLE_CHARACTER]}
-        compact={true}
-        selected={false}
-        isAnimaticActive={false}
-        onSelect={noop}
-        onRetakeKeyframe={noop}
-        onGenerateVideo={noop}
-        onToggleLock={noop}
-        onOpenCompare={noop}
-      />,
+      <TooltipProvider>
+        <ShotCard
+          shot={{ ...SAMPLE_SHOT, locked: true }}
+          aspectRatio="16:9"
+          characters={[SAMPLE_CHARACTER]}
+          compact={true}
+          selected={false}
+          isAnimaticActive={false}
+          onSelect={noop}
+          onRetakeKeyframe={noop}
+          onGenerateVideo={noop}
+          onToggleLock={noop}
+          onOpenCompare={noop}
+        />
+      </TooltipProvider>,
     );
 
     expect(screen.getByLabelText("已锁镜")).toBeTruthy();
     expect(screen.getByAltText("雨巷开场")).toBeTruthy();
     expect(screen.queryByText(/凌晨三点的霓虹雨巷/)).toBeNull();
     expect(screen.queryByText("阿林")).toBeNull();
+  });
+
+  it("renders Button quick-actions that trigger handlers without bubbling to card select", () => {
+    const onSelect = vi.fn();
+    const onRetakeKeyframe = vi.fn();
+    const onGenerateVideo = vi.fn();
+    const onToggleLock = vi.fn();
+    const onOpenCompare = vi.fn();
+
+    render(
+      <TooltipProvider>
+        <ShotCard
+          shot={SAMPLE_SHOT}
+          aspectRatio="16:9"
+          characters={[SAMPLE_CHARACTER]}
+          compact={false}
+          selected={false}
+          isAnimaticActive={false}
+          onSelect={onSelect}
+          onRetakeKeyframe={onRetakeKeyframe}
+          onGenerateVideo={onGenerateVideo}
+          onToggleLock={onToggleLock}
+          onOpenCompare={onOpenCompare}
+        />
+      </TooltipProvider>,
+    );
+
+    const retakeBtn = screen.getByRole("button", { name: "重绘首帧" });
+    const videoBtn = screen.getByRole("button", { name: "转视频" });
+    const lockBtn = screen.getByRole("button", { name: "锁镜" });
+    const compareBtn = screen.getByRole("button", { name: "版本对比" });
+
+    expect(retakeBtn.getAttribute("type")).toBe("button");
+    expect(retakeBtn.className).toContain("h-7");
+
+    fireEvent.click(retakeBtn);
+    fireEvent.click(videoBtn);
+    fireEvent.click(lockBtn);
+    fireEvent.click(compareBtn);
+
+    expect(onRetakeKeyframe).toHaveBeenCalledTimes(1);
+    expect(onGenerateVideo).toHaveBeenCalledTimes(1);
+    expect(onToggleLock).toHaveBeenCalledTimes(1);
+    expect(onOpenCompare).toHaveBeenCalledTimes(1);
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+});
+
+describe("Radix Slider primitive & ContactSheet density control", () => {
+  it("renders Radix Slider primitive and updates ContactSheet density columns cleanly", () => {
+    const onValueChange = vi.fn();
+    const { rerender } = render(
+      <Slider
+        aria-label="测试滑块"
+        min={0}
+        max={10}
+        step={1}
+        value={[4]}
+        onValueChange={onValueChange}
+      />,
+    );
+
+    const standaloneSlider = screen.getByRole("slider");
+    expect(standaloneSlider.getAttribute("aria-valuemin")).toBe("0");
+    expect(standaloneSlider.getAttribute("aria-valuemax")).toBe("10");
+    expect(standaloneSlider.getAttribute("aria-valuenow")).toBe("4");
+    fireEvent.keyDown(standaloneSlider, { key: "ArrowRight" });
+    expect(onValueChange).toHaveBeenCalledWith([5]);
+
+    const noop = () => {};
+    rerender(
+      <TooltipProvider>
+        <ContactSheet
+          aspectRatio="16:9"
+          shots={[SAMPLE_SHOT]}
+          characters={[SAMPLE_CHARACTER]}
+          onAddShot={noop}
+          onReorderShots={noop}
+          onRetakeKeyframe={noop}
+          onGenerateVideo={noop}
+          onToggleLock={noop}
+        />
+      </TooltipProvider>,
+    );
+
+    const densitySlider = screen.getByRole("slider");
+    expect(densitySlider.getAttribute("aria-valuemin")).toBe("3");
+    expect(densitySlider.getAttribute("aria-valuemax")).toBe("6");
+    expect(densitySlider.getAttribute("aria-valuenow")).toBe("4");
+    expect(screen.getByText("4列")).toBeTruthy();
+
+    fireEvent.keyDown(densitySlider, { key: "ArrowRight" });
+    expect(screen.getByText("5列")).toBeTruthy();
+    expect(densitySlider.getAttribute("aria-valuenow")).toBe("5");
   });
 });
 

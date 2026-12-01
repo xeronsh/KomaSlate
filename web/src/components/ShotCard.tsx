@@ -17,6 +17,7 @@ import {
   isDryRunAsset,
   mediaUrl,
 } from "../lib/timecode";
+import { Badge, Button, SimpleTooltip } from "./ui";
 
 interface ShotCardProps {
   shot: Shot;
@@ -62,7 +63,7 @@ export function ShotCard({
       ? "border-amber"
       : selected
         ? "border-info"
-        : "border-hairline hover:border-muted";
+        : "border-hairline hover:border-border-strong";
 
   return (
     <article
@@ -74,7 +75,7 @@ export function ShotCard({
       onDragOver={onDragOver}
       onDrop={onDrop}
       onClick={onSelect}
-      className={`group relative flex flex-col rounded-md border bg-surface overflow-hidden cursor-pointer transition-colors ${borderClass}`}
+      className={`group relative flex flex-col rounded-md border bg-surface overflow-hidden cursor-pointer transition-colors duration-150 ease-craft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber/70 focus-visible:ring-offset-1 focus-visible:ring-offset-ground ${borderClass}`}
     >
       {/* Artwork Stage (>= 65% visual dominance, NEVER hidden even in 5-6 col zoom) */}
       <div
@@ -90,145 +91,152 @@ export function ShotCard({
           />
         ) : (
           <div className="w-full h-full flex flex-col items-center justify-center gap-1.5 text-muted">
-            <ImagePlus className="w-5 h-5 opacity-60" strokeWidth={1.5} />
-            <span className="text-[11px] font-mono">待生成首帧</span>
+            <ImagePlus className="size-5 opacity-60" strokeWidth={1.5} />
+            <span className="text-xs font-mono">待生成首帧</span>
           </div>
         )}
 
         {/* Top-left: Shot code + duration */}
         <div className="absolute top-2 left-2 flex items-center gap-1">
-          <span className="px-1.5 py-0.5 rounded bg-ground/85 border border-hairline font-mono tabular-nums text-[11px] font-medium text-ink">
+          <Badge variant="neutral" className="bg-ground/85 font-mono tabular-nums text-ink">
             {formatShotCode(shot.shotNumber)}
-          </span>
-          <span className="px-1.5 py-0.5 rounded bg-ground/85 border border-hairline font-mono tabular-nums text-[11px] text-muted">
+          </Badge>
+          <Badge variant="neutral" className="bg-ground/85 font-mono tabular-nums">
             {formatDuration(shot.durationSec)}
-          </span>
+          </Badge>
         </div>
 
         {/* Top-right: Status / Dry-Run / Video / Lock / Stale */}
         <div className="absolute top-2 right-2 flex items-center gap-1">
           {shot.stale ? (
-            <span
-              className="w-2.5 h-2.5 rounded-full bg-amber border border-ground"
-              title="关联角色已更新，建议重绘"
-            />
+            <SimpleTooltip content="关联角色已更新，建议重绘">
+              <span className="size-2.5 rounded-full bg-amber border border-ground" />
+            </SimpleTooltip>
           ) : null}
 
           {isDryRun ? (
-            <span className="px-1.5 py-0.5 rounded bg-ground/85 border border-hairline font-mono text-[10px] text-amber">
+            <Badge variant="amber" className="bg-ground/85 font-mono tabular-nums">
               [DRY-RUN]
-            </span>
+            </Badge>
           ) : null}
 
           {shot.videoPath ? (
-            <span
-              className="p-1 rounded bg-ground/85 border border-hairline text-success"
-              title="动态视频已就绪"
-            >
-              <Film className="w-3 h-3" strokeWidth={1.5} />
-            </span>
+            <SimpleTooltip content="动态视频已就绪">
+              <Badge variant="success" className="bg-ground/85 px-1">
+                <Film className="size-3.5" strokeWidth={1.5} />
+              </Badge>
+            </SimpleTooltip>
           ) : null}
 
           {shot.audioPath ? (
-            <span
-              className="p-1 rounded bg-ground/85 border border-hairline text-info"
-              title="配音已就绪"
-            >
-              <Volume2 className="w-3 h-3" strokeWidth={1.5} />
-            </span>
+            <SimpleTooltip content="配音已就绪">
+              <Badge variant="info" className="bg-ground/85 px-1">
+                <Volume2 className="size-3.5" strokeWidth={1.5} />
+              </Badge>
+            </SimpleTooltip>
           ) : null}
 
           {shot.locked ? (
-            <span
-              className="p-1 rounded bg-amber text-amber-ink"
-              title="已锁镜"
-              aria-label="已锁镜"
-            >
-              <Lock className="w-3 h-3" strokeWidth={1.75} />
-            </span>
+            <SimpleTooltip content="已锁镜">
+              <Badge
+                variant="amber"
+                aria-label="已锁镜"
+                className="bg-amber text-amber-ink border-amber px-1"
+              >
+                <Lock className="size-3.5" strokeWidth={1.5} />
+              </Badge>
+            </SimpleTooltip>
           ) : null}
         </div>
 
         {/* Generating indicator */}
         {isGenerating ? (
           <div className="absolute inset-0 bg-ground/60 flex items-center justify-center">
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-surface border border-hairline text-xs text-info">
-              <Loader2 className="w-3.5 h-3.5 animate-spin" strokeWidth={1.5} />
+            <Badge variant="info" className="bg-surface px-2.5 py-1 gap-1.5">
+              <Loader2 className="size-3.5 animate-spin" strokeWidth={1.5} />
               <span>生成中</span>
-            </div>
+            </Badge>
           </div>
         ) : null}
 
-        {/* Hover Quick-Action Bar */}
+        {/* Hover Quick-Action Bar: bottom dark scrim */}
         <div
-          className="absolute inset-x-1.5 bottom-1.5 flex items-center justify-between gap-1 rounded bg-ground/90 border border-hairline p-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity"
+          className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-1 border-t border-hairline bg-ground/90 px-2 py-1.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity duration-150 ease-craft"
           onClick={(e) => e.stopPropagation()}
         >
-          <button
-            type="button"
-            onClick={onRetakeKeyframe}
-            className="flex-1 h-7 px-1.5 rounded text-[11px] font-medium text-ink hover:bg-sunken inline-flex items-center justify-center gap-1 transition-colors"
-            title="重绘首帧 (R)"
-          >
-            <Sparkles className="w-3 h-3 text-amber" strokeWidth={1.5} />
-            {!compact ? <span>重绘首帧</span> : null}
-          </button>
+          <SimpleTooltip content="重绘首帧 (R)">
+            <Button
+              variant="secondary"
+              size={compact ? "icon-sm" : "sm"}
+              onClick={onRetakeKeyframe}
+              className={compact ? undefined : "flex-1 px-2"}
+              aria-label="重绘首帧"
+            >
+              <Sparkles className="size-3.5 text-amber" strokeWidth={1.5} />
+              {!compact ? <span>重绘首帧</span> : null}
+            </Button>
+          </SimpleTooltip>
 
-          <button
-            type="button"
-            onClick={onGenerateVideo}
-            className="flex-1 h-7 px-1.5 rounded text-[11px] font-medium text-ink hover:bg-sunken inline-flex items-center justify-center gap-1 transition-colors"
-            title="转视频"
-          >
-            <Film className="w-3 h-3 text-info" strokeWidth={1.5} />
-            {!compact ? <span>转视频</span> : null}
-          </button>
+          <SimpleTooltip content="转视频">
+            <Button
+              variant="secondary"
+              size={compact ? "icon-sm" : "sm"}
+              onClick={onGenerateVideo}
+              className={compact ? undefined : "flex-1 px-2"}
+              aria-label="转视频"
+            >
+              <Film className="size-3.5 text-info" strokeWidth={1.5} />
+              {!compact ? <span>转视频</span> : null}
+            </Button>
+          </SimpleTooltip>
 
-          <button
-            type="button"
-            onClick={onToggleLock}
-            className={`h-7 px-2 rounded text-[11px] font-medium inline-flex items-center justify-center gap-1 transition-colors ${
-              shot.locked
-                ? "text-amber hover:bg-sunken"
-                : "text-muted hover:text-ink hover:bg-sunken"
-            }`}
-            title={shot.locked ? "解锁镜头 (L)" : "锁镜 (L)"}
-          >
-            {shot.locked ? (
-              <Lock className="w-3 h-3" strokeWidth={1.5} />
-            ) : (
-              <LockOpen className="w-3 h-3" strokeWidth={1.5} />
-            )}
-          </button>
+          <SimpleTooltip content={shot.locked ? "解锁镜头 (L)" : "锁镜 (L)"}>
+            <Button
+              variant="secondary"
+              size="icon-sm"
+              onClick={onToggleLock}
+              className={
+                shot.locked
+                  ? "border-amber/40 bg-amber-soft text-amber hover:bg-amber-soft"
+                  : undefined
+              }
+              aria-label={shot.locked ? "解锁镜头" : "锁镜"}
+            >
+              {shot.locked ? (
+                <Lock className="size-3.5" strokeWidth={1.5} />
+              ) : (
+                <LockOpen className="size-3.5" strokeWidth={1.5} />
+              )}
+            </Button>
+          </SimpleTooltip>
 
-          <button
-            type="button"
-            onClick={onOpenCompare}
-            className="h-7 px-2 rounded text-[11px] font-medium text-muted hover:text-ink hover:bg-sunken inline-flex items-center justify-center transition-colors"
-            title="版本对比"
-          >
-            <GitCompare className="w-3 h-3" strokeWidth={1.5} />
-          </button>
+          <SimpleTooltip content="版本对比">
+            <Button
+              variant="secondary"
+              size="icon-sm"
+              onClick={onOpenCompare}
+              aria-label="版本对比"
+            >
+              <GitCompare className="size-3.5" strokeWidth={1.5} />
+            </Button>
+          </SimpleTooltip>
         </div>
       </div>
 
       {/* Metadata Strip — smoothly hidden at 5-6 col density while keeping thumbnail intact */}
       {!compact ? (
-        <div className="p-2.5 flex flex-col gap-1.5 flex-1">
+        <div className="p-3 flex flex-col gap-1.5 flex-1">
           {boundCharacters.length > 0 ? (
             <div className="flex flex-wrap items-center gap-1">
               {boundCharacters.slice(0, 3).map((char) => (
-                <span
-                  key={char.id}
-                  className="px-1.5 py-0.5 rounded bg-sunken border border-hairline text-[10px] text-muted truncate max-w-[90px]"
-                >
+                <Badge key={char.id} variant="neutral" className="max-w-[96px] truncate">
                   {char.name}
-                </span>
+                </Badge>
               ))}
               {boundCharacters.length > 3 ? (
-                <span className="text-[10px] font-mono text-muted">
+                <Badge variant="outline" className="font-mono tabular-nums">
                   +{boundCharacters.length - 3}
-                </span>
+                </Badge>
               ) : null}
             </div>
           ) : null}
@@ -238,7 +246,7 @@ export function ShotCard({
           </p>
 
           {shot.dialogue ? (
-            <p className="text-[11px] text-muted leading-snug line-clamp-1">
+            <p className="text-xs text-muted leading-snug line-clamp-1">
               “{shot.dialogue}”
             </p>
           ) : null}

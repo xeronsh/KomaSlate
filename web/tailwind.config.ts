@@ -6,13 +6,19 @@ export default {
     extend: {
       colors: {
         ground: "var(--ks-ground)",
-        surface: "var(--ks-surface)",
+        surface: {
+          DEFAULT: "var(--ks-surface)",
+          hover: "var(--ks-surface-hover)",
+        },
         sunken: "var(--ks-sunken)",
         hairline: "var(--ks-hairline)",
+        "border-strong": "var(--ks-border-strong)",
         ink: "var(--ks-ink)",
         muted: "var(--ks-muted)",
+        subtle: "var(--ks-subtle)",
         amber: {
           DEFAULT: "var(--ks-amber)",
+          hover: "var(--ks-amber-hover)",
           ink: "var(--ks-amber-ink)",
           soft: "var(--ks-amber-soft)",
         },
@@ -36,6 +42,38 @@ export default {
           "Menlo",
           "monospace",
         ],
+      },
+      fontSize: {
+        xs: ["12px", { lineHeight: "16px" }],
+        sm: ["13px", { lineHeight: "18px" }],
+        base: ["14px", { lineHeight: "20px" }],
+        md: ["15px", { lineHeight: "22px" }],
+        lg: ["18px", { lineHeight: "24px" }],
+        xl: ["20px", { lineHeight: "28px" }],
+        "2xl": ["24px", { lineHeight: "32px" }],
+      },
+      borderRadius: {
+        sm: "4px",
+        md: "6px",
+        lg: "8px",
+      },
+      zIndex: {
+        topbar: "20",
+        rail: "20",
+        drawer: "40",
+        modal: "50",
+        popover: "60",
+        tooltip: "70",
+      },
+      boxShadow: {
+        popover: "var(--ks-shadow-popover)",
+        modal: "var(--ks-shadow-modal)",
+      },
+      transitionTimingFunction: {
+        craft: "cubic-bezier(0.22, 1, 0.36, 1)",
+      },
+      transitionDuration: {
+        150: "150ms",
       },
     },
   },

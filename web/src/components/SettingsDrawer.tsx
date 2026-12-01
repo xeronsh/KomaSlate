@@ -7,7 +7,6 @@ import {
   EyeOff,
   Loader2,
   Save,
-  X,
   XCircle,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -20,12 +19,34 @@ import {
 } from "@komaslate/shared";
 import { api, type TestProviderResult } from "../lib/api";
 import { useStudioStore } from "../stores/studioStore";
+import {
+  Badge,
+  Button,
+  Input,
+  ScrollArea,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  Separator,
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+  Switch,
+  Tabs,
+  TabsList,
+  TabsTrigger,
+} from "./ui";
 
 const TABS: { key: ProviderCapability; label: string }[] = [
-  { key: "text", label: "文本 Text" },
-  { key: "image", label: "图像 Image" },
-  { key: "video", label: "视频 Video" },
-  { key: "tts", label: "配音 TTS" },
+  { key: "text", label: "文本" },
+  { key: "image", label: "图像" },
+  { key: "video", label: "视频" },
+  { key: "tts", label: "配音" },
 ];
 
 export function SettingsDrawer() {
@@ -112,197 +133,204 @@ export function SettingsDrawer() {
   const tabResult = testResult[activeTab];
 
   return (
-    <aside
-      aria-label="模型与引擎设置"
-      className="fixed inset-y-0 right-0 top-12 w-full max-w-[460px] bg-surface border-l border-hairline z-40 flex flex-col shadow-2xl"
-    >
-      <div className="h-12 shrink-0 px-4 border-b border-hairline flex items-center justify-between">
-        <h2 className="text-sm font-medium text-ink">模型与引擎设置</h2>
-        <button
-          type="button"
-          onClick={closeDrawer}
-          className="h-7 w-7 rounded border border-hairline bg-sunken text-muted hover:text-ink inline-flex items-center justify-center"
-          aria-label="关闭设置"
+    <Sheet open onOpenChange={(open) => { if (!open) closeDrawer(); }}>
+      <SheetContent size="lg" aria-label="模型与引擎设置">
+        <SheetHeader>
+          <SheetTitle className="text-md font-semibold">模型与引擎设置</SheetTitle>
+          <SheetDescription>
+            为文本、图像、视频与配音独立配置服务商并测试连通性
+          </SheetDescription>
+        </SheetHeader>
+
+        {/* 4 Capability Tabs */}
+        <Tabs
+          value={activeTab}
+          onValueChange={(v) => setActiveTab(v as ProviderCapability)}
+          className="flex flex-1 min-h-0 flex-col"
         >
-          <X className="w-4 h-4" strokeWidth={1.5} />
-        </button>
-      </div>
-
-      {/* 4 Capability Tabs */}
-      <div className="h-10 shrink-0 px-3 border-b border-hairline bg-sunken/50 grid grid-cols-4 gap-1">
-        {TABS.map((tab) => (
-          <button
-            key={tab.key}
-            type="button"
-            onClick={() => setActiveTab(tab.key)}
-            className={`h-full border-b-2 text-xs font-medium transition-colors ${
-              activeTab === tab.key
-                ? "border-amber text-ink"
-                : "border-transparent text-muted hover:text-ink"
-            }`}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
-
-      <div className="flex-1 min-h-0 overflow-y-auto p-4 flex flex-col gap-4 text-xs">
-        {/* Independent Dry-Run Toggle */}
-        <div className="rounded-md border border-hairline bg-sunken p-3 flex items-center justify-between gap-3">
-          <div>
-            <div className="font-medium text-ink">Dry-Run 模拟模式</div>
-            <p className="text-[11px] text-muted mt-0.5">
-              开启后仅本项生成快速占位样片，不影响其他能力配置。
-            </p>
-          </div>
-          <label className="inline-flex items-center gap-2 cursor-pointer shrink-0">
-            <input
-              type="checkbox"
-              checked={currentConfig.dryRun}
-              onChange={(e) => updateCurrent({ dryRun: e.target.checked })}
-              className="w-4 h-4 accent-[var(--ks-amber)] cursor-pointer"
-            />
-            <span className="font-mono text-[11px] text-ink">
-              {currentConfig.dryRun ? "ON" : "OFF"}
-            </span>
-          </label>
-        </div>
-
-        <label className="flex flex-col gap-1">
-          <span className="text-muted">服务商预设</span>
-          <select
-            value={currentConfig.presetId}
-            onChange={(e) => handlePresetChange(e.target.value)}
-            className="h-9 px-2.5 rounded border border-hairline bg-sunken text-ink focus:outline-none focus:border-amber"
-          >
-            {presets.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </select>
-          {currentPreset ? (
-            <span className="text-[11px] text-muted">{currentPreset.description}</span>
-          ) : null}
-        </label>
-
-        <label className="flex flex-col gap-1">
-          <span className="text-muted">接口地址 (Base URL)</span>
-          <input
-            type="url"
-            value={currentConfig.baseUrl}
-            onChange={(e) => updateCurrent({ baseUrl: e.target.value })}
-            className="h-9 px-2.5 rounded border border-hairline bg-sunken text-ink font-mono text-[11px] focus:outline-none focus:border-amber"
-          />
-        </label>
-
-        <label className="flex flex-col gap-1">
-          <span className="text-muted">API 密钥 (API Key)</span>
-          <div className="relative flex items-center">
-            <input
-              type={showKey ? "text" : "password"}
-              value={currentConfig.apiKey}
-              onChange={(e) => updateCurrent({ apiKey: e.target.value })}
-              placeholder="留空或保持掩码表示不修改"
-              className="w-full h-9 pl-2.5 pr-9 rounded border border-hairline bg-sunken text-ink font-mono text-[11px] focus:outline-none focus:border-amber"
-            />
-            <button
-              type="button"
-              onClick={() => setShowKey((v) => !v)}
-              className="absolute right-2 text-muted hover:text-ink"
-              aria-label={showKey ? "隐藏密钥" : "显示密钥"}
-            >
-              {showKey ? (
-                <EyeOff className="w-4 h-4" strokeWidth={1.5} />
-              ) : (
-                <Eye className="w-4 h-4" strokeWidth={1.5} />
-              )}
-            </button>
-          </div>
-        </label>
-
-        <div className="flex flex-col gap-1.5">
-          <label className="flex flex-col gap-1">
-            <span className="text-muted">模型名称 (Model)</span>
-            <input
-              type="text"
-              value={currentConfig.model}
-              onChange={(e) => updateCurrent({ model: e.target.value })}
-              className="h-9 px-2.5 rounded border border-hairline bg-sunken text-ink font-mono text-[11px] focus:outline-none focus:border-amber"
-            />
-          </label>
-          {currentPreset && currentPreset.models.length > 0 ? (
-            <div className="flex flex-wrap gap-1">
-              {currentPreset.models.map((m) => (
-                <button
-                  key={m}
-                  type="button"
-                  onClick={() => updateCurrent({ model: m })}
-                  className={`px-2 py-0.5 rounded border font-mono text-[10px] transition-colors ${
-                    currentConfig.model === m
-                      ? "border-amber bg-amber-soft text-amber"
-                      : "border-hairline bg-sunken text-muted hover:text-ink"
-                  }`}
-                >
-                  {m}
-                </button>
+          <div className="shrink-0 border-b border-hairline px-5 py-2.5">
+            <TabsList className="grid w-full grid-cols-4">
+              {TABS.map((tab) => (
+                <TabsTrigger key={tab.key} value={tab.key}>
+                  {tab.label}
+                </TabsTrigger>
               ))}
-            </div>
-          ) : null}
-        </div>
+            </TabsList>
+          </div>
 
-        {/* Test Connection */}
-        <div className="pt-2 flex flex-col gap-2">
-          <button
-            type="button"
-            onClick={() => testMutation.mutate()}
-            disabled={testMutation.isPending}
-            className="h-9 px-3 rounded border border-hairline bg-sunken hover:border-info text-ink font-medium inline-flex items-center justify-center gap-2 transition-colors"
-          >
-            {testMutation.isPending ? (
-              <Loader2 className="w-4 h-4 animate-spin text-info" strokeWidth={1.5} />
-            ) : (
-              <Activity className="w-4 h-4 text-info" strokeWidth={1.5} />
-            )}
-            <span>测试连接</span>
-          </button>
-
-          {tabResult ? (
-            <div
-              className={`rounded border p-2.5 flex items-start gap-2 text-[11px] ${
-                tabResult.ok
-                  ? "border-success/50 bg-success/10 text-success"
-                  : "border-error/50 bg-error/10 text-error"
-              }`}
-            >
-              {tabResult.ok ? (
-                <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" strokeWidth={1.5} />
-              ) : (
-                <XCircle className="w-4 h-4 shrink-0 mt-0.5" strokeWidth={1.5} />
-              )}
-              <div className="min-w-0 flex-1">
-                <div className="font-medium flex items-center justify-between gap-2">
-                  <span>{tabResult.ok ? "连接成功" : "连接失败"}</span>
-                  <span className="font-mono tabular-nums">{tabResult.latencyMs}ms</span>
+          <ScrollArea className="flex-1 min-h-0">
+            <div className="p-5 flex flex-col gap-4">
+              {/* Independent Dry-Run Toggle */}
+              <div className="rounded-md border border-hairline bg-sunken p-3.5 flex items-center justify-between gap-3">
+                <div>
+                  <div className="text-sm font-medium text-ink">Dry-Run 模拟模式</div>
+                  <p className="text-xs text-muted mt-0.5">
+                    开启后仅本项生成快速占位样片，不影响其他能力配置。
+                  </p>
                 </div>
-                <p className="mt-0.5 break-all opacity-90">{tabResult.message}</p>
+                <div className="flex items-center gap-2 shrink-0">
+                  <Badge
+                    variant={currentConfig.dryRun ? "amber" : "neutral"}
+                    className="font-mono"
+                  >
+                    {currentConfig.dryRun ? "ON" : "OFF"}
+                  </Badge>
+                  <Switch
+                    checked={currentConfig.dryRun}
+                    onCheckedChange={(checked) => updateCurrent({ dryRun: checked })}
+                    aria-label="Dry-Run 模拟模式"
+                  />
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <span className="text-xs text-muted">服务商预设</span>
+                <Select value={currentConfig.presetId} onValueChange={handlePresetChange}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="选择服务商预设" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {presets.map((p) => (
+                      <SelectItem key={p.id} value={p.id}>
+                        {p.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {currentPreset ? (
+                  <span className="text-xs text-muted">{currentPreset.description}</span>
+                ) : null}
+              </div>
+
+              <label className="flex flex-col gap-1.5">
+                <span className="text-xs text-muted">接口地址 (Base URL)</span>
+                <Input
+                  type="url"
+                  value={currentConfig.baseUrl}
+                  onChange={(e) => updateCurrent({ baseUrl: e.target.value })}
+                  className="font-mono text-xs"
+                />
+              </label>
+
+              <label className="flex flex-col gap-1.5">
+                <span className="text-xs text-muted">API 密钥 (API Key)</span>
+                <div className="relative flex items-center">
+                  <Input
+                    type={showKey ? "text" : "password"}
+                    value={currentConfig.apiKey}
+                    onChange={(e) => updateCurrent({ apiKey: e.target.value })}
+                    placeholder="留空或保持掩码表示不修改"
+                    className="pr-9 font-mono text-xs"
+                  />
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    onClick={() => setShowKey((v) => !v)}
+                    aria-label={showKey ? "隐藏密钥" : "显示密钥"}
+                    className="absolute right-1 text-muted hover:text-ink"
+                  >
+                    {showKey ? (
+                      <EyeOff className="size-4" strokeWidth={1.5} />
+                    ) : (
+                      <Eye className="size-4" strokeWidth={1.5} />
+                    )}
+                  </Button>
+                </div>
+              </label>
+
+              <div className="flex flex-col gap-2">
+                <label className="flex flex-col gap-1.5">
+                  <span className="text-xs text-muted">模型名称 (Model)</span>
+                  <Input
+                    value={currentConfig.model}
+                    onChange={(e) => updateCurrent({ model: e.target.value })}
+                    className="font-mono text-xs"
+                  />
+                </label>
+                {currentPreset && currentPreset.models.length > 0 ? (
+                  <div className="flex flex-wrap gap-1.5">
+                    {currentPreset.models.map((m) => (
+                      <Button
+                        key={m}
+                        variant={currentConfig.model === m ? "outline" : "secondary"}
+                        size="sm"
+                        onClick={() => updateCurrent({ model: m })}
+                        className={
+                          currentConfig.model === m
+                            ? "border-amber/50 bg-amber-soft text-amber font-mono"
+                            : "font-mono text-muted hover:text-ink"
+                        }
+                      >
+                        {m}
+                      </Button>
+                    ))}
+                  </div>
+                ) : null}
+              </div>
+
+              <Separator />
+
+              {/* Test Connection */}
+              <div className="flex flex-col gap-2.5">
+                <Button
+                  variant="secondary"
+                  size="lg"
+                  onClick={() => testMutation.mutate()}
+                  disabled={testMutation.isPending}
+                  className="w-full"
+                >
+                  {testMutation.isPending ? (
+                    <Loader2 className="size-4 animate-spin text-info" strokeWidth={1.5} />
+                  ) : (
+                    <Activity className="size-4 text-info" strokeWidth={1.5} />
+                  )}
+                  <span>测试连接</span>
+                </Button>
+
+                {tabResult ? (
+                  <div
+                    className={`rounded-md border p-3 flex items-start gap-2.5 text-xs ${
+                      tabResult.ok
+                        ? "border-success/40 bg-success/10 text-success"
+                        : "border-error/40 bg-error/10 text-error"
+                    }`}
+                  >
+                    {tabResult.ok ? (
+                      <CheckCircle2 className="size-4 shrink-0 mt-0.5" strokeWidth={1.5} />
+                    ) : (
+                      <XCircle className="size-4 shrink-0 mt-0.5" strokeWidth={1.5} />
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <div className="font-medium flex items-center justify-between gap-2">
+                        <span>{tabResult.ok ? "连接成功" : "连接失败"}</span>
+                        <Badge
+                          variant={tabResult.ok ? "success" : "error"}
+                          className="font-mono tabular-nums"
+                        >
+                          {tabResult.latencyMs}ms
+                        </Badge>
+                      </div>
+                      <p className="mt-1 break-all text-ink/90">{tabResult.message}</p>
+                    </div>
+                  </div>
+                ) : null}
               </div>
             </div>
-          ) : null}
-        </div>
-      </div>
+          </ScrollArea>
+        </Tabs>
 
-      <div className="h-12 shrink-0 px-4 border-t border-hairline bg-surface flex items-center justify-end gap-2">
-        <button
-          type="button"
-          onClick={() => saveMutation.mutate()}
-          disabled={saveMutation.isPending}
-          className="h-8 px-4 rounded bg-amber text-amber-ink hover:opacity-90 disabled:opacity-50 text-xs font-semibold inline-flex items-center gap-1.5"
-        >
-          <Save className="w-3.5 h-3.5" strokeWidth={1.75} />
-          <span>{saveMutation.isPending ? "保存中…" : "保存全部配置"}</span>
-        </button>
-      </div>
-    </aside>
+        <SheetFooter>
+          <Button
+            variant="primary"
+            size="md"
+            onClick={() => saveMutation.mutate()}
+            disabled={saveMutation.isPending}
+          >
+            <Save className="size-4" strokeWidth={1.5} />
+            <span>{saveMutation.isPending ? "保存中…" : "保存全部配置"}</span>
+          </Button>
+        </SheetFooter>
+      </SheetContent>
+    </Sheet>
   );
 }

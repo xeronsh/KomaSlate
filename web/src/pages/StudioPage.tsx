@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from "react";
 import { useParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { AlertCircle, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import type { Shot } from "@komaslate/shared";
 import { api } from "../lib/api";
@@ -15,6 +16,7 @@ import { CastDrawer } from "../components/CastDrawer";
 import { CopilotDrawer } from "../components/CopilotDrawer";
 import { SettingsDrawer } from "../components/SettingsDrawer";
 import { ExportModal } from "../components/ExportModal";
+import { EmptyState } from "../components/ui";
 
 export interface ShortcutHandlers {
   toggleAnimatic: () => void;
@@ -277,8 +279,11 @@ export function StudioPage() {
     return (
       <div className="h-screen flex flex-col bg-ground text-ink">
         <TopBar mode="studio" />
-        <div className="flex-1 flex items-center justify-center text-xs text-muted">
-          正在打开摄影暗房…
+        <div className="flex-1 flex items-center justify-center p-5">
+          <div className="flex items-center gap-2 text-sm text-muted">
+            <Loader2 className="size-4 animate-spin text-amber" strokeWidth={1.5} />
+            <span>正在打开摄影暗房…</span>
+          </div>
         </div>
       </div>
     );
@@ -288,11 +293,12 @@ export function StudioPage() {
     return (
       <div className="h-screen flex flex-col bg-ground text-ink">
         <TopBar mode="studio" />
-        <div className="flex-1 flex flex-col items-center justify-center gap-2 text-xs text-error">
-          <span>无法加载该项目</span>
-          <span className="text-muted">
-            {error instanceof Error ? error.message : "项目不存在或服务未启动"}
-          </span>
+        <div className="flex-1 flex items-center justify-center p-5">
+          <EmptyState
+            icon={<AlertCircle className="size-5 text-error" strokeWidth={1.5} />}
+            title="无法加载该项目"
+            description={error instanceof Error ? error.message : "项目不存在或服务未启动"}
+          />
         </div>
       </div>
     );

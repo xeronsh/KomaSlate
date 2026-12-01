@@ -3,6 +3,7 @@ import { Pause, Play, SkipBack, SkipForward, Volume2 } from "lucide-react";
 import type { Shot } from "@komaslate/shared";
 import { formatShotCode, formatTimecode, mediaUrl } from "../lib/timecode";
 import { useStudioStore } from "../stores/studioStore";
+import { Badge, Button, Kbd, SimpleTooltip, Slider } from "./ui";
 
 interface AnimaticRailProps {
   shots: Shot[];
@@ -157,84 +158,93 @@ export function AnimaticRail({ shots }: AnimaticRailProps) {
   return (
     <footer
       aria-label="动态预演播放条"
-      className="h-14 shrink-0 border-t border-hairline bg-surface px-4 flex items-center gap-4 select-none"
+      className="relative z-rail h-14 shrink-0 border-t border-hairline bg-surface px-4 flex items-center gap-4 select-none"
     >
       {/* Transport Controls */}
       <div className="flex items-center gap-1.5 shrink-0">
-        <button
-          type="button"
-          onClick={() => stepShot(-1)}
-          disabled={orderedShots.length === 0}
-          className="h-8 w-8 rounded border border-hairline bg-sunken text-muted hover:text-ink disabled:opacity-40 inline-flex items-center justify-center transition-colors"
-          title="上一镜 (←)"
-          aria-label="上一镜"
-        >
-          <SkipBack className="w-3.5 h-3.5" strokeWidth={1.5} />
-        </button>
+        <SimpleTooltip content="上一镜 (←)">
+          <Button
+            variant="secondary"
+            size="icon"
+            onClick={() => stepShot(-1)}
+            disabled={orderedShots.length === 0}
+            aria-label="上一镜"
+          >
+            <SkipBack className="size-[18px]" strokeWidth={1.5} />
+          </Button>
+        </SimpleTooltip>
 
-        <button
-          type="button"
-          onClick={() => toggleAnimaticPlay(orderedShots[0]?.id ?? null)}
-          disabled={orderedShots.length === 0}
-          className="h-8 px-3 rounded bg-amber text-amber-ink hover:opacity-90 disabled:opacity-40 text-xs font-semibold inline-flex items-center gap-1.5 transition-opacity"
-          title="预演播放 / 暂停 (Space)"
-        >
-          {animatic.playing ? (
-            <Pause className="w-3.5 h-3.5" strokeWidth={2} />
-          ) : (
-            <Play className="w-3.5 h-3.5" strokeWidth={2} />
-          )}
-          <span className="hidden sm:inline">{animatic.playing ? "暂停" : "预演"}</span>
-        </button>
+        <SimpleTooltip content="预演播放 / 暂停 (Space)">
+          <Button
+            variant="primary"
+            size="md"
+            onClick={() => toggleAnimaticPlay(orderedShots[0]?.id ?? null)}
+            disabled={orderedShots.length === 0}
+            className="font-semibold"
+          >
+            {animatic.playing ? (
+              <Pause className="size-[18px]" strokeWidth={1.5} />
+            ) : (
+              <Play className="size-[18px]" strokeWidth={1.5} />
+            )}
+            <span className="hidden sm:inline">{animatic.playing ? "暂停" : "预演"}</span>
+            <Kbd className="hidden lg:inline-flex border-amber-ink/25 bg-amber-ink/15 text-amber-ink">
+              Space
+            </Kbd>
+          </Button>
+        </SimpleTooltip>
 
-        <button
-          type="button"
-          onClick={() => stepShot(1)}
-          disabled={orderedShots.length === 0}
-          className="h-8 w-8 rounded border border-hairline bg-sunken text-muted hover:text-ink disabled:opacity-40 inline-flex items-center justify-center transition-colors"
-          title="下一镜 (→)"
-          aria-label="下一镜"
-        >
-          <SkipForward className="w-3.5 h-3.5" strokeWidth={1.5} />
-        </button>
+        <SimpleTooltip content="下一镜 (→)">
+          <Button
+            variant="secondary"
+            size="icon"
+            onClick={() => stepShot(1)}
+            disabled={orderedShots.length === 0}
+            aria-label="下一镜"
+          >
+            <SkipForward className="size-[18px]" strokeWidth={1.5} />
+          </Button>
+        </SimpleTooltip>
       </div>
 
       {/* Scrub Bar + Subtitle Overlay */}
-      <div className="flex-1 min-w-0 flex flex-col justify-center gap-1">
+      <div className="flex-1 min-w-0 flex flex-col justify-center gap-0.5">
         <div className="flex items-center justify-between gap-2 text-xs">
           <div className="flex items-center gap-2 min-w-0">
             {currentShot ? (
               <>
-                <span className="font-mono tabular-nums text-[11px] px-1.5 py-0.5 rounded bg-sunken border border-hairline text-amber shrink-0">
+                <Badge variant="amber" className="font-mono tabular-nums shrink-0">
                   {formatShotCode(currentShot.shotNumber)}
-                </span>
+                </Badge>
                 {currentShot.audioPath ? (
-                  <Volume2 className="w-3.5 h-3.5 text-info shrink-0" strokeWidth={1.5} />
+                  <Volume2 className="size-3.5 text-info shrink-0" strokeWidth={1.5} />
                 ) : null}
                 <span className="truncate text-ink">
                   {currentShot.dialogue || currentShot.sceneDescription || currentShot.title}
                 </span>
               </>
             ) : (
-              <span className="text-muted">按 Space 开始接触印相表动态预演</span>
+              <span className="text-muted inline-flex items-center gap-1.5">
+                按 <Kbd>Space</Kbd> 开始接触印相表动态预演
+              </span>
             )}
           </div>
 
-          <span className="font-mono tabular-nums text-[11px] text-muted shrink-0">
+          <span className="font-mono tabular-nums text-xs text-muted shrink-0">
             {formatTimecode(globalElapsedSec)} / {formatTimecode(timeline.totalDuration)}
           </span>
         </div>
 
-        <input
-          type="range"
+        <Slider
           aria-label="预演进度"
           min={0}
           max={Math.max(0.5, timeline.totalDuration)}
           step={0.1}
-          value={globalElapsedSec}
-          onChange={(e) => handleScrub(Number(e.target.value))}
+          value={[globalElapsedSec]}
+          onValueChange={([v]) => {
+            if (v !== undefined) handleScrub(v);
+          }}
           disabled={orderedShots.length === 0}
-          className="w-full h-1.5 accent-[var(--ks-amber)] cursor-pointer"
         />
       </div>
     </footer>

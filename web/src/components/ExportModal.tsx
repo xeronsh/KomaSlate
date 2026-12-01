@@ -1,11 +1,23 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Download, Film, FolderArchive, Loader2, X } from "lucide-react";
+import { Download, Film, FolderArchive, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import type { Project } from "@komaslate/shared";
 import { api } from "../lib/api";
 import { mediaUrl } from "../lib/timecode";
 import { useStudioStore } from "../stores/studioStore";
+import {
+  Badge,
+  Button,
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  Input,
+  Switch,
+} from "./ui";
 
 interface ExportModalProps {
   project: Project;
@@ -56,94 +68,69 @@ export function ExportModal({ project }: ExportModalProps) {
   const activeMp4Url = mediaUrl(project.roughCutPath ?? renderedPath);
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label="导出成片与剪辑工程"
-      className="fixed inset-0 z-50 bg-ground/75 flex items-center justify-center p-4"
-      onClick={closeDrawer}
-    >
-      <div
-        className="w-full max-w-xl rounded-lg border border-hairline bg-surface shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="h-12 px-4 border-b border-hairline flex items-center justify-between shrink-0">
-          <h2 className="text-sm font-medium text-ink">导出成片与剪辑包</h2>
-          <button
-            type="button"
-            onClick={closeDrawer}
-            className="h-7 w-7 rounded border border-hairline bg-sunken text-muted hover:text-ink inline-flex items-center justify-center"
-            aria-label="关闭导出弹窗"
-          >
-            <X className="w-4 h-4" strokeWidth={1.5} />
-          </button>
-        </div>
+    <Dialog open onOpenChange={(open) => { if (!open) closeDrawer(); }}>
+      <DialogContent className="max-w-[600px]" aria-label="导出成片与剪辑工程">
+        <DialogHeader>
+          <DialogTitle className="text-md font-semibold">导出成片与剪辑包</DialogTitle>
+          <DialogDescription className="text-xs">
+            直接合成 MP4 成片，或导出标准 FCPXML 非编剪辑工程包
+          </DialogDescription>
+        </DialogHeader>
 
-        <div className="p-4 overflow-y-auto flex flex-col gap-4 text-xs">
+        <DialogBody className="flex flex-col gap-4">
           {/* Track 1: MP4 Render */}
           <section className="rounded-md border border-hairline bg-sunken p-4 flex flex-col gap-3">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <Film className="w-4 h-4 text-amber" strokeWidth={1.5} />
-                <h3 className="text-sm font-medium text-ink">① 合成 MP4 成片</h3>
+                <Film className="size-4 text-amber" strokeWidth={1.5} />
+                <h3 className="text-sm font-semibold text-ink">合成 MP4 成片</h3>
               </div>
-              <span className="font-mono text-[11px] text-muted">{project.aspectRatio}</span>
+              <Badge variant="neutral" className="font-mono tabular-nums">
+                {project.aspectRatio}
+              </Badge>
             </div>
 
-            <div className="flex flex-wrap items-center gap-4">
-              <label className="inline-flex items-center gap-2 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={includeAudio}
-                  onChange={(e) => setIncludeAudio(e.target.checked)}
-                  className="accent-[var(--ks-amber)]"
-                />
+            <div className="grid grid-cols-2 gap-2.5">
+              <label className="flex items-center justify-between rounded-md border border-hairline bg-surface px-3 py-2 text-xs text-ink cursor-pointer">
                 <span>混入对白配音</span>
+                <Switch checked={includeAudio} onCheckedChange={setIncludeAudio} />
               </label>
 
-              <label className="inline-flex items-center gap-2 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={burnSubtitles}
-                  onChange={(e) => setBurnSubtitles(e.target.checked)}
-                  className="accent-[var(--ks-amber)]"
-                />
+              <label className="flex items-center justify-between rounded-md border border-hairline bg-surface px-3 py-2 text-xs text-ink cursor-pointer">
                 <span>烧录字幕</span>
+                <Switch checked={burnSubtitles} onCheckedChange={setBurnSubtitles} />
               </label>
             </div>
 
-            <input
-              type="text"
+            <Input
               value={bgmPath}
               onChange={(e) => setBgmPath(e.target.value)}
               placeholder="可选背景音乐路径（BGM，留空则不叠加）"
-              className="h-8 px-2.5 rounded border border-hairline bg-surface font-mono text-[11px] text-ink placeholder:text-muted focus:outline-none focus:border-amber"
+              className="bg-surface font-mono text-xs"
             />
 
             <div className="flex items-center justify-between gap-2">
-              <button
-                type="button"
+              <Button
+                variant="primary"
+                size="md"
                 onClick={() => renderMutation.mutate()}
                 disabled={renderMutation.isPending}
-                className="h-8 px-3 rounded bg-amber text-amber-ink font-semibold inline-flex items-center gap-1.5 hover:opacity-90 disabled:opacity-50"
               >
                 {renderMutation.isPending ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" strokeWidth={1.75} />
+                  <Loader2 className="size-4 animate-spin" strokeWidth={1.5} />
                 ) : (
-                  <Film className="w-3.5 h-3.5" strokeWidth={1.75} />
+                  <Film className="size-4" strokeWidth={1.5} />
                 )}
                 <span>开始合成 MP4</span>
-              </button>
+              </Button>
 
               {activeMp4Url ? (
-                <a
-                  href={activeMp4Url}
-                  download
-                  className="h-8 px-3 rounded border border-hairline bg-surface hover:border-amber text-ink inline-flex items-center gap-1.5"
-                >
-                  <Download className="w-3.5 h-3.5 text-amber" strokeWidth={1.5} />
-                  <span>下载 MP4</span>
-                </a>
+                <Button asChild variant="secondary" size="md" className="bg-surface">
+                  <a href={activeMp4Url} download>
+                    <Download className="size-4 text-amber" strokeWidth={1.5} />
+                    <span>下载 MP4</span>
+                  </a>
+                </Button>
               ) : null}
             </div>
 
@@ -151,64 +138,62 @@ export function ExportModal({ project }: ExportModalProps) {
               <video
                 src={activeMp4Url}
                 controls
-                className="w-full rounded border border-hairline bg-ground max-h-56"
+                className="w-full rounded-md border border-hairline bg-ground max-h-56"
               />
             ) : null}
           </section>
 
           {/* Track 2: Editorial Pack ZIP */}
           <section className="rounded-md border border-hairline bg-sunken p-4 flex flex-col gap-3">
-            <div className="flex items-center gap-2">
-              <FolderArchive className="w-4 h-4 text-info" strokeWidth={1.5} />
-              <h3 className="text-sm font-medium text-ink">
-                ② 导出非编剪辑包 ZIP (FCPXML v1.9 + SRT)
-              </h3>
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <FolderArchive className="size-4 text-info" strokeWidth={1.5} />
+                <h3 className="text-sm font-semibold text-ink">导出非编剪辑包 ZIP</h3>
+              </div>
+              <Badge variant="info" className="font-mono">
+                FCPXML v1.9
+              </Badge>
             </div>
-            <p className="text-[11px] text-muted leading-relaxed">
-              内置标准时间线 <code className="font-mono">timeline.fcpxml</code>、字幕{" "}
-              <code className="font-mono">subtitles.srt</code> 与按镜编号素材目录，可直接导入
+
+            <p className="text-xs text-muted leading-relaxed">
+              内置标准时间线 <code className="font-mono text-ink">timeline.fcpxml</code>、字幕{" "}
+              <code className="font-mono text-ink">subtitles.srt</code> 与按镜编号素材目录，可直接导入
               DaVinci Resolve / Final Cut Pro / Premiere / 剪映。
             </p>
 
-            <label className="inline-flex items-center gap-2 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={includeMedia}
-                onChange={(e) => setIncludeMedia(e.target.checked)}
-                className="accent-[var(--ks-amber)]"
-              />
-              <span>打包按镜编号媒体素材（图片 / 视频 / 配音）</span>
+            <label className="flex items-center justify-between rounded-md border border-hairline bg-surface px-3 py-2 text-xs text-ink cursor-pointer">
+              <span>包含媒体文件（图片 / 视频 / 配音）</span>
+              <Switch checked={includeMedia} onCheckedChange={setIncludeMedia} />
             </label>
 
             <div className="flex items-center justify-between gap-2">
-              <button
-                type="button"
+              <Button
+                variant="secondary"
+                size="md"
                 onClick={() => exportMutation.mutate()}
                 disabled={exportMutation.isPending}
-                className="h-8 px-3 rounded border border-hairline bg-surface hover:border-info text-ink font-medium inline-flex items-center gap-1.5"
+                className="bg-surface"
               >
                 {exportMutation.isPending ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin text-info" strokeWidth={1.5} />
+                  <Loader2 className="size-4 animate-spin text-info" strokeWidth={1.5} />
                 ) : (
-                  <FolderArchive className="w-3.5 h-3.5 text-info" strokeWidth={1.5} />
+                  <FolderArchive className="size-4 text-info" strokeWidth={1.5} />
                 )}
                 <span>生成非编剪辑包</span>
-              </button>
+              </Button>
 
               {exportZipUrl ? (
-                <a
-                  href={mediaUrl(exportZipUrl)}
-                  download
-                  className="h-8 px-3 rounded bg-info text-white font-semibold inline-flex items-center gap-1.5"
-                >
-                  <Download className="w-3.5 h-3.5" strokeWidth={1.75} />
-                  <span>下载 ZIP</span>
-                </a>
+                <Button asChild variant="primary" size="md">
+                  <a href={mediaUrl(exportZipUrl)} download>
+                    <Download className="size-4" strokeWidth={1.5} />
+                    <span>下载 ZIP</span>
+                  </a>
+                </Button>
               ) : null}
             </div>
           </section>
-        </div>
-      </div>
-    </div>
+        </DialogBody>
+      </DialogContent>
+    </Dialog>
   );
 }

@@ -16,6 +16,26 @@ import { api } from "../lib/api";
 import { aspectRatioCss, formatShotCode, mediaUrl } from "../lib/timecode";
 import { useStudioStore } from "../stores/studioStore";
 import { VersionCompare } from "./VersionCompare";
+import {
+  Badge,
+  Button,
+  Input,
+  ScrollArea,
+  Separator,
+  Sheet,
+  SheetClose,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+  SimpleTooltip,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+  Textarea,
+} from "./ui";
 
 interface InspectorDrawerProps {
   projectId: string;
@@ -138,336 +158,337 @@ export function InspectorDrawer({
   const audSrc = mediaUrl(shot.audioPath);
 
   return (
-    <aside
-      aria-label="镜头检查器"
-      className="fixed inset-y-0 right-0 top-12 w-full max-w-[460px] bg-surface border-l border-hairline z-30 flex flex-col shadow-2xl"
-    >
-      {/* Header */}
-      <div className="h-12 shrink-0 px-4 border-b border-hairline flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 min-w-0">
-          <span className="font-mono tabular-nums text-xs px-1.5 py-0.5 rounded bg-sunken border border-hairline text-amber font-semibold">
-            {formatShotCode(shot.shotNumber)}
-          </span>
-          <h2 className="text-sm font-medium text-ink truncate">
-            {shot.title || "镜头详情"}
-          </h2>
-        </div>
-
-        <div className="flex items-center gap-1">
-          <button
-            type="button"
-            onClick={() =>
-              handleAction(
-                () => api.toggleShotLock(shot.id, !shot.locked),
-                shot.locked ? "已解锁镜头" : "已锁定镜头",
-              )
-            }
-            className={`h-7 px-2 rounded border text-xs inline-flex items-center gap-1 transition-colors ${
-              shot.locked
-                ? "border-amber bg-amber-soft text-amber"
-                : "border-hairline bg-sunken text-muted hover:text-ink"
-            }`}
-            title="锁镜/解锁 (L)"
-          >
-            {shot.locked ? (
-              <Lock className="w-3.5 h-3.5" strokeWidth={1.5} />
-            ) : (
-              <LockOpen className="w-3.5 h-3.5" strokeWidth={1.5} />
-            )}
-            <span>{shot.locked ? "已锁" : "锁镜"}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => deleteMutation.mutate()}
-            className="h-7 w-7 rounded border border-hairline bg-sunken text-muted hover:text-error inline-flex items-center justify-center transition-colors"
-            title="删除镜头"
-            aria-label="删除镜头"
-          >
-            <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
-          </button>
-
-          <button
-            type="button"
-            onClick={closeDrawer}
-            className="h-7 w-7 rounded border border-hairline bg-sunken text-muted hover:text-ink inline-flex items-center justify-center transition-colors"
-            title="关闭 (Esc)"
-            aria-label="关闭镜头检查器"
-          >
-            <X className="w-4 h-4" strokeWidth={1.5} />
-          </button>
-        </div>
-      </div>
-
-      {/* Tabs */}
-      <div className="h-9 shrink-0 px-4 border-b border-hairline bg-sunken/50 flex items-center gap-4 text-xs">
-        <button
-          type="button"
-          onClick={() => setInspectorTab("edit")}
-          className={`h-full border-b-2 font-medium transition-colors ${
-            inspectorTab === "edit"
-              ? "border-amber text-ink"
-              : "border-transparent text-muted hover:text-ink"
-          }`}
-        >
-          镜头参数与生成
-        </button>
-        <button
-          type="button"
-          onClick={() => setInspectorTab("versions")}
-          className={`h-full border-b-2 font-medium transition-colors ${
-            inspectorTab === "versions"
-              ? "border-amber text-ink"
-              : "border-transparent text-muted hover:text-ink"
-          }`}
-        >
-          版本历史 &amp; A/B 对比
-        </button>
-      </div>
-
-      {/* Body */}
-      <div className="flex-1 min-h-0 overflow-y-auto p-4">
-        {inspectorTab === "versions" ? (
-          <VersionCompare
-            versions={versions}
-            aspectRatio={aspectRatio}
-            onRestore={(vid) => restoreMutation.mutate(vid)}
-            restoring={restoreMutation.isPending}
-          />
-        ) : (
-          <div className="flex flex-col gap-4">
-            {/* Media Preview */}
-            <div className="flex flex-col gap-2">
-              <div
-                className="relative w-full rounded border border-hairline bg-sunken overflow-hidden"
-                style={{ aspectRatio: aspectRatioCss(aspectRatio) }}
-              >
-                {previewMode === "video" && vidSrc ? (
-                  <video src={vidSrc} controls className="w-full h-full object-cover" />
-                ) : imgSrc ? (
-                  <img
-                    src={imgSrc}
-                    alt={shot.title}
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center text-xs text-muted">
-                    尚未生成首帧画面
-                  </div>
-                )}
-
-                {vidSrc ? (
-                  <div className="absolute top-2 right-2 flex items-center gap-1 rounded bg-ground/85 border border-hairline p-0.5 text-[11px]">
-                    <button
-                      type="button"
-                      onClick={() => setPreviewMode("image")}
-                      className={`px-2 py-0.5 rounded ${
-                        previewMode === "image" ? "bg-amber text-amber-ink" : "text-muted"
-                      }`}
-                    >
-                      首帧
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setPreviewMode("video")}
-                      className={`px-2 py-0.5 rounded ${
-                        previewMode === "video" ? "bg-amber text-amber-ink" : "text-muted"
-                      }`}
-                    >
-                      视频
-                    </button>
-                  </div>
-                ) : null}
-              </div>
-
-              {audSrc ? (
-                <audio controls src={audSrc} className="w-full h-8" />
-              ) : null}
-
-              {/* Inline Generate Actions */}
-              <div className="grid grid-cols-3 gap-2">
-                <button
-                  type="button"
-                  onClick={() =>
-                    handleAction(
-                      () => api.generateShotKeyframe(shot.id),
-                      "已加入首帧生成队列",
-                    )
-                  }
-                  className="h-8 px-2 rounded border border-hairline bg-sunken hover:border-amber text-xs font-medium text-ink inline-flex items-center justify-center gap-1.5 transition-colors"
-                >
-                  <Sparkles className="w-3.5 h-3.5 text-amber" strokeWidth={1.5} />
-                  <span>生成首帧</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() =>
-                    handleAction(
-                      () => api.generateShotTts(shot.id),
-                      "已加入配音合成队列",
-                    )
-                  }
-                  className="h-8 px-2 rounded border border-hairline bg-sunken hover:border-info text-xs font-medium text-ink inline-flex items-center justify-center gap-1.5 transition-colors"
-                >
-                  <Volume2 className="w-3.5 h-3.5 text-info" strokeWidth={1.5} />
-                  <span>合成配音</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() =>
-                    handleAction(
-                      () => api.generateShotVideo(shot.id),
-                      "已加入视频生成队列",
-                    )
-                  }
-                  className="h-8 px-2 rounded border border-hairline bg-sunken hover:border-success text-xs font-medium text-ink inline-flex items-center justify-center gap-1.5 transition-colors"
-                >
-                  <Film className="w-3.5 h-3.5 text-success" strokeWidth={1.5} />
-                  <span>生成视频</span>
-                </button>
-              </div>
+    <Sheet open onOpenChange={(open) => { if (!open) closeDrawer(); }}>
+      <SheetContent size="md" showCloseButton={false} aria-label="镜头检查器">
+        {/* Header */}
+        <SheetHeader className="px-5 py-3 pr-4">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <Badge variant="amber" className="font-mono tabular-nums shrink-0">
+                {formatShotCode(shot.shotNumber)}
+              </Badge>
+              <SheetTitle className="text-md font-semibold truncate">
+                {shot.title || "镜头详情"}
+              </SheetTitle>
             </div>
 
-            {/* Editable Fields */}
-            <div className="flex flex-col gap-3 text-xs">
-              <label className="flex flex-col gap-1">
-                <span className="text-muted">镜头标题</span>
-                <input
-                  type="text"
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  className="h-8 px-2.5 rounded border border-hairline bg-sunken text-ink focus:outline-none focus:border-amber"
-                />
-              </label>
+            <div className="flex items-center gap-1 shrink-0">
+              <SimpleTooltip content={shot.locked ? "解锁镜头 (L)" : "锁镜 (L)"}>
+                <Button
+                  variant={shot.locked ? "outline" : "secondary"}
+                  size="sm"
+                  onClick={() =>
+                    handleAction(
+                      () => api.toggleShotLock(shot.id, !shot.locked),
+                      shot.locked ? "已解锁镜头" : "已锁定镜头",
+                    )
+                  }
+                  className={
+                    shot.locked
+                      ? "border-amber/50 bg-amber-soft text-amber hover:bg-amber-soft"
+                      : undefined
+                  }
+                >
+                  {shot.locked ? (
+                    <Lock className="size-3.5" strokeWidth={1.5} />
+                  ) : (
+                    <LockOpen className="size-3.5" strokeWidth={1.5} />
+                  )}
+                  <span>{shot.locked ? "已锁" : "锁镜"}</span>
+                </Button>
+              </SimpleTooltip>
 
-              <label className="flex flex-col gap-1">
-                <span className="text-muted">剧情画面描述</span>
-                <textarea
-                  rows={2}
-                  value={sceneDescription}
-                  onChange={(e) => setSceneDescription(e.target.value)}
-                  className="p-2.5 rounded border border-hairline bg-sunken text-ink focus:outline-none focus:border-amber resize-y"
-                />
-              </label>
+              <SimpleTooltip content="删除镜头">
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  onClick={() => deleteMutation.mutate()}
+                  aria-label="删除镜头"
+                  className="text-muted hover:text-error"
+                >
+                  <Trash2 className="size-4" strokeWidth={1.5} />
+                </Button>
+              </SimpleTooltip>
 
-              <label className="flex flex-col gap-1">
-                <span className="text-muted">出画提示词 (Visual Prompt)</span>
-                <textarea
-                  rows={3}
-                  value={visualPrompt}
-                  onChange={(e) => setVisualPrompt(e.target.value)}
-                  className="p-2.5 rounded border border-hairline bg-sunken text-ink font-mono text-[11px] focus:outline-none focus:border-amber resize-y"
-                />
-              </label>
-
-              <div className="grid grid-cols-2 gap-2">
-                <label className="flex flex-col gap-1">
-                  <span className="text-muted">景别与运镜 (Camera)</span>
-                  <input
-                    type="text"
-                    value={cameraNote}
-                    onChange={(e) => setCameraNote(e.target.value)}
-                    placeholder="中景 / 缓慢推镜"
-                    className="h-8 px-2.5 rounded border border-hairline bg-sunken text-ink focus:outline-none focus:border-amber"
-                  />
-                </label>
-
-                <div className="grid grid-cols-2 gap-2">
-                  <label className="flex flex-col gap-1">
-                    <span className="text-muted">时长 (秒)</span>
-                    <input
-                      type="number"
-                      min={0.5}
-                      step={0.5}
-                      value={durationSec}
-                      onChange={(e) => setDurationSec(e.target.value)}
-                      className="h-8 px-2 rounded border border-hairline bg-sunken text-ink font-mono tabular-nums focus:outline-none focus:border-amber"
-                    />
-                  </label>
-
-                  <label className="flex flex-col gap-1">
-                    <span className="text-muted">Seed</span>
-                    <input
-                      type="number"
-                      value={seed}
-                      onChange={(e) => setSeed(e.target.value)}
-                      placeholder="随机"
-                      className="h-8 px-2 rounded border border-hairline bg-sunken text-ink font-mono tabular-nums focus:outline-none focus:border-amber"
-                    />
-                  </label>
-                </div>
-              </div>
-
-              <label className="flex flex-col gap-1">
-                <span className="text-muted">动态视频提示词 (Video Prompt)</span>
-                <textarea
-                  rows={2}
-                  value={videoPrompt}
-                  onChange={(e) => setVideoPrompt(e.target.value)}
-                  className="p-2.5 rounded border border-hairline bg-sunken text-ink font-mono text-[11px] focus:outline-none focus:border-amber resize-y"
-                />
-              </label>
-
-              <label className="flex flex-col gap-1">
-                <span className="text-muted">对白 / 旁白 (TTS 文本)</span>
-                <textarea
-                  rows={2}
-                  value={dialogue}
-                  onChange={(e) => setDialogue(e.target.value)}
-                  className="p-2.5 rounded border border-hairline bg-sunken text-ink focus:outline-none focus:border-amber resize-y"
-                />
-              </label>
-
-              {/* Character Bindings */}
-              <div className="flex flex-col gap-1.5">
-                <span className="text-muted">出场角色绑定</span>
-                {characters.length === 0 ? (
-                  <span className="text-[11px] text-muted">
-                    暂无角色，请先在「角色圣经」中创建角色。
-                  </span>
-                ) : (
-                  <div className="flex flex-wrap gap-1.5">
-                    {characters.map((char) => {
-                      const active = characterIds.includes(char.id);
-                      return (
-                        <button
-                          key={char.id}
-                          type="button"
-                          onClick={() => toggleCast(char.id)}
-                          className={`h-7 px-2.5 rounded-full border text-[11px] transition-colors ${
-                            active
-                              ? "border-amber bg-amber-soft text-amber font-medium"
-                              : "border-hairline bg-sunken text-muted hover:text-ink"
-                          }`}
-                        >
-                          {char.name}
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
+              <SimpleTooltip content="关闭 (Esc)">
+                <SheetClose asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label="关闭镜头检查器"
+                    className="text-muted hover:text-ink"
+                  >
+                    <X className="size-4" strokeWidth={1.5} />
+                  </Button>
+                </SheetClose>
+              </SimpleTooltip>
             </div>
           </div>
-        )}
-      </div>
+          <SheetDescription className="sr-only">
+            编辑镜头参数、生成媒体或对比历史版本
+          </SheetDescription>
+        </SheetHeader>
 
-      {/* Footer Save */}
-      {inspectorTab === "edit" ? (
-        <div className="h-12 shrink-0 px-4 border-t border-hairline bg-surface flex items-center justify-end gap-2">
-          <button
-            type="button"
-            onClick={() => saveShot.mutate()}
-            disabled={saveShot.isPending}
-            className="h-8 px-4 rounded bg-amber text-amber-ink hover:opacity-90 disabled:opacity-50 text-xs font-semibold inline-flex items-center gap-1.5"
-          >
-            <Save className="w-3.5 h-3.5" strokeWidth={1.75} />
-            <span>{saveShot.isPending ? "保存中…" : "保存镜头修改"}</span>
-          </button>
-        </div>
-      ) : null}
-    </aside>
+        {/* Tabs */}
+        <Tabs
+          value={inspectorTab}
+          onValueChange={(v) => setInspectorTab(v as "edit" | "versions")}
+          className="flex flex-1 min-h-0 flex-col"
+        >
+          <div className="shrink-0 border-b border-hairline px-5 py-2">
+            <TabsList className="grid w-full grid-cols-2">
+              <TabsTrigger value="edit">属性编辑</TabsTrigger>
+              <TabsTrigger value="versions">版本历史</TabsTrigger>
+            </TabsList>
+          </div>
+
+          <ScrollArea className="flex-1 min-h-0">
+            <div className="p-5">
+              <TabsContent value="versions" className="mt-0">
+                <VersionCompare
+                  versions={versions}
+                  aspectRatio={aspectRatio}
+                  onRestore={(vid) => restoreMutation.mutate(vid)}
+                  restoring={restoreMutation.isPending}
+                />
+              </TabsContent>
+
+              <TabsContent value="edit" className="mt-0 flex flex-col gap-4">
+                {/* Media Preview */}
+                <div className="flex flex-col gap-2.5">
+                  <div
+                    className="relative w-full rounded-md border border-hairline bg-sunken overflow-hidden"
+                    style={{ aspectRatio: aspectRatioCss(aspectRatio) }}
+                  >
+                    {previewMode === "video" && vidSrc ? (
+                      <video src={vidSrc} controls className="w-full h-full object-cover" />
+                    ) : imgSrc ? (
+                      <img
+                        src={imgSrc}
+                        alt={shot.title}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-xs text-muted">
+                        尚未生成首帧画面
+                      </div>
+                    )}
+
+                    {vidSrc ? (
+                      <div className="absolute top-2 right-2 flex items-center gap-1 rounded-md bg-ground/85 border border-hairline p-0.5">
+                        <Button
+                          variant={previewMode === "image" ? "primary" : "ghost"}
+                          size="sm"
+                          onClick={() => setPreviewMode("image")}
+                          className="h-6 px-2 text-xs"
+                        >
+                          首帧
+                        </Button>
+                        <Button
+                          variant={previewMode === "video" ? "primary" : "ghost"}
+                          size="sm"
+                          onClick={() => setPreviewMode("video")}
+                          className="h-6 px-2 text-xs"
+                        >
+                          视频
+                        </Button>
+                      </div>
+                    ) : null}
+                  </div>
+
+                  {audSrc ? (
+                    <audio controls src={audSrc} className="w-full h-8" />
+                  ) : null}
+
+                  {/* Inline Generate Actions */}
+                  <div className="grid grid-cols-3 gap-2">
+                    <Button
+                      variant="secondary"
+                      size="md"
+                      onClick={() =>
+                        handleAction(
+                          () => api.generateShotKeyframe(shot.id),
+                          "已加入首帧生成队列",
+                        )
+                      }
+                    >
+                      <Sparkles className="size-3.5 text-amber" strokeWidth={1.5} />
+                      <span>生成首帧</span>
+                    </Button>
+
+                    <Button
+                      variant="secondary"
+                      size="md"
+                      onClick={() =>
+                        handleAction(
+                          () => api.generateShotTts(shot.id),
+                          "已加入配音合成队列",
+                        )
+                      }
+                    >
+                      <Volume2 className="size-3.5 text-info" strokeWidth={1.5} />
+                      <span>合成配音</span>
+                    </Button>
+
+                    <Button
+                      variant="secondary"
+                      size="md"
+                      onClick={() =>
+                        handleAction(
+                          () => api.generateShotVideo(shot.id),
+                          "已加入视频生成队列",
+                        )
+                      }
+                    >
+                      <Film className="size-3.5 text-success" strokeWidth={1.5} />
+                      <span>生成视频</span>
+                    </Button>
+                  </div>
+                </div>
+
+                <Separator />
+
+                {/* Editable Fields */}
+                <div className="flex flex-col gap-3">
+                  <label className="flex flex-col gap-1">
+                    <span className="text-xs text-muted">镜头标题</span>
+                    <Input
+                      value={title}
+                      onChange={(e) => setTitle(e.target.value)}
+                    />
+                  </label>
+
+                  <label className="flex flex-col gap-1">
+                    <span className="text-xs text-muted">剧情画面描述</span>
+                    <Textarea
+                      rows={2}
+                      value={sceneDescription}
+                      onChange={(e) => setSceneDescription(e.target.value)}
+                      className="resize-y"
+                    />
+                  </label>
+
+                  <label className="flex flex-col gap-1">
+                    <span className="text-xs text-muted">出画提示词 (Visual Prompt)</span>
+                    <Textarea
+                      rows={3}
+                      value={visualPrompt}
+                      onChange={(e) => setVisualPrompt(e.target.value)}
+                      className="font-mono text-xs resize-y"
+                    />
+                  </label>
+
+                  <div className="grid grid-cols-2 gap-2">
+                    <label className="flex flex-col gap-1">
+                      <span className="text-xs text-muted">景别与运镜 (Camera)</span>
+                      <Input
+                        value={cameraNote}
+                        onChange={(e) => setCameraNote(e.target.value)}
+                        placeholder="中景 / 缓慢推镜"
+                      />
+                    </label>
+
+                    <div className="grid grid-cols-2 gap-2">
+                      <label className="flex flex-col gap-1">
+                        <span className="text-xs text-muted">时长 (秒)</span>
+                        <Input
+                          type="number"
+                          min={0.5}
+                          step={0.5}
+                          value={durationSec}
+                          onChange={(e) => setDurationSec(e.target.value)}
+                          className="font-mono tabular-nums"
+                        />
+                      </label>
+
+                      <label className="flex flex-col gap-1">
+                        <span className="text-xs text-muted">Seed</span>
+                        <Input
+                          type="number"
+                          value={seed}
+                          onChange={(e) => setSeed(e.target.value)}
+                          placeholder="随机"
+                          className="font-mono tabular-nums"
+                        />
+                      </label>
+                    </div>
+                  </div>
+
+                  <label className="flex flex-col gap-1">
+                    <span className="text-xs text-muted">动态视频提示词 (Video Prompt)</span>
+                    <Textarea
+                      rows={2}
+                      value={videoPrompt}
+                      onChange={(e) => setVideoPrompt(e.target.value)}
+                      className="font-mono text-xs resize-y"
+                    />
+                  </label>
+
+                  <label className="flex flex-col gap-1">
+                    <span className="text-xs text-muted">对白 / 旁白 (TTS 文本)</span>
+                    <Textarea
+                      rows={2}
+                      value={dialogue}
+                      onChange={(e) => setDialogue(e.target.value)}
+                      className="resize-y"
+                    />
+                  </label>
+
+                  <Separator />
+
+                  {/* Character Bindings */}
+                  <div className="flex flex-col gap-2">
+                    <span className="text-xs text-muted">出场角色绑定</span>
+                    {characters.length === 0 ? (
+                      <span className="text-xs text-muted">
+                        暂无角色，请先在「角色圣经」中创建角色。
+                      </span>
+                    ) : (
+                      <div className="flex flex-wrap gap-1.5">
+                        {characters.map((char) => {
+                          const active = characterIds.includes(char.id);
+                          return (
+                            <Button
+                              key={char.id}
+                              variant="ghost"
+                              size="sm"
+                              aria-pressed={active}
+                              onClick={() => toggleCast(char.id)}
+                              className="h-auto p-0 hover:bg-transparent"
+                            >
+                              <Badge
+                                variant={active ? "amber" : "neutral"}
+                                className="px-2.5 py-1 transition-colors hover:border-border-strong"
+                              >
+                                {char.name}
+                              </Badge>
+                            </Button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </TabsContent>
+            </div>
+          </ScrollArea>
+
+          {/* Footer Save */}
+          {inspectorTab === "edit" ? (
+            <SheetFooter>
+              <Button
+                variant="primary"
+                size="md"
+                onClick={() => saveShot.mutate()}
+                disabled={saveShot.isPending}
+              >
+                <Save className="size-4" strokeWidth={1.5} />
+                <span>{saveShot.isPending ? "保存中…" : "保存镜头修改"}</span>
+              </Button>
+            </SheetFooter>
+          ) : null}
+        </Tabs>
+      </SheetContent>
+    </Sheet>
   );
 }
