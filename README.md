@@ -17,7 +17,7 @@ KomaSlate v2 将整套工作台收拢为 **Web SPA + 单进程 Node 22 运行时
 ## 架构
 
 ```text
-web/ (React 19 + Vite + Zustand + TanStack Query)
+web/ (React 19 + Vite + Zustand + TanStack Query + Radix UI + Geist / Instrument Serif + @phosphor-icons/react)
   │
   │  HTTP /api/* · WebSocket /ws/projects/:id · Range /media/*
   ▼
@@ -27,7 +27,7 @@ server/ (Single-Runtime Node 22 · Hono + JobQueue + pi-agent-core)
   └── static   ──▶ Production builds serve web/dist directly on :18765
 ```
 
-共享契约与服务商预设统一定义在 [`packages/shared/`](packages/shared/src/index.ts)；可选的人脸余弦相似度脚本 [`helpers/face_lock.py`](helpers/face_lock.py) 与核心运行时完全解耦。
+前端视觉规范见 [`DESIGN.md`](DESIGN.md)：本地捆绑 `Geist` / `Geist Mono` / `Instrument Serif` 字体、统一 `@phosphor-icons/react` 语义图标体系与定制品牌标识（[`web/public/brand/komaslate-mark.png`](web/public/brand/komaslate-mark.png) 与 [`web/public/favicon.svg`](web/public/favicon.svg)），并强制零 Emoji 契约。共享契约与服务商预设统一定义在 [`packages/shared/`](packages/shared/src/index.ts)；可选的人脸余弦相似度脚本 [`helpers/face_lock.py`](helpers/face_lock.py) 与核心运行时完全解耦。
 
 ## 快速开始
 

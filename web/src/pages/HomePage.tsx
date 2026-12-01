@@ -1,7 +1,16 @@
 import { useEffect, useState, type FormEvent, type KeyboardEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowRight, ChevronDown, ChevronUp, Film, Loader2, SlidersHorizontal, Sparkles, Trash2 } from "lucide-react";
+import {
+  ArrowRight,
+  CaretDown,
+  CaretUp,
+  CircleNotch,
+  FilmSlate,
+  SlidersHorizontal,
+  Sparkle,
+  Trash,
+} from "@phosphor-icons/react";
 import { toast } from "sonner";
 import type { AspectRatio } from "@komaslate/shared";
 import { api, type ProjectListItem } from "../lib/api";
@@ -265,7 +274,7 @@ export function HomePage() {
                   onClick={() => setLogline(starter.logline)}
                   className="rounded-full text-muted hover:text-ink"
                 >
-                  <Sparkles className="size-3.5 text-amber" strokeWidth={1.5} />
+                  <Sparkle className="size-3.5 text-amber" />
                   <span>{starter.label}</span>
                 </Button>
               ))}
@@ -360,12 +369,12 @@ export function HomePage() {
                   onClick={() => setShowAdvanced((v) => !v)}
                   className="text-muted hover:text-ink"
                 >
-                  <SlidersHorizontal className="size-3.5" strokeWidth={1.5} />
+                  <SlidersHorizontal className="size-3.5" />
                   <span>微调片名与画风参数</span>
                   {showAdvanced ? (
-                    <ChevronUp className="size-3.5" strokeWidth={1.5} />
+                    <CaretUp className="size-3.5" />
                   ) : (
-                    <ChevronDown className="size-3.5" strokeWidth={1.5} />
+                    <CaretDown className="size-3.5" />
                   )}
                 </Button>
               </div>
@@ -379,12 +388,12 @@ export function HomePage() {
                 className="font-semibold"
               >
                 {createAndPlan.isPending ? (
-                  <Loader2 className="size-4 animate-spin" strokeWidth={1.5} />
+                  <CircleNotch className="size-4 animate-spin" />
                 ) : (
-                  <Sparkles className="size-4" strokeWidth={1.5} />
+                  <Sparkle className="size-4" weight="duotone" />
                 )}
                 <span>开始创作</span>
-                <ArrowRight className="size-4" strokeWidth={1.5} />
+                <ArrowRight className="size-4" />
               </Button>
             </div>
           </form>
@@ -403,12 +412,12 @@ export function HomePage() {
 
           {isLoading ? (
             <div className="py-12 flex items-center justify-center gap-2 text-xs text-muted">
-              <Loader2 className="size-4 animate-spin text-amber" strokeWidth={1.5} />
+              <CircleNotch className="size-4 animate-spin text-amber" />
               <span>正在加载项目库…</span>
             </div>
           ) : projects.length === 0 ? (
             <EmptyState
-              icon={<Film className="size-5" strokeWidth={1.5} />}
+              icon={<FilmSlate className="size-5" weight="duotone" />}
               title="暂无项目"
               description="在上方输入创意即可开启第一部作品。"
             />
@@ -435,7 +444,7 @@ export function HomePage() {
                         />
                       ) : (
                         <div className="w-full h-full flex items-center justify-center text-muted">
-                          <Film className="size-5 opacity-35" strokeWidth={1.5} />
+                          <FilmSlate className="size-5 opacity-40" weight="duotone" />
                         </div>
                       )}
 
@@ -450,7 +459,7 @@ export function HomePage() {
                           className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 hover:text-error transition-opacity duration-150 ease-craft"
                           aria-label={`删除项目 ${proj.title}`}
                         >
-                          <Trash2 className="size-3.5" strokeWidth={1.5} />
+                          <Trash className="size-3.5" />
                         </Button>
                       </SimpleTooltip>
                     </div>

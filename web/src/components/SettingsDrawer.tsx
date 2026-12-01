@@ -1,14 +1,14 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  Activity,
-  CheckCircle2,
+  CheckCircle,
+  CircleNotch,
   Eye,
-  EyeOff,
-  Loader2,
-  Save,
+  EyeSlash,
+  FloppyDisk,
+  Pulse,
   XCircle,
-} from "lucide-react";
+} from "@phosphor-icons/react";
 import { toast } from "sonner";
 import {
   PROVIDER_PRESETS,
@@ -237,9 +237,9 @@ export function SettingsDrawer() {
                       className="absolute right-1 text-muted hover:text-ink"
                     >
                       {showKey ? (
-                        <EyeOff className="size-4" strokeWidth={1.5} />
+                        <EyeSlash className="size-4" />
                       ) : (
-                        <Eye className="size-4" strokeWidth={1.5} />
+                        <Eye className="size-4" />
                       )}
                     </Button>
                   </div>
@@ -291,9 +291,9 @@ export function SettingsDrawer() {
                   className="w-full"
                 >
                   {testMutation.isPending ? (
-                    <Loader2 className="size-4 animate-spin text-info" strokeWidth={1.5} />
+                    <CircleNotch className="size-4 animate-spin text-info" />
                   ) : (
-                    <Activity className="size-4 text-info" strokeWidth={1.5} />
+                    <Pulse className="size-4 text-info" />
                   )}
                   <span>测试连接</span>
                 </Button>
@@ -307,9 +307,9 @@ export function SettingsDrawer() {
                     }`}
                   >
                     {tabResult.ok ? (
-                      <CheckCircle2 className="size-4 shrink-0 mt-0.5" strokeWidth={1.5} />
+                      <CheckCircle className="size-4 shrink-0 mt-0.5" />
                     ) : (
-                      <XCircle className="size-4 shrink-0 mt-0.5" strokeWidth={1.5} />
+                      <XCircle className="size-4 shrink-0 mt-0.5" />
                     )}
                     <div className="min-w-0 flex-1">
                       <div className="font-medium flex items-center justify-between gap-2">
@@ -339,7 +339,7 @@ export function SettingsDrawer() {
             onClick={() => saveMutation.mutate()}
             disabled={saveMutation.isPending}
           >
-            <Save className="size-4" strokeWidth={1.5} />
+            <FloppyDisk className="size-4" />
             <span>{saveMutation.isPending ? "保存中…" : "保存全部配置"}</span>
           </Button>
         </SheetFooter>

@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
+import { IconContext } from "@phosphor-icons/react";
 import type { Character, Shot } from "@komaslate/shared";
 import { TooltipProvider, Slider } from "../components/ui";
 import { CommandPalette } from "../components/CommandPalette";
@@ -91,13 +92,17 @@ describe("HomePage", () => {
       <QueryClientProvider client={queryClient}>
         <MemoryRouter>
           <TooltipProvider>
-            <HomePage />
+            <IconContext.Provider value={{ weight: "regular", size: 16 }}>
+              <HomePage />
+            </IconContext.Provider>
           </TooltipProvider>
         </MemoryRouter>
       </QueryClientProvider>,
     );
 
-    expect(screen.getByText("KomaSlate")).toBeTruthy();
+    const brandMark = screen.getByAltText("KomaSlate");
+    expect(brandMark).toBeTruthy();
+    expect(brandMark.parentElement?.textContent).toBe("KomaSlate");
     const textarea = screen.getByPlaceholderText(/输入你的故事创意/) as HTMLTextAreaElement;
     expect(textarea).toBeTruthy();
 
@@ -160,20 +165,22 @@ describe("ShotCard", () => {
     const noop = () => {};
     const { container, rerender } = render(
       <TooltipProvider>
-        <ShotCard
-          shot={SAMPLE_SHOT}
-          aspectRatio="16:9"
-          characters={[SAMPLE_CHARACTER]}
-          compact={false}
-          selected={false}
-          isAnimaticActive={false}
-          onSelect={noop}
-          onOpenTheater={noop}
-          onRetakeKeyframe={noop}
-          onGenerateVideo={noop}
-          onToggleLock={noop}
-          onOpenCompare={noop}
-        />
+        <IconContext.Provider value={{ weight: "regular", size: 16 }}>
+          <ShotCard
+            shot={SAMPLE_SHOT}
+            aspectRatio="16:9"
+            characters={[SAMPLE_CHARACTER]}
+            compact={false}
+            selected={false}
+            isAnimaticActive={false}
+            onSelect={noop}
+            onOpenTheater={noop}
+            onRetakeKeyframe={noop}
+            onGenerateVideo={noop}
+            onToggleLock={noop}
+            onOpenCompare={noop}
+          />
+        </IconContext.Provider>
       </TooltipProvider>,
     );
 
@@ -188,20 +195,22 @@ describe("ShotCard", () => {
     // Locked + 5-6 col compact mode: secondary text hidden, thumbnail ALWAYS visible, amber lock shown
     rerender(
       <TooltipProvider>
-        <ShotCard
-          shot={{ ...SAMPLE_SHOT, locked: true }}
-          aspectRatio="16:9"
-          characters={[SAMPLE_CHARACTER]}
-          compact={true}
-          selected={false}
-          isAnimaticActive={false}
-          onSelect={noop}
-          onOpenTheater={noop}
-          onRetakeKeyframe={noop}
-          onGenerateVideo={noop}
-          onToggleLock={noop}
-          onOpenCompare={noop}
-        />
+        <IconContext.Provider value={{ weight: "regular", size: 16 }}>
+          <ShotCard
+            shot={{ ...SAMPLE_SHOT, locked: true }}
+            aspectRatio="16:9"
+            characters={[SAMPLE_CHARACTER]}
+            compact={true}
+            selected={false}
+            isAnimaticActive={false}
+            onSelect={noop}
+            onOpenTheater={noop}
+            onRetakeKeyframe={noop}
+            onGenerateVideo={noop}
+            onToggleLock={noop}
+            onOpenCompare={noop}
+          />
+        </IconContext.Provider>
       </TooltipProvider>,
     );
 
@@ -225,20 +234,22 @@ describe("ShotCard", () => {
 
     render(
       <TooltipProvider>
-        <ShotCard
-          shot={SAMPLE_SHOT}
-          aspectRatio="16:9"
-          characters={[SAMPLE_CHARACTER]}
-          compact={false}
-          selected={false}
-          isAnimaticActive={false}
-          onSelect={onSelect}
-          onOpenTheater={onOpenTheater}
-          onRetakeKeyframe={onRetakeKeyframe}
-          onGenerateVideo={onGenerateVideo}
-          onToggleLock={onToggleLock}
-          onOpenCompare={onOpenCompare}
-        />
+        <IconContext.Provider value={{ weight: "regular", size: 16 }}>
+          <ShotCard
+            shot={SAMPLE_SHOT}
+            aspectRatio="16:9"
+            characters={[SAMPLE_CHARACTER]}
+            compact={false}
+            selected={false}
+            isAnimaticActive={false}
+            onSelect={onSelect}
+            onOpenTheater={onOpenTheater}
+            onRetakeKeyframe={onRetakeKeyframe}
+            onGenerateVideo={onGenerateVideo}
+            onToggleLock={onToggleLock}
+            onOpenCompare={onOpenCompare}
+          />
+        </IconContext.Provider>
       </TooltipProvider>,
     );
 
@@ -279,15 +290,17 @@ describe("CommandPalette", () => {
 
     render(
       <TooltipProvider>
-        <CommandPalette
-          open
-          onOpenChange={onOpenChange}
-          shots={[SAMPLE_SHOT]}
-          characters={[SAMPLE_CHARACTER]}
-          onSelectShot={onSelectShot}
-          onOpenCast={onOpenCast}
-          onAction={onAction}
-        />
+        <IconContext.Provider value={{ weight: "regular", size: 16 }}>
+          <CommandPalette
+            open
+            onOpenChange={onOpenChange}
+            shots={[SAMPLE_SHOT]}
+            characters={[SAMPLE_CHARACTER]}
+            onSelectShot={onSelectShot}
+            onOpenCast={onOpenCast}
+            onAction={onAction}
+          />
+        </IconContext.Provider>
       </TooltipProvider>,
     );
 
@@ -338,16 +351,18 @@ describe("Radix Slider primitive & ContactSheet density control", () => {
     const noop = () => {};
     rerender(
       <TooltipProvider>
-        <ContactSheet
-          aspectRatio="16:9"
-          shots={[SAMPLE_SHOT]}
-          characters={[SAMPLE_CHARACTER]}
-          onAddShot={noop}
-          onReorderShots={noop}
-          onRetakeKeyframe={noop}
-          onGenerateVideo={noop}
-          onToggleLock={noop}
-        />
+        <IconContext.Provider value={{ weight: "regular", size: 16 }}>
+          <ContactSheet
+            aspectRatio="16:9"
+            shots={[SAMPLE_SHOT]}
+            characters={[SAMPLE_CHARACTER]}
+            onAddShot={noop}
+            onReorderShots={noop}
+            onRetakeKeyframe={noop}
+            onGenerateVideo={noop}
+            onToggleLock={noop}
+          />
+        </IconContext.Provider>
       </TooltipProvider>,
     );
 

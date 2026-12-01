@@ -1,6 +1,6 @@
 import * as React from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
-import { X } from "lucide-react";
+import { X } from "@phosphor-icons/react";
 import { cn } from "../../lib/cn";
 import { Button } from "./Button";
 
@@ -62,7 +62,7 @@ export const SheetContent = React.forwardRef<
             aria-label="关闭抽屉"
             className="absolute right-3.5 top-3.5 text-muted hover:text-ink"
           >
-            <X className="size-4" strokeWidth={1.5} />
+            <X className="size-4" />
           </Button>
         </DialogPrimitive.Close>
       )}

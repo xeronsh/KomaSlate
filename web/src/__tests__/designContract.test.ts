@@ -6,8 +6,25 @@ import { describe, expect, it } from "vitest";
 
 const TESTS_DIR = resolve(fileURLToPath(new URL(".", import.meta.url)));
 const WEB_SRC_DIR = resolve(TESTS_DIR, "..");
-const REPO_ROOT = resolve(WEB_SRC_DIR, "../..");
+const WEB_DIR = resolve(WEB_SRC_DIR, "..");
+const REPO_ROOT = resolve(WEB_DIR, "..");
+const SERVER_SRC_DIR = join(REPO_ROOT, "server", "src");
 const UI_PRIMITIVES_DIR = join(WEB_SRC_DIR, "components", "ui");
+
+function collectAllFiles(dir: string, excludeDir?: string): string[] {
+  if (!existsSync(dir)) return [];
+  const results: string[] = [];
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const fullPath = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      if (excludeDir && fullPath === excludeDir) continue;
+      results.push(...collectAllFiles(fullPath, excludeDir));
+    } else if (entry.isFile()) {
+      results.push(fullPath);
+    }
+  }
+  return results.sort();
+}
 
 function collectTsxFiles(dir: string): string[] {
   if (!existsSync(dir)) return [];
@@ -61,22 +78,6 @@ function extractJsxOpeningTag(content: string, startIndex: number): string {
     }
   }
   return content.slice(startIndex);
-}
-
-function extractLucideIconNames(content: string): string[] {
-  const names: string[] = [];
-  const importRegex = /import\s*\{([\s\S]*?)\}\s*from\s*["']lucide-react["']\s*;?/g;
-  let match: RegExpExecArray | null;
-  while ((match = importRegex.exec(content)) !== null) {
-    const specifiers = match[1].split(",");
-    for (const raw of specifiers) {
-      const cleaned = raw.trim().replace(/^type\s+/, "");
-      if (!cleaned) continue;
-      const aliasMatch = cleaned.match(/^([A-Za-z0-9_]+)\s+as\s+([A-Za-z0-9_]+)$/);
-      names.push(aliasMatch ? aliasMatch[2] : cleaned);
-    }
-  }
-  return names;
 }
 
 const TARGET_FILES = [
@@ -186,37 +187,58 @@ describe("UI/UX Design Contract", () => {
     expect(violations).toEqual([]);
   });
 
-  it("requires strokeWidth={1.5} on every lucide-react icon usage", () => {
+  it("enforces Phosphor Icon Library across web/src (zero lucide-react imports and zero strokeWidth attributes)", () => {
+    const webSourceFiles = collectAllFiles(WEB_SRC_DIR, TESTS_DIR);
+    expect(webSourceFiles.length).toBeGreaterThan(0);
+
     const violations: string[] = [];
-    for (const file of TARGET_FILES) {
+    for (const file of webSourceFiles) {
       const content = readFileSync(file, "utf8");
-      const iconNames = extractLucideIconNames(content);
-      for (const iconName of iconNames) {
-        const jsxRegex = new RegExp(`<${iconName}(?:\\s|>|\\/)`, "g");
-        let match: RegExpExecArray | null;
-        while ((match = jsxRegex.exec(content)) !== null) {
-          const tag = extractJsxOpeningTag(content, match.index);
-          const hasExactStroke = /strokeWidth\s*=\s*\{\s*1\.5\s*\}/.test(tag);
-          if (!hasExactStroke) {
-            violations.push(
-              `${relative(REPO_ROOT, file)}:${lineNumberAt(content, match.index)} (<${iconName}>)`,
-            );
-          }
-        }
+      const lucideRegex = /from\s*["']lucide-react["']|\blucide-react\b/g;
+      let match: RegExpExecArray | null;
+      while ((match = lucideRegex.exec(content)) !== null) {
+        violations.push(
+          `${relative(REPO_ROOT, file)}:${lineNumberAt(content, match.index)} (lucide-react)`,
+        );
       }
 
-      const anyStrokeRegex = /strokeWidth\s*=\s*(?:\{([^}]+)\}|["']([^"']+)["'])/g;
-      let strokeMatch: RegExpExecArray | null;
-      while ((strokeMatch = anyStrokeRegex.exec(content)) !== null) {
-        const value = (strokeMatch[1] ?? strokeMatch[2] ?? "").trim();
-        if (value !== "1.5") {
-          violations.push(
-            `${relative(REPO_ROOT, file)}:${lineNumberAt(content, strokeMatch.index)} (strokeWidth=${value})`,
-          );
-        }
+      const strokeRegex = /\bstrokeWidth\b/g;
+      while ((match = strokeRegex.exec(content)) !== null) {
+        violations.push(
+          `${relative(REPO_ROOT, file)}:${lineNumberAt(content, match.index)} (strokeWidth)`,
+        );
       }
     }
     expect(violations).toEqual([]);
+  });
+
+  it("enforces Zero Emojis across web/src/**, server/src/**, DESIGN.md, and README.md", () => {
+    const emojiFiles = [
+      ...collectAllFiles(WEB_SRC_DIR),
+      ...collectAllFiles(SERVER_SRC_DIR),
+      join(REPO_ROOT, "DESIGN.md"),
+      join(REPO_ROOT, "README.md"),
+    ];
+    const emojiRegex = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu;
+    const violations: string[] = [];
+
+    for (const file of emojiFiles) {
+      expect(existsSync(file)).toBe(true);
+      const content = readFileSync(file, "utf8");
+      let match: RegExpExecArray | null;
+      emojiRegex.lastIndex = 0;
+      while ((match = emojiRegex.exec(content)) !== null) {
+        violations.push(
+          `${relative(REPO_ROOT, file)}:${lineNumberAt(content, match.index)} (${match[0]})`,
+        );
+      }
+    }
+    expect(violations).toEqual([]);
+  });
+
+  it("verifies bespoke brand assets exist on disk", () => {
+    expect(existsSync(join(WEB_DIR, "public", "brand", "komaslate-mark.png"))).toBe(true);
+    expect(existsSync(join(WEB_DIR, "public", "favicon.svg"))).toBe(true);
   });
 
   it("verifies DESIGN.md exists and documents required design tokens", () => {
@@ -228,7 +250,10 @@ describe("UI/UX Design Contract", () => {
     expect(designDoc).toContain("--ks-specular");
     expect(designDoc).toContain("#09090B");
     expect(designDoc).toContain("h-12");
-    expect(designDoc).toContain("strokeWidth={1.5}");
     expect(designDoc).toContain("CommandPalette");
+    expect(designDoc).toContain("@phosphor-icons/react");
+    expect(designDoc).toContain("Geist Variable");
+    expect(designDoc).toContain("Geist Mono Variable");
+    expect(designDoc).toContain("Instrument Serif");
   });
 });

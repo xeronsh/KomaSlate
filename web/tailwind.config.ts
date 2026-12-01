@@ -31,20 +31,22 @@ export default {
       },
       fontFamily: {
         sans: [
-          "Inter",
-          "PingFang SC",
-          "Hiragino Sans GB",
-          "Microsoft YaHei",
+          '"Geist Variable"',
+          '"PingFang SC"',
+          '"Hiragino Sans GB"',
+          '"Noto Sans CJK SC"',
+          '"Microsoft YaHei"',
           "system-ui",
           "sans-serif",
         ],
         mono: [
-          "JetBrains Mono",
+          '"Geist Mono Variable"',
           "ui-monospace",
           "SFMono-Regular",
           "Menlo",
           "monospace",
         ],
+        wordmark: ['"Instrument Serif"', "Georgia", "serif"],
       },
       fontSize: {
         xs: ["12px", { lineHeight: "16px" }],

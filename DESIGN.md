@@ -18,7 +18,8 @@ Single source of truth for KomaSlate v2 visual system, component architecture, l
 All interactive primitives live under `web/src/components/ui/` and are built on:
 - **Headless Primitives**: `@radix-ui/react-dialog`, `@radix-ui/react-dropdown-menu`, `@radix-ui/react-tabs`, `@radix-ui/react-slider`, `@radix-ui/react-switch`, `@radix-ui/react-select`, `@radix-ui/react-tooltip`, `@radix-ui/react-separator`, `@radix-ui/react-scroll-area`, `@radix-ui/react-slot`.
 - **Variant & Class System**: `class-variance-authority` (`cva`) + `clsx` + `tailwind-merge` via `cn()` (`web/src/lib/cn.ts`).
-- **Command / Toasts / Icons**: `cmdk`, `sonner`, and `lucide-react`.
+- **Command / Toasts / Icons**: `cmdk`, `sonner`, and `@phosphor-icons/react`.
+- **Brand Mark**: `web/src/components/BrandLogo.tsx` renders `/brand/komaslate-mark.png` paired with the `Instrument Serif` italic `wordmark` (`KomaSlate`), mirrored by the vector `/favicon.svg` (`#09090B` obsidian + `#F59E0B` amber + `#F4F4F5` slate 2x2 mark).
 
 ### Strict Architecture Bans
 Outside `web/src/components/ui/`:
@@ -27,6 +28,7 @@ Outside `web/src/components/ui/`:
 3. **Raw `<input type="range">`** is banned — use `<Slider>`.
 4. **Hand-rolled `fixed inset-0` backdrop `<div>` modals/drawers** are banned — use `<Dialog>` (modals) or `<Sheet>` (slide-over drawers).
 5. **Raw `<input>` / `<textarea>`** should use `<Input>` / `<Textarea>` so focus rings, radii, and surface tokens remain uniform.
+6. **Zero-Emoji Contract**: Unicode emojis and pictographs are strictly banned across all UI chrome, empty states, placeholders, and documentation — use `@phosphor-icons/react` semantic icons instead.
 
 ---
 
@@ -64,8 +66,9 @@ Additional surface utilities in `web/src/index.css`:
 ## 4. Typography Scale & Tabular Numerals
 
 ### Font Stacks (Bundled Locally — Zero External Font Dependency)
-- **UI Sans (`font-sans`)**: `@fontsource/inter` (`400`, `500`, `600`, `700`) + `"PingFang SC"`, `"Hiragino Sans GB"`, `"Microsoft YaHei"`, `system-ui`, `sans-serif`.
-- **Monospace (`font-mono`)**: `@fontsource/jetbrains-mono` (`400`, `500`, `600`) + `ui-monospace`, `SFMono-Regular`, `Menlo`, `monospace`.
+- **UI Sans (`font-sans`)**: `@fontsource-variable/geist` (`"Geist Variable"`) + `"PingFang SC"`, `"Hiragino Sans GB"`, `"Noto Sans CJK SC"`, `"Microsoft YaHei"`, `system-ui`, `sans-serif`.
+- **Monospace (`font-mono`)**: `@fontsource-variable/geist-mono` (`"Geist Mono Variable"`) + `ui-monospace`, `SFMono-Regular`, `Menlo`, `monospace` (with `tabular-nums` for all timecodes, shot codes, seeds, and counters).
+- **Editorial Wordmark (`font-wordmark`)**: `@fontsource/instrument-serif` (`"Instrument Serif"`, `400-italic.css`, `Georgia`, `serif`) — reserved exclusively for the `KomaSlate` `BrandLogo` wordmark (`translate="no"`).
 
 ### Hard 12px Floor
 **Arbitrary sub-12px classes (`text-[9px]`, `text-[10px]`, `text-[11px]`) are strictly banned across all pages and components.**
@@ -165,15 +168,21 @@ All spacing uses the 4px cadence: `4px` (`1`), `8px` (`2`), `12px` (`3`), `16px`
 
 ---
 
-## 7. Iconography Contract
+## 7. Iconography & Brand Assets Contract
 
-- **Library**: `lucide-react` ONLY. No custom hand-drawn icon SVGs unless representing brand mark.
-- **Stroke weight**: Uniform `strokeWidth={1.5}` on all UI icons.
+- **Library**: `@phosphor-icons/react` ONLY. No custom hand-drawn icon SVGs unless representing the brand mark (`BrandLogo` / `favicon.svg`).
+- **Global Context & Semantic Weights**: `web/src/main.tsx` wraps `<App />` in `<IconContext.Provider value={{ weight: "regular", size: 16 }}>`. Do NOT pass `strokeWidth` to Phosphor icons (Phosphor uses `weight`):
+  - `weight="regular"` — default for all workbench controls, navigation, and toolbar actions
+  - `weight="fill"` — reserved strictly for active / locked / playing states (`LockSimple`, `Play`, `Pause`)
+  - `weight="duotone"` — reserved for empty states (`EmptyState` / missing-frame wells) and AI/hero highlights (`FilmSlate`, `Sparkle`, `Image`)
 - **4 Strict Sizes**:
   - `14px` (`size-3.5`) — inside `sm` buttons, badges, inline metadata
   - `16px` (`size-4`) — default inside `md`/`lg` buttons, inputs, menu items, headers
   - `18px` (`size-[18px]`) — TopBar / AnimaticRail primary transport icons
   - `20px` (`size-5`) — EmptyState & modal hero icons
+- **Brand Assets**:
+  - `/brand/komaslate-mark.png` + `/favicon.svg` (obsidian `#09090B` + amber `#F59E0B` + white `#F4F4F5` 2x2 storyboard clapper mark), rendered in both Home and Studio TopBars via `BrandLogo` (`size="md"` on Home, `size="sm"` on Studio).
+- **Zero-Emoji Contract**: Strictly zero Unicode emojis in UI copy, placeholders, button labels, or documentation.
 
 ---
 

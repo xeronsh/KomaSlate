@@ -1,23 +1,23 @@
 import { Link } from "react-router-dom";
 import {
   ArrowLeft,
-  ChevronDown,
-  Clapperboard,
-  Download,
-  Film,
-  ImagePlus,
-  Loader2,
+  CaretDown,
+  CircleNotch,
+  DownloadSimple,
+  FilmStrip,
+  GearSix,
+  Image,
+  MagicWand,
+  MagnifyingGlass,
   Moon,
-  Search,
-  Settings,
-  Sparkles,
+  Sparkle,
+  SpeakerHigh,
   Sun,
-  Users,
-  Volume2,
-  Wand2,
-} from "lucide-react";
+  UsersThree,
+} from "@phosphor-icons/react";
 import type { Job, Project } from "@komaslate/shared";
 import { useStudioStore } from "../stores/studioStore";
+import { BrandLogo } from "./BrandLogo";
 import {
   Button,
   DropdownMenu,
@@ -66,10 +66,7 @@ export function TopBar({
           to="/"
           className="flex items-center gap-2 shrink-0 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber/70 focus-visible:ring-offset-1 focus-visible:ring-offset-ground"
         >
-          <span className="flex h-7 w-7 items-center justify-center rounded-md bg-amber text-amber-ink shadow-specular">
-            <Clapperboard className="size-4" strokeWidth={1.5} />
-          </span>
-          <span className="font-semibold tracking-tight text-sm text-ink">KomaSlate</span>
+          <BrandLogo size="md" />
         </Link>
 
         <div className="flex items-center gap-1.5 shrink-0">
@@ -81,7 +78,7 @@ export function TopBar({
               className="gap-2 text-muted hover:text-ink"
               aria-label="打开命令面板"
             >
-              <Search className="size-3.5" strokeWidth={1.5} />
+              <MagnifyingGlass className="size-3.5" />
               <span className="hidden sm:inline">搜索</span>
               <Kbd>⌘K</Kbd>
             </Button>
@@ -94,7 +91,7 @@ export function TopBar({
             className={activeDrawer === "settings" ? "bg-surface-hover text-ink" : undefined}
             aria-label="设置"
           >
-            <Settings className="size-4" strokeWidth={1.5} />
+            <GearSix className="size-4" />
             <span className="hidden sm:inline">设置</span>
           </Button>
 
@@ -106,9 +103,9 @@ export function TopBar({
               aria-label="明/暗切换"
             >
               {theme === "dark" ? (
-                <Sun className="size-4" strokeWidth={1.5} />
+                <Sun className="size-4" />
               ) : (
-                <Moon className="size-4" strokeWidth={1.5} />
+                <Moon className="size-4" />
               )}
             </Button>
           </SimpleTooltip>
@@ -119,12 +116,12 @@ export function TopBar({
 
   return (
     <header className="sticky top-0 z-topbar h-12 shrink-0 border-b border-hairline bg-ground/90 backdrop-blur-md px-4 flex items-center justify-between gap-3 select-none">
-      {/* Left: Back Link + Brand Icon + Project Title + Aspect Ratio */}
+      {/* Left: Back Link + Brand Logo + Project Title + Aspect Ratio */}
       <div className="flex items-center gap-2 min-w-0">
         <SimpleTooltip content="返回项目库">
           <Button variant="ghost" size="sm" asChild>
             <Link to="/" aria-label="返回项目库">
-              <ArrowLeft className="size-4" strokeWidth={1.5} />
+              <ArrowLeft className="size-4" />
               <span className="hidden sm:inline">项目库</span>
             </Link>
           </Button>
@@ -135,9 +132,9 @@ export function TopBar({
         <Link
           to="/"
           aria-label="KomaSlate 首页"
-          className="flex h-6 w-6 shrink-0 items-center justify-center rounded-sm bg-amber text-amber-ink shadow-specular focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber/70 focus-visible:ring-offset-1 focus-visible:ring-offset-ground"
+          className="flex items-center shrink-0 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber/70 focus-visible:ring-offset-1 focus-visible:ring-offset-ground"
         >
-          <Clapperboard className="size-3.5" strokeWidth={1.5} />
+          <BrandLogo size="sm" />
         </Link>
 
         {project ? (
@@ -162,7 +159,7 @@ export function TopBar({
               onClick={onOpenCommandPalette}
               className="h-7 rounded-full border-info/30 bg-info/10 text-info hover:bg-info/15 hover:border-info/40 px-3 gap-2 max-w-full"
             >
-              <Loader2 className="size-3.5 animate-spin shrink-0" strokeWidth={1.5} />
+              <CircleNotch className="size-3.5 animate-spin shrink-0" />
               <span className="truncate text-xs">{activeJob.message || "正在生成…"}</span>
               <span className="font-mono text-xs tabular-nums shrink-0">
                 {Math.round(activeJob.progress * 100)}%
@@ -178,7 +175,7 @@ export function TopBar({
             aria-label="搜索镜头或命令"
           >
             <span className="flex items-center gap-2 truncate">
-              <Search className="size-3.5 shrink-0" strokeWidth={1.5} />
+              <MagnifyingGlass className="size-3.5 shrink-0" />
               <span className="truncate">搜索镜头或命令…</span>
             </span>
             <Kbd>⌘K</Kbd>
@@ -198,7 +195,7 @@ export function TopBar({
               : undefined
           }
         >
-          <Users className="size-4" strokeWidth={1.5} />
+          <UsersThree className="size-4" />
           <span className="hidden lg:inline">角色</span>
           <span className="font-mono text-xs tabular-nums">{characterCount}</span>
         </Button>
@@ -215,7 +212,7 @@ export function TopBar({
             }
             aria-label="打开项目助手"
           >
-            <Sparkles className="size-4" strokeWidth={1.5} />
+            <Sparkle className="size-4" />
             <span className="hidden lg:inline">助手</span>
           </Button>
         </SimpleTooltip>
@@ -232,7 +229,7 @@ export function TopBar({
             }
             aria-label="设置"
           >
-            <Settings className="size-4" strokeWidth={1.5} />
+            <GearSix className="size-4" />
             <span className="hidden xl:inline">设置</span>
           </Button>
         </SimpleTooltip>
@@ -245,9 +242,9 @@ export function TopBar({
             aria-label="明/暗切换"
           >
             {theme === "dark" ? (
-              <Sun className="size-4" strokeWidth={1.5} />
+              <Sun className="size-4" />
             ) : (
-              <Moon className="size-4" strokeWidth={1.5} />
+              <Moon className="size-4" />
             )}
           </Button>
         </SimpleTooltip>
@@ -257,31 +254,31 @@ export function TopBar({
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="outline" size="sm">
-              <Wand2 className="size-3.5 text-muted" strokeWidth={1.5} />
+              <MagicWand className="size-3.5 text-muted" />
               <span className="hidden sm:inline">批量生成</span>
-              <ChevronDown className="size-3.5 text-muted" strokeWidth={1.5} />
+              <CaretDown className="size-3.5 text-muted" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-48">
             <DropdownMenuItem onSelect={() => onPlan?.()}>
-              <Sparkles className="size-4 text-amber" strokeWidth={1.5} />
+              <Sparkle className="size-4 text-amber" weight="duotone" />
               <span>生成分镜计划</span>
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem onSelect={() => onBatch?.("portraits")}>
-              <Users className="size-4 text-muted" strokeWidth={1.5} />
+              <UsersThree className="size-4 text-muted" />
               <span>补齐角色定妆照</span>
             </DropdownMenuItem>
             <DropdownMenuItem onSelect={() => onBatch?.("keyframes")}>
-              <ImagePlus className="size-4 text-muted" strokeWidth={1.5} />
+              <Image className="size-4 text-muted" />
               <span>补齐首帧画面</span>
             </DropdownMenuItem>
             <DropdownMenuItem onSelect={() => onBatch?.("tts")}>
-              <Volume2 className="size-4 text-muted" strokeWidth={1.5} />
+              <SpeakerHigh className="size-4 text-muted" />
               <span>补齐对白配音</span>
             </DropdownMenuItem>
             <DropdownMenuItem onSelect={() => onBatch?.("videos")}>
-              <Film className="size-4 text-muted" strokeWidth={1.5} />
+              <FilmStrip className="size-4 text-muted" />
               <span>补齐动态视频</span>
             </DropdownMenuItem>
           </DropdownMenuContent>
@@ -294,7 +291,7 @@ export function TopBar({
             onClick={() => openDrawer(activeDrawer === "export" ? "none" : "export")}
             aria-label="导出"
           >
-            <Download className="size-3.5" strokeWidth={1.5} />
+            <DownloadSimple className="size-3.5" />
             <span>导出</span>
           </Button>
         </SimpleTooltip>

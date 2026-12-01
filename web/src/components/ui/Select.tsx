@@ -1,6 +1,6 @@
 import * as React from "react";
 import * as SelectPrimitive from "@radix-ui/react-select";
-import { Check, ChevronDown, ChevronUp } from "lucide-react";
+import { CaretDown, CaretUp, Check } from "@phosphor-icons/react";
 import { cn } from "../../lib/cn";
 
 export const Select = SelectPrimitive.Root;
@@ -33,7 +33,7 @@ export const SelectTrigger = React.forwardRef<
   >
     {children}
     <SelectPrimitive.Icon asChild>
-      <ChevronDown className="size-4 shrink-0 text-muted" strokeWidth={1.5} />
+      <CaretDown className="size-4 shrink-0 text-muted" />
     </SelectPrimitive.Icon>
   </SelectPrimitive.Trigger>
 ));
@@ -58,11 +58,11 @@ export const SelectContent = React.forwardRef<
       {...props}
     >
       <SelectPrimitive.ScrollUpButton className="flex h-6 cursor-default items-center justify-center bg-surface-elevated text-muted">
-        <ChevronUp className="size-3.5" strokeWidth={1.5} />
+        <CaretUp className="size-3.5" />
       </SelectPrimitive.ScrollUpButton>
       <SelectPrimitive.Viewport className="p-1">{children}</SelectPrimitive.Viewport>
       <SelectPrimitive.ScrollDownButton className="flex h-6 cursor-default items-center justify-center bg-surface-elevated text-muted">
-        <ChevronDown className="size-3.5" strokeWidth={1.5} />
+        <CaretDown className="size-3.5" />
       </SelectPrimitive.ScrollDownButton>
     </SelectPrimitive.Content>
   </SelectPrimitive.Portal>
@@ -100,7 +100,7 @@ export const SelectItem = React.forwardRef<
   >
     <span className="absolute left-2 flex size-3.5 items-center justify-center">
       <SelectPrimitive.ItemIndicator>
-        <Check className="size-3.5 text-amber" strokeWidth={1.5} />
+        <Check className="size-3.5 text-amber" />
       </SelectPrimitive.ItemIndicator>
     </span>
     <SelectPrimitive.ItemText>{children}</SelectPrimitive.ItemText>

@@ -1,6 +1,12 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, Loader2, Send, Sparkles, XCircle } from "lucide-react";
+import {
+  Check,
+  CircleNotch,
+  PaperPlaneTilt,
+  Sparkle,
+  XCircle,
+} from "@phosphor-icons/react";
 import { toast } from "sonner";
 import type { ChatMessage } from "@komaslate/shared";
 import { api } from "../lib/api";
@@ -76,7 +82,7 @@ export function CopilotDrawer({ projectId }: CopilotDrawerProps) {
       <SheetContent size="md" aria-label="项目助手">
         <SheetHeader>
           <div className="flex items-center gap-2">
-            <Sparkles className="size-4 text-amber" strokeWidth={1.5} />
+            <Sparkle className="size-4 text-amber" weight="duotone" />
             <SheetTitle className="text-md font-semibold">项目助手</SheetTitle>
           </div>
           <SheetDescription className="text-xs text-muted">
@@ -91,7 +97,7 @@ export function CopilotDrawer({ projectId }: CopilotDrawerProps) {
               <div className="py-10 text-center text-xs text-muted">正在加载对话…</div>
             ) : messages.length === 0 && !streamingMessage ? (
               <EmptyState
-                icon={<Sparkles className="size-5 text-amber" strokeWidth={1.5} />}
+                icon={<Sparkle className="size-5 text-amber" weight="duotone" />}
                 title="项目导演助手"
                 description="你可以直接让我检查当前分镜、修改指定镜头提示词，或触发补画首帧/转视频操作。涉及修改或生图的操作会先请求你的确认。"
               />
@@ -160,7 +166,7 @@ export function CopilotDrawer({ projectId }: CopilotDrawerProps) {
                               confirmMutation.mutate({ id: conf.id, approved: true })
                             }
                           >
-                            <Check className="size-3.5" strokeWidth={1.5} />
+                            <Check className="size-3.5" />
                             <span>批准执行</span>
                           </Button>
 
@@ -172,7 +178,7 @@ export function CopilotDrawer({ projectId }: CopilotDrawerProps) {
                               confirmMutation.mutate({ id: conf.id, approved: false })
                             }
                           >
-                            <XCircle className="size-3.5" strokeWidth={1.5} />
+                            <XCircle className="size-3.5" />
                             <span>拒绝</span>
                           </Button>
                         </div>
@@ -216,9 +222,9 @@ export function CopilotDrawer({ projectId }: CopilotDrawerProps) {
               aria-label="发送"
             >
               {sendMutation.isPending ? (
-                <Loader2 className="size-4 animate-spin" strokeWidth={1.5} />
+                <CircleNotch className="size-4 animate-spin" />
               ) : (
-                <Send className="size-4" strokeWidth={1.5} />
+                <PaperPlaneTilt className="size-4" />
               )}
             </Button>
           </div>

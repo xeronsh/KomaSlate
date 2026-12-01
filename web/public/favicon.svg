@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
+  <rect width="32" height="32" rx="7" fill="#09090B" />
+  <!-- Top angled clapper arm -->
+  <g transform="rotate(-11 7 10.5)">
+    <path d="M8.5 7.2H25.5C25.8 7.2 26 7.4 26 7.7V9.8H8.5V7.2Z" fill="#F59E0B" />
+    <path d="M11 7.2L12.6 9.8H14.5L12.9 7.2H11Z" fill="#09090B" />
+    <path d="M16 7.2L17.6 9.8H19.5L17.9 7.2H16Z" fill="#09090B" />
+    <path d="M21 7.2L22.6 9.8H24.5L22.9 7.2H21Z" fill="#09090B" />
+  </g>
+  <!-- Lower clapper bar & hinge -->
+  <path d="M6 9.5C6 8.1 7.1 7 8.5 7H10.2L11.2 12.2H6V9.5Z" fill="#F59E0B" />
+  <rect x="10.2" y="10" width="15.8" height="2.4" fill="#F59E0B" />
+  <path d="M12.5 10L14.1 12.4H16L14.4 10H12.5Z" fill="#09090B" />
+  <path d="M17.5 10L19.1 12.4H21L19.4 10H17.5Z" fill="#09090B" />
+  <path d="M22.5 10L24.1 12.4H26L24.4 10H22.5Z" fill="#09090B" />
+  <circle cx="8" cy="8.9" r="0.7" fill="#09090B" />
+  <circle cx="8" cy="11.1" r="0.7" fill="#09090B" />
+  <!-- Slate body frame -->
+  <path d="M6 12.6H26V23.8C26 25.3 24.8 26.5 23.3 26.5H8.7C7.2 26.5 6 25.3 6 23.8V12.6Z" fill="#F4F4F5" />
+  <rect x="7.4" y="13.8" width="17.2" height="11.3" rx="1.4" fill="#09090B" />
+  <!-- 2x2 storyboard panels -->
+  <rect x="8.3" y="14.7" width="7.2" height="4.4" rx="0.7" fill="#F4F4F5" />
+  <rect x="16.5" y="14.7" width="7.2" height="4.4" rx="0.7" fill="#F4F4F5" />
+  <rect x="8.3" y="19.8" width="7.2" height="4.4" rx="0.7" fill="#F59E0B" />
+  <rect x="16.5" y="19.8" width="7.2" height="4.4" rx="0.7" fill="#F4F4F5" />
+</svg>

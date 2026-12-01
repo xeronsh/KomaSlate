@@ -1,16 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  ImagePlus,
-  Lock,
-  LockOpen,
+  Image,
+  LockSimple,
+  LockSimpleOpen,
   Pause,
   Play,
   SkipBack,
   SkipForward,
-  Sparkles,
-  Volume2,
+  Sparkle,
+  SpeakerHigh,
   X,
-} from "lucide-react";
+} from "@phosphor-icons/react";
 import type { AspectRatio, Character, Shot } from "@komaslate/shared";
 import { isEditableTarget } from "../lib/shortcuts";
 import { aspectRatioCss, formatDuration, formatShotCode, formatTimecode, mediaUrl } from "../lib/timecode";
@@ -268,7 +268,7 @@ export function TheaterPreviewModal({
                 </span>
                 {activeShot.locked ? (
                   <Badge variant="neutral" className="shrink-0 text-amber border-amber/30">
-                    <Lock className="size-3.5" strokeWidth={1.5} />
+                    <LockSimple className="size-3.5" weight="fill" />
                     <span>已锁镜</span>
                   </Badge>
                 ) : null}
@@ -291,7 +291,7 @@ export function TheaterPreviewModal({
                   size="sm"
                   onClick={() => onRetakeKeyframe(activeShot)}
                 >
-                  <Sparkles className="size-3.5 text-amber" strokeWidth={1.5} />
+                  <Sparkle className="size-3.5 text-amber" />
                   <span>重绘首帧</span>
                   <Kbd className="hidden sm:inline-flex">R</Kbd>
                 </Button>
@@ -305,9 +305,9 @@ export function TheaterPreviewModal({
                   }
                 >
                   {activeShot.locked ? (
-                    <Lock className="size-3.5" strokeWidth={1.5} />
+                    <LockSimple className="size-3.5" weight="fill" />
                   ) : (
-                    <LockOpen className="size-3.5" strokeWidth={1.5} />
+                    <LockSimpleOpen className="size-3.5" />
                   )}
                   <span>{activeShot.locked ? "已锁镜" : "锁镜"}</span>
                   <Kbd className="hidden sm:inline-flex">L</Kbd>
@@ -317,7 +317,7 @@ export function TheaterPreviewModal({
 
             <DialogClose asChild>
               <Button variant="ghost" size="icon-sm" aria-label="退出影院预演">
-                <X className="size-4" strokeWidth={1.5} />
+                <X className="size-4" />
               </Button>
             </DialogClose>
           </div>
@@ -349,7 +349,7 @@ export function TheaterPreviewModal({
                   />
                 ) : (
                   <div className="flex flex-col items-center justify-center gap-2 text-muted p-12">
-                    <ImagePlus className="size-5 opacity-50" strokeWidth={1.5} />
+                    <Image className="size-5 opacity-50" weight="duotone" />
                     <span className="text-xs font-mono">当前镜头尚未生成首帧</span>
                   </div>
                 )}
@@ -383,7 +383,7 @@ export function TheaterPreviewModal({
                   disabled={activeIndex <= 0}
                   aria-label="上一镜"
                 >
-                  <SkipBack className="size-4" strokeWidth={1.5} />
+                  <SkipBack className="size-4" />
                 </Button>
               </SimpleTooltip>
 
@@ -397,9 +397,9 @@ export function TheaterPreviewModal({
                   aria-label={playing ? "暂停" : "播放"}
                 >
                   {playing ? (
-                    <Pause className="size-4" strokeWidth={1.5} />
+                    <Pause className="size-4" weight="fill" />
                   ) : (
-                    <Play className="size-4" strokeWidth={1.5} />
+                    <Play className="size-4" weight="fill" />
                   )}
                 </Button>
               </SimpleTooltip>
@@ -412,13 +412,13 @@ export function TheaterPreviewModal({
                   disabled={activeIndex < 0 || activeIndex >= orderedShots.length - 1}
                   aria-label="下一镜"
                 >
-                  <SkipForward className="size-4" strokeWidth={1.5} />
+                  <SkipForward className="size-4" />
                 </Button>
               </SimpleTooltip>
             </div>
 
             {activeShot?.audioPath ? (
-              <Volume2 className="size-4 text-info shrink-0" strokeWidth={1.5} />
+              <SpeakerHigh className="size-4 text-info shrink-0" />
             ) : null}
 
             <div className="flex-1 min-w-0">
@@ -466,7 +466,7 @@ export function TheaterPreviewModal({
                       className="w-full h-full object-cover"
                     />
                   ) : (
-                    <ImagePlus className="size-4 text-muted opacity-50" strokeWidth={1.5} />
+                    <Image className="size-4 text-muted opacity-50" />
                   )}
                   <span className="absolute bottom-1 left-1 rounded-sm bg-black/75 px-1 font-mono text-xs text-white tabular-nums">
                     {formatShotCode(shot.shotNumber)}

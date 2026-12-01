@@ -1,16 +1,16 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  Film,
-  ImagePlus,
-  Lock,
-  LockOpen,
-  Save,
-  Sparkles,
-  Trash2,
-  Volume2,
+  FilmStrip,
+  FloppyDisk,
+  Image,
+  LockSimple,
+  LockSimpleOpen,
+  Sparkle,
+  SpeakerHigh,
+  Trash,
   X,
-} from "lucide-react";
+} from "@phosphor-icons/react";
 import { toast } from "sonner";
 import type { AspectRatio, Character, Shot } from "@komaslate/shared";
 import { api } from "../lib/api";
@@ -186,7 +186,7 @@ export function InspectorDrawer({
                   aria-label="删除镜头"
                   className="text-muted hover:text-error"
                 >
-                  <Trash2 className="size-4" strokeWidth={1.5} />
+                  <Trash className="size-4" />
                 </Button>
               </SimpleTooltip>
 
@@ -198,7 +198,7 @@ export function InspectorDrawer({
                     aria-label="关闭镜头检查器"
                     className="text-muted hover:text-ink"
                   >
-                    <X className="size-4" strokeWidth={1.5} />
+                    <X className="size-4" />
                   </Button>
                 </SheetClose>
               </SimpleTooltip>
@@ -226,7 +226,7 @@ export function InspectorDrawer({
               />
             ) : (
               <EmptyState
-                icon={<ImagePlus className="size-5" strokeWidth={1.5} />}
+                icon={<Image className="size-5" weight="duotone" />}
                 title="尚未生成画面"
                 description="点击下方「生成首帧」或「生成视频」创建镜头素材"
                 className="h-full w-full rounded-none border-0 bg-transparent py-4"
@@ -274,7 +274,7 @@ export function InspectorDrawer({
                   )
                 }
               >
-                <Sparkles className="size-3.5 text-amber" strokeWidth={1.5} />
+                <Sparkle className="size-3.5 text-amber" weight="duotone" />
                 <span>生成首帧</span>
               </Button>
 
@@ -288,7 +288,7 @@ export function InspectorDrawer({
                   )
                 }
               >
-                <Volume2 className="size-3.5 text-info" strokeWidth={1.5} />
+                <SpeakerHigh className="size-3.5 text-info" />
                 <span>合成配音</span>
               </Button>
 
@@ -302,7 +302,7 @@ export function InspectorDrawer({
                   )
                 }
               >
-                <Film className="size-3.5 text-success" strokeWidth={1.5} />
+                <FilmStrip className="size-3.5 text-success" />
                 <span>生成视频</span>
               </Button>
             </div>
@@ -325,9 +325,9 @@ export function InspectorDrawer({
                 }
               >
                 {shot.locked ? (
-                  <Lock className="size-3.5" strokeWidth={1.5} />
+                  <LockSimple className="size-3.5" weight="fill" />
                 ) : (
-                  <LockOpen className="size-3.5" strokeWidth={1.5} />
+                  <LockSimpleOpen className="size-3.5" />
                 )}
                 <span>{shot.locked ? "已锁" : "锁镜"}</span>
               </Button>
@@ -520,7 +520,7 @@ export function InspectorDrawer({
                 onClick={() => saveShot.mutate()}
                 disabled={saveShot.isPending}
               >
-                <Save className="size-4" strokeWidth={1.5} />
+                <FloppyDisk className="size-4" />
                 <span>{saveShot.isPending ? "保存中…" : "保存修改"}</span>
               </Button>
             </SheetFooter>

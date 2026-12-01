@@ -1,17 +1,17 @@
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  ImagePlus,
-  Lock,
-  LockOpen,
+  ArrowCounterClockwise,
+  FloppyDisk,
+  Image,
+  LockSimple,
+  LockSimpleOpen,
   Plus,
-  RotateCcw,
-  Save,
-  Sparkles,
-  Trash2,
+  Sparkle,
+  Trash,
   User,
   X,
-} from "lucide-react";
+} from "@phosphor-icons/react";
 import { toast } from "sonner";
 import type { Character, EntityVersion, Project } from "@komaslate/shared";
 import { api } from "../lib/api";
@@ -157,7 +157,7 @@ function CharacterCard({
               className="h-full w-full object-cover"
             />
           ) : (
-            <User className="size-5 text-muted" strokeWidth={1.5} />
+            <User className="size-5 text-muted" weight="duotone" />
           )}
         </div>
 
@@ -171,7 +171,7 @@ function CharacterCard({
             />
             {character.locked ? (
               <Badge variant="amber" className="shrink-0">
-                <Lock className="size-3.5" strokeWidth={1.5} />
+                <LockSimple className="size-3.5" weight="fill" />
                 <span>已锁定</span>
               </Badge>
             ) : null}
@@ -189,9 +189,9 @@ function CharacterCard({
                 }
               >
                 {character.locked ? (
-                  <Lock className="size-3.5" strokeWidth={1.5} />
+                  <LockSimple className="size-3.5" weight="fill" />
                 ) : (
-                  <LockOpen className="size-3.5" strokeWidth={1.5} />
+                  <LockSimpleOpen className="size-3.5" />
                 )}
               </Button>
             </SimpleTooltip>
@@ -204,7 +204,7 @@ function CharacterCard({
                 aria-label="删除角色"
                 className="text-muted hover:text-error"
               >
-                <Trash2 className="size-3.5" strokeWidth={1.5} />
+                <Trash className="size-3.5" />
               </Button>
             </SimpleTooltip>
           </div>
@@ -280,14 +280,14 @@ function CharacterCard({
                     aria-label="移除参考图"
                     className="absolute top-1 right-1 h-6 w-6 opacity-0 transition-opacity duration-150 group-hover/ref:opacity-100 focus-visible:opacity-100 hover:text-error"
                   >
-                    <X className="size-3.5" strokeWidth={1.5} />
+                    <X className="size-3.5" />
                   </Button>
                 </SimpleTooltip>
               </div>
             );
           })}
 
-          <input
+          <Input
             ref={fileInputRef}
             type="file"
             accept="image/*"
@@ -302,7 +302,7 @@ function CharacterCard({
               aria-label="上传参考图"
               className="aspect-square h-auto w-full border-dashed bg-surface p-0 text-muted hover:border-amber hover:text-amber"
             >
-              <ImagePlus className="size-4" strokeWidth={1.5} />
+              <Image className="size-4" />
             </Button>
           </SimpleTooltip>
         </div>
@@ -317,7 +317,7 @@ function CharacterCard({
             onClick={() => saveChar.mutate()}
             disabled={saveChar.isPending}
           >
-            <Save className="size-3.5" strokeWidth={1.5} />
+            <FloppyDisk className="size-3.5" />
             <span>{saveChar.isPending ? "保存中…" : "保存"}</span>
           </Button>
 
@@ -338,7 +338,7 @@ function CharacterCard({
           size="sm"
           onClick={retakePortrait}
         >
-          <Sparkles className="size-3.5" strokeWidth={1.5} />
+          <Sparkle className="size-3.5" weight="duotone" />
           <span>生成立绘</span>
         </Button>
       </div>
@@ -359,7 +359,7 @@ function CharacterCard({
                 onClick={() => restoreVersion(v.id)}
                 className="text-amber hover:text-amber"
               >
-                <RotateCcw className="size-3.5" strokeWidth={1.5} />
+                <ArrowCounterClockwise className="size-3.5" />
                 <span>恢复</span>
               </Button>
             </div>
@@ -446,7 +446,7 @@ export function CastDrawer({ project, characters }: CastDrawerProps) {
                   disabled={saveStyle.isPending}
                   className="shrink-0"
                 >
-                  <Save className="size-3.5" strokeWidth={1.5} />
+                  <FloppyDisk className="size-3.5" />
                   <span>保存画风</span>
                 </Button>
               </div>
@@ -482,7 +482,7 @@ export function CastDrawer({ project, characters }: CastDrawerProps) {
                   disabled={addCharacter.isPending}
                   className="shrink-0"
                 >
-                  <Plus className="size-4" strokeWidth={1.5} />
+                  <Plus className="size-4" />
                   <span>添加</span>
                 </Button>
               </div>
@@ -493,7 +493,7 @@ export function CastDrawer({ project, characters }: CastDrawerProps) {
             {/* Character Cards */}
             {characters.length === 0 ? (
               <EmptyState
-                icon={<User className="size-5" strokeWidth={1.5} />}
+                icon={<User className="size-5" weight="duotone" />}
                 title="暂无角色"
                 description="在上方添加角色后，可上传参考垫图或生成统一立绘。"
               />

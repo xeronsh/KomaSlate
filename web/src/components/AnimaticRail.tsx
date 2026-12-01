@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from "react";
-import { Maximize2, Pause, Play, SkipBack, SkipForward, Volume2 } from "lucide-react";
+import { CornersOut, Pause, Play, SkipBack, SkipForward, SpeakerHigh } from "@phosphor-icons/react";
 import type { Shot } from "@komaslate/shared";
 import { formatShotCode, formatTimecode, mediaUrl } from "../lib/timecode";
 import { useStudioStore } from "../stores/studioStore";
@@ -171,7 +171,7 @@ export function AnimaticRail({ shots, theaterOpen = false, onOpenTheater }: Anim
             className="rounded-full"
             aria-label="上一镜"
           >
-            <SkipBack className="size-4" strokeWidth={1.5} />
+            <SkipBack className="size-4" />
           </Button>
         </SimpleTooltip>
 
@@ -185,9 +185,9 @@ export function AnimaticRail({ shots, theaterOpen = false, onOpenTheater }: Anim
             aria-label={animatic.playing ? "暂停预演" : "播放预演"}
           >
             {animatic.playing ? (
-              <Pause className="size-4" strokeWidth={1.5} />
+              <Pause className="size-4" weight="fill" />
             ) : (
-              <Play className="size-4" strokeWidth={1.5} />
+              <Play className="size-4" weight="fill" />
             )}
           </Button>
         </SimpleTooltip>
@@ -201,7 +201,7 @@ export function AnimaticRail({ shots, theaterOpen = false, onOpenTheater }: Anim
             className="rounded-full"
             aria-label="下一镜"
           >
-            <SkipForward className="size-4" strokeWidth={1.5} />
+            <SkipForward className="size-4" />
           </Button>
         </SimpleTooltip>
       </div>
@@ -214,7 +214,7 @@ export function AnimaticRail({ shots, theaterOpen = false, onOpenTheater }: Anim
               {formatShotCode(currentShot.shotNumber)}
             </span>
             {currentShot.audioPath ? (
-              <Volume2 className="size-3.5 text-info shrink-0" strokeWidth={1.5} />
+              <SpeakerHigh className="size-3.5 text-info shrink-0" />
             ) : null}
             <span className="truncate text-xs text-ink">
               {currentShot.dialogue || currentShot.sceneDescription || currentShot.title}
@@ -258,7 +258,7 @@ export function AnimaticRail({ shots, theaterOpen = false, onOpenTheater }: Anim
             className="rounded-full shrink-0"
             aria-label="影院预演"
           >
-            <Maximize2 className="size-4" strokeWidth={1.5} />
+            <CornersOut className="size-4" />
           </Button>
         </SimpleTooltip>
       ) : null}

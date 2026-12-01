@@ -5,7 +5,11 @@ import {
   useState,
   type PointerEvent as ReactPointerEvent,
 } from "react";
-import { ArrowLeftRight, History, RotateCcw } from "lucide-react";
+import {
+  ArrowCounterClockwise,
+  ArrowsLeftRight,
+  ClockCounterClockwise,
+} from "@phosphor-icons/react";
 import type { AspectRatio, EntityVersion } from "@komaslate/shared";
 import { aspectRatioCss, mediaUrl } from "../lib/timecode";
 import {
@@ -131,7 +135,7 @@ export function VersionCompare({
   if (sorted.length === 0) {
     return (
       <EmptyState
-        icon={<History className="size-5" strokeWidth={1.5} />}
+        icon={<ClockCounterClockwise className="size-5" weight="duotone" />}
         title="暂无历史版本"
         description="每次生成首帧、配音或视频都会自动保存版本快照。"
       />
@@ -228,13 +232,13 @@ export function VersionCompare({
               />
             ) : null}
 
-            {/* Tactile Amber Vertical Divider + ↔ Handle */}
+            {/* Tactile Amber Vertical Divider + Wipe Handle */}
             <div
               className="absolute inset-y-0 w-0.5 bg-amber pointer-events-none"
               style={{ left: `${wipePercent}%` }}
             >
               <div className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 inline-flex h-7 w-7 items-center justify-center rounded-full border border-amber-ink/20 bg-amber text-amber-ink shadow-dock">
-                <ArrowLeftRight className="size-3.5" strokeWidth={1.5} />
+                <ArrowsLeftRight className="size-3.5" />
               </div>
             </div>
 
@@ -418,7 +422,7 @@ export function VersionCompare({
             disabled={restoring}
             onClick={() => onRestore(versionB.id)}
           >
-            <RotateCcw className="size-3.5" strokeWidth={1.5} />
+            <ArrowCounterClockwise className="size-3.5" />
             <span className="tabular-nums">恢复 v{versionB.versionNumber}</span>
           </Button>
         </div>
@@ -450,7 +454,7 @@ export function VersionCompare({
                 onClick={() => onRestore(v.id)}
                 className="shrink-0"
               >
-                <RotateCcw className="size-3.5" strokeWidth={1.5} />
+                <ArrowCounterClockwise className="size-3.5" />
                 <span>恢复</span>
               </Button>
             </div>

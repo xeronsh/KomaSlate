@@ -1,15 +1,15 @@
 import type { DragEvent } from "react";
 import {
-  Film,
-  GitCompare,
-  ImagePlus,
-  Loader2,
-  Lock,
-  LockOpen,
-  Maximize2,
-  Sparkles,
-  Volume2,
-} from "lucide-react";
+  ArrowsLeftRight,
+  CircleNotch,
+  CornersOut,
+  FilmStrip,
+  Image,
+  LockSimple,
+  LockSimpleOpen,
+  Sparkle,
+  SpeakerHigh,
+} from "@phosphor-icons/react";
 import type { AspectRatio, Character, Shot } from "@komaslate/shared";
 import {
   aspectRatioCss,
@@ -94,7 +94,7 @@ export function ShotCard({
           />
         ) : (
           <div className="w-full h-full flex flex-col items-center justify-center gap-1.5 text-muted">
-            <ImagePlus className="size-5 opacity-50" strokeWidth={1.5} />
+            <Image className="size-5 opacity-50" weight="duotone" />
             <span className="text-xs font-mono">待生成首帧</span>
           </div>
         )}
@@ -119,7 +119,7 @@ export function ShotCard({
           {shot.videoPath ? (
             <SimpleTooltip content="动态视频已就绪">
               <span className="inline-flex h-5 items-center rounded-sm border border-white/15 bg-black/70 backdrop-blur-md px-1 text-emerald-400">
-                <Film className="size-3.5" strokeWidth={1.5} />
+                <FilmStrip className="size-3.5" />
               </span>
             </SimpleTooltip>
           ) : null}
@@ -127,7 +127,7 @@ export function ShotCard({
           {shot.audioPath ? (
             <SimpleTooltip content="配音已就绪">
               <span className="inline-flex h-5 items-center rounded-sm border border-white/15 bg-black/70 backdrop-blur-md px-1 text-sky-400">
-                <Volume2 className="size-3.5" strokeWidth={1.5} />
+                <SpeakerHigh className="size-3.5" />
               </span>
             </SimpleTooltip>
           ) : null}
@@ -138,7 +138,7 @@ export function ShotCard({
                 aria-label="已锁镜"
                 className="inline-flex h-5 items-center rounded-sm bg-amber px-1 text-amber-ink shadow-specular"
               >
-                <Lock className="size-3.5" strokeWidth={1.5} />
+                <LockSimple className="size-3.5" weight="fill" />
               </span>
             </SimpleTooltip>
           ) : null}
@@ -148,7 +148,7 @@ export function ShotCard({
         {isGenerating ? (
           <div className="absolute inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center">
             <Badge variant="info" className="bg-surface-elevated px-2.5 py-1 gap-1.5">
-              <Loader2 className="size-3.5 animate-spin" strokeWidth={1.5} />
+              <CircleNotch className="size-3.5 animate-spin" />
               <span>生成中</span>
             </Badge>
           </div>
@@ -168,7 +168,7 @@ export function ShotCard({
               className="rounded-full border-transparent bg-transparent shadow-none hover:bg-white/15"
               aria-label="重绘首帧"
             >
-              <Sparkles className="size-3.5" strokeWidth={1.5} />
+              <Sparkle className="size-3.5" />
             </Button>
           </SimpleTooltip>
 
@@ -180,7 +180,7 @@ export function ShotCard({
               className="rounded-full border-transparent bg-transparent shadow-none hover:bg-white/15"
               aria-label="转视频"
             >
-              <Film className="size-3.5" strokeWidth={1.5} />
+              <FilmStrip className="size-3.5" />
             </Button>
           </SimpleTooltip>
 
@@ -195,9 +195,9 @@ export function ShotCard({
               aria-label={shot.locked ? "解锁镜头" : "锁镜"}
             >
               {shot.locked ? (
-                <Lock className="size-3.5" strokeWidth={1.5} />
+                <LockSimple className="size-3.5" weight="fill" />
               ) : (
-                <LockOpen className="size-3.5" strokeWidth={1.5} />
+                <LockSimpleOpen className="size-3.5" />
               )}
             </Button>
           </SimpleTooltip>
@@ -210,7 +210,7 @@ export function ShotCard({
               className="rounded-full border-transparent bg-transparent shadow-none hover:bg-white/15"
               aria-label="版本对比"
             >
-              <GitCompare className="size-3.5" strokeWidth={1.5} />
+              <ArrowsLeftRight className="size-3.5" />
             </Button>
           </SimpleTooltip>
 
@@ -223,7 +223,7 @@ export function ShotCard({
                 className="rounded-full border-transparent bg-transparent shadow-none hover:bg-white/15"
                 aria-label="影院预演"
               >
-                <Maximize2 className="size-3.5" strokeWidth={1.5} />
+                <CornersOut className="size-3.5" />
               </Button>
             </SimpleTooltip>
           ) : null}

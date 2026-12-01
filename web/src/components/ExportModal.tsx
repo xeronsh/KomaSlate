@@ -1,6 +1,11 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Download, Film, FolderArchive, Loader2 } from "lucide-react";
+import {
+  CircleNotch,
+  DownloadSimple,
+  FilmStrip,
+  Package,
+} from "@phosphor-icons/react";
 import { toast } from "sonner";
 import type { Project } from "@komaslate/shared";
 import { api } from "../lib/api";
@@ -82,7 +87,7 @@ export function ExportModal({ project }: ExportModalProps) {
           <section className="rounded-md border border-hairline bg-sunken p-4 shadow-specular flex flex-col gap-3.5">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <Film className="size-4 text-amber" strokeWidth={1.5} />
+                <FilmStrip className="size-4 text-amber" />
                 <h3 className="text-sm font-medium text-ink">合成 MP4 成片</h3>
               </div>
               <Badge variant="neutral" className="font-mono tabular-nums">
@@ -123,9 +128,9 @@ export function ExportModal({ project }: ExportModalProps) {
                 disabled={renderMutation.isPending}
               >
                 {renderMutation.isPending ? (
-                  <Loader2 className="size-4 animate-spin" strokeWidth={1.5} />
+                  <CircleNotch className="size-4 animate-spin" />
                 ) : (
-                  <Film className="size-4" strokeWidth={1.5} />
+                  <FilmStrip className="size-4" />
                 )}
                 <span>开始合成 MP4</span>
               </Button>
@@ -133,7 +138,7 @@ export function ExportModal({ project }: ExportModalProps) {
               {activeMp4Url ? (
                 <Button asChild variant="primary" size="md">
                   <a href={activeMp4Url} download>
-                    <Download className="size-4" strokeWidth={1.5} />
+                    <DownloadSimple className="size-4" />
                     <span>下载 MP4</span>
                   </a>
                 </Button>
@@ -153,7 +158,7 @@ export function ExportModal({ project }: ExportModalProps) {
           <section className="rounded-md border border-hairline bg-sunken p-4 shadow-specular flex flex-col gap-3.5">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <FolderArchive className="size-4 text-info" strokeWidth={1.5} />
+                <Package className="size-4 text-info" />
                 <h3 className="text-sm font-medium text-ink">导出非编剪辑包 ZIP</h3>
               </div>
               <Badge variant="info" className="font-mono tabular-nums">
@@ -183,9 +188,9 @@ export function ExportModal({ project }: ExportModalProps) {
                 disabled={exportMutation.isPending}
               >
                 {exportMutation.isPending ? (
-                  <Loader2 className="size-4 animate-spin" strokeWidth={1.5} />
+                  <CircleNotch className="size-4 animate-spin" />
                 ) : (
-                  <FolderArchive className="size-4" strokeWidth={1.5} />
+                  <Package className="size-4" />
                 )}
                 <span>生成非编剪辑包</span>
               </Button>
@@ -193,7 +198,7 @@ export function ExportModal({ project }: ExportModalProps) {
               {exportZipUrl ? (
                 <Button asChild variant="secondary" size="md">
                   <a href={mediaUrl(exportZipUrl)} download>
-                    <Download className="size-4" strokeWidth={1.5} />
+                    <DownloadSimple className="size-4" />
                     <span>下载 ZIP</span>
                   </a>
                 </Button>

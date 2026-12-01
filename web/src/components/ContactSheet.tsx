@@ -1,5 +1,5 @@
 import { useMemo, useState, type DragEvent } from "react";
-import { ArrowUpDown, Film, Plus, SlidersHorizontal } from "lucide-react";
+import { ArrowsDownUp, FilmSlate, Plus, SlidersHorizontal } from "@phosphor-icons/react";
 import type { AspectRatio, Character, Shot } from "@komaslate/shared";
 import { formatTimecode } from "../lib/timecode";
 import { useStudioStore, type DensityCols } from "../stores/studioStore";
@@ -156,7 +156,7 @@ export function ContactSheet({
 
         <div className="flex items-center gap-3 shrink-0">
           <div className="hidden md:flex items-center gap-2 text-xs text-muted">
-            <SlidersHorizontal className="size-3.5" strokeWidth={1.5} />
+            <SlidersHorizontal className="size-3.5" />
             <Slider
               aria-label="网格密度"
               min={3}
@@ -181,12 +181,12 @@ export function ContactSheet({
               disabled={sortedShots.length < 2}
               aria-label="按序重排"
             >
-              <ArrowUpDown className="size-3.5" strokeWidth={1.5} />
+              <ArrowsDownUp className="size-3.5" />
             </Button>
           </SimpleTooltip>
 
           <Button variant="outline" size="sm" onClick={onAddShot}>
-            <Plus className="size-3.5" strokeWidth={1.5} />
+            <Plus className="size-3.5" />
             <span>新增镜头</span>
           </Button>
         </div>
@@ -197,12 +197,12 @@ export function ContactSheet({
         {sortedShots.length === 0 ? (
           <EmptyState
             className="h-full min-h-[320px]"
-            icon={<Film className="size-5" strokeWidth={1.5} />}
+            icon={<FilmSlate className="size-5" weight="duotone" />}
             title="分镜台还是空的"
             description="点击右上角「批量生成 → 生成分镜计划」，或手动新增第一个镜头。"
             action={
               <Button variant="primary" size="md" onClick={onAddShot}>
-                <Plus className="size-4" strokeWidth={1.5} />
+                <Plus className="size-4" />
                 <span>新增镜头</span>
               </Button>
             }
@@ -210,7 +210,7 @@ export function ContactSheet({
         ) : filteredShots.length === 0 ? (
           <EmptyState
             className="h-full min-h-[280px]"
-            icon={<Film className="size-5" strokeWidth={1.5} />}
+            icon={<FilmSlate className="size-5" weight="duotone" />}
             title="当前筛选下暂无镜头"
             description="切换其他筛选条件或查看全部镜头。"
             action={

@@ -2,21 +2,20 @@ import * as React from "react";
 import { Command } from "cmdk";
 import type { Character, Shot } from "@komaslate/shared";
 import {
-  Clapperboard,
-  Download,
-  Film,
-  Home,
-  Image as ImageIcon,
+  DownloadSimple,
+  FilmSlate,
+  FilmStrip,
+  GearSix,
+  House,
+  Image,
+  MagnifyingGlass,
   Plus,
-  Search,
-  Settings,
-  Sparkles,
-  SunMoon,
+  Sparkle,
+  SpeakerHigh,
+  Sun,
   User,
-  Users,
-  Video,
-  Volume2,
-} from "lucide-react";
+  UsersThree,
+} from "@phosphor-icons/react";
 import { cn } from "../lib/cn";
 import { formatDuration, formatShotCode } from "../lib/timecode";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "./ui/Dialog";
@@ -57,62 +56,62 @@ const ACTION_ENTRIES: ActionEntry[] = [
     action: "new-shot",
     label: "新建分镜镜头",
     keywords: "new shot add 镜头 新建",
-    icon: <Plus className="size-4 text-muted" strokeWidth={1.5} />,
+    icon: <Plus className="size-4 text-muted" />,
   },
   {
     action: "batch-keyframes",
     label: "批量生成关键帧",
     keywords: "batch keyframes image 批量 关键帧 绘图",
-    icon: <ImageIcon className="size-4 text-muted" strokeWidth={1.5} />,
+    icon: <Image className="size-4 text-muted" />,
   },
   {
     action: "batch-tts",
     label: "批量生成配音",
     keywords: "batch tts audio voice 批量 配音 语音",
-    icon: <Volume2 className="size-4 text-muted" strokeWidth={1.5} />,
+    icon: <SpeakerHigh className="size-4 text-muted" />,
   },
   {
     action: "batch-videos",
     label: "批量生成视频片段",
     keywords: "batch videos clip 批量 视频 动态",
-    icon: <Video className="size-4 text-muted" strokeWidth={1.5} />,
+    icon: <FilmStrip className="size-4 text-muted" />,
   },
   {
     action: "theater",
     label: "剧场模式预览",
     keywords: "theater play animatic 剧场 播放 预览",
     shortcut: "Space",
-    icon: <Clapperboard className="size-4 text-muted" strokeWidth={1.5} />,
+    icon: <FilmSlate className="size-4 text-muted" />,
   },
   {
     action: "copilot",
     label: "打开 AI 导演助手",
     keywords: "copilot ai director 导演 助手",
-    icon: <Sparkles className="size-4 text-muted" strokeWidth={1.5} />,
+    icon: <Sparkle className="size-4 text-muted" weight="duotone" />,
   },
   {
     action: "export",
     label: "导出成片与剪辑工程包",
     keywords: "export mp4 fcpxml zip 导出 成片",
-    icon: <Download className="size-4 text-muted" strokeWidth={1.5} />,
+    icon: <DownloadSimple className="size-4 text-muted" />,
   },
   {
     action: "settings",
     label: "打开模型与接口设置",
     keywords: "settings provider api 设置 模型",
-    icon: <Settings className="size-4 text-muted" strokeWidth={1.5} />,
+    icon: <GearSix className="size-4 text-muted" />,
   },
   {
     action: "theme",
     label: "切换暗房 / 浅色主题",
     keywords: "theme dark light 主题 切换",
-    icon: <SunMoon className="size-4 text-muted" strokeWidth={1.5} />,
+    icon: <Sun className="size-4 text-muted" />,
   },
   {
     action: "home",
     label: "返回项目列表首页",
     keywords: "home projects 首页 返回 项目",
-    icon: <Home className="size-4 text-muted" strokeWidth={1.5} />,
+    icon: <House className="size-4 text-muted" />,
   },
 ];
 
@@ -174,7 +173,7 @@ export function CommandPalette({
 
         <Command className="flex w-full flex-col overflow-hidden bg-transparent text-ink" loop>
           <div className="flex h-11 items-center gap-2.5 border-b border-hairline px-3.5">
-            <Search className="size-4 shrink-0 text-muted" strokeWidth={1.5} />
+            <MagnifyingGlass className="size-4 shrink-0 text-muted" />
             <Command.Input
               value={search}
               onValueChange={setSearch}
@@ -214,7 +213,7 @@ export function CommandPalette({
                   className={ITEM_CLASS}
                 >
                   <span className="flex min-w-0 items-center gap-2.5">
-                    <Users className="size-4 text-muted" strokeWidth={1.5} />
+                    <UsersThree className="size-4 text-muted" />
                     <span className="truncate">打开角色圣经</span>
                   </span>
                 </Command.Item>
@@ -239,7 +238,7 @@ export function CommandPalette({
                         className={ITEM_CLASS}
                       >
                         <span className="flex min-w-0 items-center gap-2.5">
-                          <Film className="size-4 shrink-0 text-muted" strokeWidth={1.5} />
+                          <FilmStrip className="size-4 shrink-0 text-muted" />
                           <span className="shrink-0 font-mono text-xs font-medium text-amber tabular-nums">
                             {code}
                           </span>
@@ -270,7 +269,7 @@ export function CommandPalette({
                       className={ITEM_CLASS}
                     >
                       <span className="flex min-w-0 items-center gap-2.5">
-                        <User className="size-4 shrink-0 text-muted" strokeWidth={1.5} />
+                        <User className="size-4 shrink-0 text-muted" />
                         <span className="truncate font-medium">{character.name}</span>
                         {character.description ? (
                           <span className="truncate text-xs text-muted">
