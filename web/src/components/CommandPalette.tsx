@@ -27,6 +27,8 @@ import { Kbd } from "./ui/Kbd";
 
 export type CommandPaletteAction =
   | "new-shot"
+  | "contact-sheet"
+  | "multi-shot-video"
   | "batch-keyframes"
   | "batch-tts"
   | "batch-videos"
@@ -68,6 +70,18 @@ const ACTION_ENTRIES: ActionEntry[] = [
     label: "新建分镜镜头",
     keywords: "new shot add 镜头 新建",
     icon: <Plus className="size-4 text-muted" />,
+  },
+  {
+    action: "contact-sheet",
+    label: "一图生分镜网格并自动切分",
+    keywords: "contact sheet grid 网格 九宫格 四宫格 切图",
+    icon: <Image className="size-4 text-amber" />,
+  },
+  {
+    action: "multi-shot-video",
+    label: "多镜合批直出视频",
+    keywords: "multi shot video kling seedance 多镜 直出",
+    icon: <FilmStrip className="size-4 text-amber" />,
   },
   {
     action: "batch-keyframes",

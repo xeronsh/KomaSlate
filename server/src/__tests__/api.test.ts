@@ -170,6 +170,8 @@ function createStubMedia(rootDir: string): MediaFacade {
         const asset = writeAsset(req.projectId, "exports", "rough_cut.mp4", Buffer.from("ROUGHCUT"), "video/mp4");
         return { asset, durationSec: 7.5, shotCount: req.shots.length };
       },
+      sliceContactSheet: async (req) =>
+        Array.from({ length: Math.max(1, req.count) }, () => Buffer.from("PNG_TILE")),
     },
     editorialPack: {
       buildEditorialPack: async (req) => {
@@ -510,6 +512,52 @@ describe("KomaSlate server-core API & DB", () => {
       const exportData = (await exportRes.json()) as { url: string; filename: string; fileCount: number };
       expect(exportData.url).toMatch(/^\/media\//);
       expect(exportData.fileCount).toBeGreaterThan(0);
+
+      // Contact-sheet grid slicing (skips locked shots) + Multi-shot direct video
+      await realApp.app.request(`/api/shots/${shots[1].id}/lock`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ locked: true }),
+      });
+      const lockedImgBefore = realDb.getShot(shots[1].id)!.imagePath;
+
+      const sheetRes = await realApp.app.request(`/api/projects/${proj.id}/contact-sheet`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ layout: "2x2" }),
+      });
+      expect(sheetRes.status).toBe(202);
+      const sheetPayload = (await sheetRes.json()) as { job: { id: string } };
+      await realApp.queue.waitForIdle();
+
+      const sheetJob = realDb.getJob(sheetPayload.job.id)!;
+      expect(sheetJob.status).toBe("succeeded");
+      expect(typeof sheetJob.output?.sheetUrl).toBe("string");
+      expect(Number(sheetJob.output?.slicedCount)).toBeGreaterThanOrEqual(2);
+      expect(realDb.getShot(shots[1].id)!.imagePath).toBe(lockedImgBefore);
+      expect(realDb.getShot(shots[2].id)!.imagePath).toBeTruthy();
+
+      const sheetImgRes = await realApp.app.request(String(sheetJob.output?.sheetUrl));
+      expect(sheetImgRes.status).toBe(200);
+
+      const multiRes = await realApp.app.request(`/api/projects/${proj.id}/multi-shot-video`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          shotIds: shots.slice(0, 3).map((s) => s.id),
+          durationSec: 6,
+          useContactSheetRef: true,
+        }),
+      });
+      expect(multiRes.status).toBe(202);
+      const multiPayload = (await multiRes.json()) as { job: { id: string } };
+      await realApp.queue.waitForIdle();
+
+      const multiJob = realDb.getJob(multiPayload.job.id)!;
+      expect(multiJob.status).toBe("succeeded");
+      expect(String(multiJob.output?.url)).toMatch(/^\/media\//);
+      const multiVidRes = await realApp.app.request(String(multiJob.output?.url));
+      expect(multiVidRes.status).toBe(200);
     } finally {
       realApp.queue.cancelAll();
       realApp.wsHub.closeAll();

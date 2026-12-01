@@ -106,6 +106,14 @@ function snapshotShot(s: Shot, extra?: Record<string, unknown>): Record<string, 
   };
 }
 
+const CONTACT_SHEET_LAYOUTS = {
+  "2x2": { rows: 2, cols: 2 },
+  "2x3": { rows: 2, cols: 3 },
+  "3x3": { rows: 3, cols: 3 },
+} as const;
+
+export type ContactSheetLayout = keyof typeof CONTACT_SHEET_LAYOUTS;
+
 export class StudioActions {
   constructor(
     private readonly db: KomaDb,
@@ -847,6 +855,330 @@ export class StudioActions {
           completed++;
         }
         return { completed, total: targets.length };
+      },
+    );
+  }
+
+  enqueueContactSheet(
+    projectId: string,
+    opts: { layout?: ContactSheetLayout; shotIds?: string[]; note?: string } = {},
+  ): Job {
+    const project = this.db.getProject(projectId);
+    if (!project) throw new Error(`Project not found: ${projectId}`);
+    const layout: ContactSheetLayout = opts.layout && opts.layout in CONTACT_SHEET_LAYOUTS ? opts.layout : "2x2";
+    const { rows, cols } = CONTACT_SHEET_LAYOUTS[layout];
+    const maxSlots = rows * cols;
+    const allShots = this.db.listShots(projectId);
+    const requestedSet = opts.shotIds?.length ? new Set(opts.shotIds) : null;
+    const targets = allShots
+      .filter((s) => !s.locked && (!requestedSet || requestedSet.has(s.id)))
+      .slice(0, maxSlots);
+
+    if (targets.length === 0) {
+      throw new Error("没有可写入的未锁定镜头");
+    }
+
+    const config = this.db.getCapabilityConfig("image");
+    const targetIds = targets.map((s) => s.id);
+
+    return this.queue.enqueue(
+      {
+        projectId,
+        entityType: "project",
+        entityId: projectId,
+        kind: "image",
+        message: `正在生成 ${layout} 分镜网格 (${targets.length} 镜)...`,
+        preflight: this.preflightFor(config, 1),
+        input: {
+          mode: "contact-sheet",
+          layout,
+          rows,
+          cols,
+          shotIds: targetIds,
+          note: opts.note,
+        },
+      },
+      async (ctx) => {
+        const currentProject = this.db.getProject(projectId);
+        if (!currentProject) throw new Error(`Project not found: ${projectId}`);
+        const currentShots = targetIds
+          .map((id) => this.db.getShot(id))
+          .filter((s): s is Shot => Boolean(s && !s.locked));
+        if (currentShots.length === 0) {
+          throw new Error("目标镜头已全部锁定或已删除");
+        }
+
+        const allChars = this.db.listCharacters(projectId);
+        const charById = new Map(allChars.map((c) => [c.id, c]));
+        const referenceImagePaths: string[] = [];
+        const charDescriptions: string[] = [];
+        const seenCharIds = new Set<string>();
+
+        for (const s of currentShots) {
+          for (const cid of s.characterIds) {
+            if (seenCharIds.has(cid)) continue;
+            seenCharIds.add(cid);
+            const ch = charById.get(cid);
+            if (!ch) continue;
+            if (ch.imagePath && referenceImagePaths.length < 4 && !referenceImagePaths.includes(ch.imagePath)) {
+              referenceImagePaths.push(ch.imagePath);
+            }
+            for (const ref of ch.refImages) {
+              if (referenceImagePaths.length < 4 && !referenceImagePaths.includes(ref)) {
+                referenceImagePaths.push(ref);
+              }
+            }
+            charDescriptions.push(`${ch.name}: ${ch.visualPrompt || ch.description}`);
+          }
+        }
+
+        const panelLines = currentShots.map((s, idx) => {
+          const r = Math.floor(idx / cols) + 1;
+          const c = (idx % cols) + 1;
+          const shotText = [s.visualPrompt || s.sceneDescription, s.cameraNote]
+            .filter((v) => Boolean(v && v.trim()))
+            .join(", ");
+          return `Panel ${idx + 1} (Row ${r}, Col ${c}): ${shotText}`;
+        });
+
+        const prompt = [
+          `Cinematic storyboard contact sheet in a strict ${rows}x${cols} grid layout (${rows} rows by ${cols} columns).`,
+          `Each panel must match ${currentProject.aspectRatio} framing with razor-thin clean borders, NO panel numbers, NO captions, NO watermarks.`,
+          "Keep characters, wardrobe, lighting, and visual palette strictly consistent across all panels.",
+          currentProject.stylePrompt ? `Global style: ${currentProject.stylePrompt}.` : "",
+          charDescriptions.length ? `Characters: ${charDescriptions.join("; ")}.` : "",
+          opts.note?.trim() ? `Director note: ${opts.note.trim()}.` : "",
+          panelLines.join("\n"),
+        ]
+          .filter(Boolean)
+          .join("\n");
+
+        ctx.setProgress(20, `调用生图模型绘制 ${layout} 联络表...`);
+        const sheetRes = await this.media.image.generateImage(config, {
+          projectId,
+          subdir: "sheets",
+          filenameHint: `sheet_${ctx.jobId}`,
+          prompt,
+          aspectRatio: currentProject.aspectRatio,
+          referenceImagePaths,
+          gridLayout: { rows, cols },
+          signal: ctx.signal,
+          onProgress: (p, msg) => ctx.setProgress(Math.round(p * 0.6), msg),
+        });
+
+        ctx.setProgress(70, `使用 ffmpeg 自动切分 ${currentShots.length} 个分镜首帧...`);
+        const slicedBuffers = await this.media.ffmpeg.sliceContactSheet({
+          sourcePath: sheetRes.asset.absolutePath,
+          rows,
+          cols,
+          count: currentShots.length,
+          aspectRatio: currentProject.aspectRatio,
+          signal: ctx.signal,
+        });
+
+        const updatedShotIds: string[] = [];
+        for (let idx = 0; idx < currentShots.length; idx += 1) {
+          const s = currentShots[idx]!;
+          const buf = slicedBuffers[idx];
+          if (!buf) continue;
+          const asset = await this.media.store.saveBuffer(
+            projectId,
+            "shots",
+            `${s.id}_sheet_${ctx.jobId}.png`,
+            buf,
+            "image/png",
+          );
+          const thumb = await this.media.store.generateThumbnail(asset.relativePath, 480);
+          const ver = this.db.createVersion({
+            projectId,
+            entityType: "shot",
+            entityId: s.id,
+            label: sheetRes.dryRun ? `模拟网格切分 (${layout})` : `分镜网格切分 (${layout})`,
+            snapshot: snapshotShot(s, {
+              imagePath: asset.relativePath,
+              thumbPath: thumb?.relativePath ?? null,
+              contactSheetPath: sheetRes.asset.relativePath,
+              layout,
+              panelIndex: idx + 1,
+              model: sheetRes.model,
+              dryRun: sheetRes.dryRun,
+            }),
+            imagePath: asset.relativePath,
+            thumbPath: thumb?.relativePath ?? null,
+            videoPath: s.videoPath ?? null,
+            audioPath: s.audioPath ?? null,
+            jobId: ctx.jobId,
+          });
+          const updated = this.db.updateShot(s.id, {
+            imagePath: asset.relativePath,
+            thumbPath: thumb?.relativePath ?? null,
+            stale: false,
+            errorMessage: null,
+            status: "ready",
+            activeVersionId: ver.id,
+          })!;
+          this.broadcastShot(updated);
+          updatedShotIds.push(updated.id);
+        }
+
+        ctx.setProgress(100, `已完成 ${layout} 网格切分与首帧入镜`);
+        return {
+          sheetPath: sheetRes.asset.relativePath,
+          sheetUrl: this.media.store.getPublicUrl(sheetRes.asset.relativePath),
+          layout,
+          rows,
+          cols,
+          slicedCount: updatedShotIds.length,
+          shotIds: updatedShotIds,
+          dryRun: sheetRes.dryRun,
+        };
+      },
+    );
+  }
+
+  enqueueMultiShotVideo(
+    projectId: string,
+    opts: { shotIds: string[]; durationSec?: number; note?: string; useContactSheetRef?: boolean },
+  ): Job {
+    const project = this.db.getProject(projectId);
+    if (!project) throw new Error(`Project not found: ${projectId}`);
+    const idSet = new Set(opts.shotIds);
+    const selectedShots = this.db
+      .listShots(projectId)
+      .filter((s) => idSet.has(s.id))
+      .slice(0, 6);
+    if (selectedShots.length < 2) {
+      throw new Error("至少需要选择 2 个有效镜头");
+    }
+
+    const config = this.db.getCapabilityConfig("video");
+    const orderedIds = selectedShots.map((s) => s.id);
+    const firstCode = `S${String(selectedShots[0]!.shotNumber).padStart(2, "0")}`;
+    const lastCode = `S${String(selectedShots[selectedShots.length - 1]!.shotNumber).padStart(2, "0")}`;
+
+    return this.queue.enqueue(
+      {
+        projectId,
+        entityType: "shot",
+        entityId: selectedShots[0]!.id,
+        kind: "video",
+        message: `多镜直出视频 (${firstCode}–${lastCode})...`,
+        preflight: this.preflightFor(config, 1),
+        input: {
+          mode: "multi-shot-video",
+          shotIds: orderedIds,
+          durationSec: opts.durationSec,
+          note: opts.note,
+          useContactSheetRef: Boolean(opts.useContactSheetRef),
+        },
+      },
+      async (ctx) => {
+        const currentProject = this.db.getProject(projectId);
+        if (!currentProject) throw new Error(`Project not found: ${projectId}`);
+        const shots = orderedIds
+          .map((id) => this.db.getShot(id))
+          .filter((s): s is Shot => Boolean(s));
+        if (shots.length < 2) {
+          throw new Error("所选镜头数量不足 2 个");
+        }
+
+        const anchorShot = shots[0]!;
+        const lastShot = shots[shots.length - 1]!;
+        const sumDuration = shots.reduce((acc, s) => acc + (s.durationSec || 3), 0);
+        const targetDuration = Math.max(
+          4,
+          Math.min(15, Math.round(opts.durationSec ?? sumDuration)),
+        );
+
+        let cursor = 0;
+        const scaledStep = targetDuration / shots.length;
+        const beatLines = shots.map((s, idx) => {
+          const start = cursor.toFixed(1);
+          cursor += scaledStep;
+          const end = cursor.toFixed(1);
+          const desc = [s.videoPrompt || s.visualPrompt || s.sceneDescription, s.cameraNote]
+            .filter((v) => Boolean(v && v.trim()))
+            .join(", ");
+          return `[Cut ${idx + 1} · ${start}s-${end}s · S${String(s.shotNumber).padStart(2, "0")}]: ${desc}`;
+        });
+
+        const prompt = [
+          "Single continuous full-frame multi-shot cinematic video sequence. NO split screen, NO grid borders, seamless editorial cuts.",
+          currentProject.stylePrompt ? `Global style: ${currentProject.stylePrompt}.` : "",
+          opts.note?.trim() ? `Director guidance: ${opts.note.trim()}.` : "",
+          beatLines.join("\n"),
+        ]
+          .filter(Boolean)
+          .join("\n");
+
+        let firstFrameImagePath = anchorShot.imagePath ?? undefined;
+        let lastFrameImagePath =
+          lastShot.id !== anchorShot.id ? (lastShot.imagePath ?? undefined) : undefined;
+
+        if (opts.useContactSheetRef) {
+          const latestSheetJob = this.db
+            .listProjectJobs(projectId)
+            .find(
+              (j) =>
+                j.status === "succeeded" &&
+                j.input?.mode === "contact-sheet" &&
+                typeof j.output?.sheetPath === "string",
+            );
+          if (latestSheetJob && typeof latestSheetJob.output?.sheetPath === "string") {
+            firstFrameImagePath = latestSheetJob.output.sheetPath;
+            lastFrameImagePath = undefined;
+          }
+        }
+
+        const res = await this.media.video.generateVideo(config, {
+          projectId,
+          subdir: "videos",
+          filenameHint: `multishot_${ctx.jobId}`,
+          prompt,
+          aspectRatio: currentProject.aspectRatio,
+          durationSec: targetDuration,
+          firstFrameImagePath,
+          lastFrameImagePath,
+          signal: ctx.signal,
+          onProgress: (p, msg) => ctx.setProgress(p, msg),
+        });
+
+        const labelRange = `${firstCode}–${lastCode}`;
+        const ver = this.db.createVersion({
+          projectId,
+          entityType: "shot",
+          entityId: anchorShot.id,
+          label: res.dryRun ? `模拟多镜视频 (${labelRange})` : `多镜直出视频 (${labelRange})`,
+          snapshot: snapshotShot(anchorShot, {
+            videoPath: res.asset.relativePath,
+            durationSec: res.durationSec || targetDuration,
+            shotIds: orderedIds,
+            model: res.model,
+            dryRun: res.dryRun,
+          }),
+          imagePath: anchorShot.imagePath ?? null,
+          thumbPath: anchorShot.thumbPath ?? null,
+          videoPath: res.asset.relativePath,
+          audioPath: anchorShot.audioPath ?? null,
+          jobId: ctx.jobId,
+        });
+
+        const updated = this.db.updateShot(anchorShot.id, {
+          videoPath: res.asset.relativePath,
+          errorMessage: null,
+          status: "ready",
+          activeVersionId: ver.id,
+        })!;
+        this.broadcastShot(updated);
+
+        return {
+          videoPath: res.asset.relativePath,
+          url: this.media.store.getPublicUrl(res.asset.relativePath),
+          durationSec: res.durationSec,
+          shotIds: orderedIds,
+          anchorShotId: anchorShot.id,
+          dryRun: res.dryRun,
+        };
       },
     );
   }

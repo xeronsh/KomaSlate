@@ -154,6 +154,29 @@ export const api = {
       body: JSON.stringify({ kind }),
     }),
 
+  generateContactSheet: (
+    projectId: string,
+    opts: { layout: "2x2" | "2x3" | "3x3"; shotIds?: string[]; note?: string },
+  ) =>
+    request<{ job: Job }>(`/api/projects/${projectId}/contact-sheet`, {
+      method: "POST",
+      body: JSON.stringify(opts),
+    }),
+
+  generateMultiShotVideo: (
+    projectId: string,
+    opts: {
+      shotIds: string[];
+      durationSec?: number;
+      note?: string;
+      useContactSheetRef?: boolean;
+    },
+  ) =>
+    request<{ job: Job }>(`/api/projects/${projectId}/multi-shot-video`, {
+      method: "POST",
+      body: JSON.stringify(opts),
+    }),
+
   renderProject: (
     projectId: string,
     opts: { includeAudio?: boolean; burnSubtitles?: boolean; bgmPath?: string | null },

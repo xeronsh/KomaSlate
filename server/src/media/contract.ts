@@ -83,6 +83,7 @@ export interface ImageGenerateRequest {
   negativePrompt?: string;
   aspectRatio: AspectRatio;
   referenceImagePaths?: string[];
+  gridLayout?: { rows: number; cols: number };
   seed?: number;
   signal?: AbortSignal;
   onProgress?: MediaProgressCallback;
@@ -177,10 +178,21 @@ export interface RoughCutResult {
   shotCount: number;
 }
 
+export interface SliceContactSheetRequest {
+  sourcePath: string;
+  rows: number;
+  cols: number;
+  count: number;
+  aspectRatio: AspectRatio;
+  insetPercent?: number;
+  signal?: AbortSignal;
+}
+
 export interface FfmpegService {
   checkAvailable(): Promise<{ available: boolean; version?: string; error?: string }>;
   probeDuration(filePath: string): Promise<number>;
   composeRoughCut(req: RoughCutRequest): Promise<RoughCutResult>;
+  sliceContactSheet(req: SliceContactSheetRequest): Promise<Buffer[]>;
 }
 
 export interface EditorialPackRequest {

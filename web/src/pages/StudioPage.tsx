@@ -14,6 +14,7 @@ import { MonitorStage } from "../components/MonitorStage";
 import { FilmstripTrack } from "../components/FilmstripTrack";
 import { DockedInspector } from "../components/DockedInspector";
 import { ContactSheet } from "../components/ContactSheet";
+import { ContactSheetModal, type ContactSheetTab } from "../components/ContactSheetModal";
 import { AnimaticRail } from "../components/AnimaticRail";
 import { CastDrawer } from "../components/CastDrawer";
 import { CopilotDrawer } from "../components/CopilotDrawer";
@@ -159,12 +160,17 @@ export function StudioPage() {
 
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
   const [theaterOpen, setTheaterOpen] = useState(false);
+  const [contactSheetModal, setContactSheetModal] = useState<{
+    open: boolean;
+    tab: ContactSheetTab;
+  }>({ open: false, tab: "sheet" });
   const konamiBufferRef = useRef<string[]>([]);
 
   useEffect(() => {
     resetStudioUi();
     setCommandPaletteOpen(false);
     setTheaterOpen(false);
+    setContactSheetModal({ open: false, tab: "sheet" });
   }, [projectId, resetStudioUi]);
 
   useProjectWebSocket(projectId);
@@ -192,17 +198,21 @@ export function StudioPage() {
     [selectedShot, shots, animatic.currentShotId],
   );
 
-  const runningJob = useMemo(() => {
-    const all = [
-      ...Object.values(activeJobs),
-      ...(data?.jobs ?? []),
-    ].filter(
-      (j) =>
-        j.projectId === projectId &&
-        (j.status === "running" || j.status === "queued"),
-    );
-    return all[0] ?? null;
+  const mergedJobs = useMemo(() => {
+    const byId = new Map<string, (typeof activeJobs)[string]>();
+    for (const j of data?.jobs ?? []) {
+      if (j.projectId === projectId) byId.set(j.id, j);
+    }
+    for (const j of Object.values(activeJobs)) {
+      if (j.projectId === projectId) byId.set(j.id, j);
+    }
+    return [...byId.values()].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
   }, [activeJobs, data?.jobs, projectId]);
+
+  const runningJob = useMemo(
+    () => mergedJobs.find((j) => j.status === "running" || j.status === "queued") ?? null,
+    [mergedJobs],
+  );
 
   const handlePlan = async () => {
     if (!projectId) return;
@@ -342,6 +352,12 @@ export function StudioPage() {
       case "new-shot":
         void handleAddShot();
         break;
+      case "contact-sheet":
+        setContactSheetModal({ open: true, tab: "sheet" });
+        break;
+      case "multi-shot-video":
+        setContactSheetModal({ open: true, tab: "multishot" });
+        break;
       case "batch-keyframes":
         void handleBatch("keyframes");
         break;
@@ -403,7 +419,7 @@ export function StudioPage() {
   // Global keyboard shortcuts with strict input/textarea/select & modal/drawer guards
   useEffect(() => {
     const isOverlayOpen =
-      commandPaletteOpen || theaterOpen || activeDrawer !== "none";
+      commandPaletteOpen || theaterOpen || contactSheetModal.open || activeDrawer !== "none";
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (!isEditableTarget(event.target) && !event.metaKey && !event.ctrlKey && !event.altKey) {
@@ -477,6 +493,7 @@ export function StudioPage() {
     activeDrawer,
     commandPaletteOpen,
     theaterOpen,
+    contactSheetModal.open,
     toggleAnimaticPlay,
     selectShot,
     setAnimatic,
@@ -515,6 +532,7 @@ export function StudioPage() {
         activeJob={runningJob}
         onPlan={handlePlan}
         onBatch={handleBatch}
+        onOpenContactSheet={(tab) => setContactSheetModal({ open: true, tab })}
         onOpenCommandPalette={() => setCommandPaletteOpen(true)}
       />
 
@@ -612,6 +630,17 @@ export function StudioPage() {
       {activeDrawer === "settings" ? <SettingsDrawer /> : null}
 
       {activeDrawer === "export" ? <ExportModal project={project} /> : null}
+
+      <ContactSheetModal
+        open={contactSheetModal.open}
+        initialTab={contactSheetModal.tab}
+        projectId={project.id}
+        aspectRatio={project.aspectRatio}
+        shots={shots}
+        jobs={mergedJobs}
+        onClose={() => setContactSheetModal((prev) => ({ ...prev, open: false }))}
+        onJobStarted={(job) => upsertJob(job as never)}
+      />
     </div>
   );
 }

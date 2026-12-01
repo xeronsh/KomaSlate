@@ -38,6 +38,19 @@ const ExportSchema = z.object({
   includeMedia: z.boolean().optional(),
 });
 
+const ContactSheetSchema = z.object({
+  layout: z.enum(["2x2", "2x3", "3x3"]).optional(),
+  shotIds: z.array(z.string()).optional(),
+  note: z.string().max(1000).optional(),
+});
+
+const MultiShotVideoSchema = z.object({
+  shotIds: z.array(z.string()).min(2).max(6),
+  durationSec: z.number().min(3).max(20).optional(),
+  note: z.string().max(1000).optional(),
+  useContactSheetRef: z.boolean().optional(),
+});
+
 export function createProjectRoutes(deps: {
   db: KomaDb;
   media: MediaFacade;
@@ -113,6 +126,40 @@ export function createProjectRoutes(deps: {
     }
     const job = actions.enqueueBatch(id, parsed.data.kind);
     return c.json({ job }, 202);
+  });
+
+  app.post("/projects/:id/contact-sheet", async (c) => {
+    const id = c.req.param("id");
+    const project = db.getProject(id);
+    if (!project) return c.json({ error: "Project not found" }, 404);
+    const body = await c.req.json().catch(() => ({}));
+    const parsed = ContactSheetSchema.safeParse(body);
+    if (!parsed.success) {
+      return c.json({ error: parsed.error.flatten() }, 400);
+    }
+    try {
+      const job = actions.enqueueContactSheet(id, parsed.data);
+      return c.json({ job }, 202);
+    } catch (err) {
+      return c.json({ error: err instanceof Error ? err.message : String(err) }, 400);
+    }
+  });
+
+  app.post("/projects/:id/multi-shot-video", async (c) => {
+    const id = c.req.param("id");
+    const project = db.getProject(id);
+    if (!project) return c.json({ error: "Project not found" }, 404);
+    const body = await c.req.json().catch(() => null);
+    const parsed = MultiShotVideoSchema.safeParse(body);
+    if (!parsed.success) {
+      return c.json({ error: parsed.error.flatten() }, 400);
+    }
+    try {
+      const job = actions.enqueueMultiShotVideo(id, parsed.data);
+      return c.json({ job }, 202);
+    } catch (err) {
+      return c.json({ error: err instanceof Error ? err.message : String(err) }, 400);
+    }
   });
 
   app.post("/projects/:id/render", async (c) => {

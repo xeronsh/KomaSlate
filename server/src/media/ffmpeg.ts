@@ -11,6 +11,7 @@ import type {
   FfmpegService,
   RoughCutRequest,
   RoughCutResult,
+  SliceContactSheetRequest,
 } from "./contract.js";
 import type { LocalMediaStore } from "./store.js";
 
@@ -488,6 +489,153 @@ export class LocalFfmpegService implements FfmpegService {
     }
 
     return buildCinemaSlatePng(w, h, seedKey);
+  }
+
+  async probeImageDimensions(
+    filePath: string,
+    signal?: AbortSignal,
+  ): Promise<{ width: number; height: number }> {
+    const target = this.resolveInputPath(filePath);
+    const { stdout } = await execFileAsync(
+      "ffprobe",
+      [
+        "-v",
+        "error",
+        "-select_streams",
+        "v:0",
+        "-show_entries",
+        "stream=width,height",
+        "-of",
+        "csv=s=x:p=0",
+        target,
+      ],
+      { signal, timeout: 15_000 },
+    );
+    const match = /(\d+)x(\d+)/.exec(stdout.trim());
+    if (!match) {
+      throw new Error(`Unable to probe image dimensions for "${filePath}"`);
+    }
+    return {
+      width: Number.parseInt(match[1]!, 10),
+      height: Number.parseInt(match[2]!, 10),
+    };
+  }
+
+  async generateDryRunContactSheet(opts: {
+    rows: number;
+    cols: number;
+    cellWidth: number;
+    cellHeight: number;
+    seedKey: string;
+    signal?: AbortSignal;
+  }): Promise<Buffer> {
+    if (opts.signal?.aborted) {
+      throw new Error("Dry-run contact sheet generation aborted");
+    }
+    const rows = Math.max(2, Math.min(4, Math.round(opts.rows)));
+    const cols = Math.max(2, Math.min(4, Math.round(opts.cols)));
+    const cw = Math.max(128, Math.round(opts.cellWidth / 2) * 2);
+    const ch = Math.max(128, Math.round(opts.cellHeight / 2) * 2);
+    const total = rows * cols;
+    const demoPaths = resolveDemoFramePaths();
+    const workDir = mkdtempSync(join(tmpdir(), "komaslate-dry-sheet-"));
+    const outPath = join(workDir, "sheet.png");
+
+    try {
+      const inputArgs: string[] = [];
+      const filterParts: string[] = [];
+
+      for (let idx = 0; idx < total; idx += 1) {
+        if (demoPaths.length > 0) {
+          const src = demoPaths[(idx + opts.seedKey.length) % demoPaths.length]!;
+          inputArgs.push("-i", src);
+        } else {
+          const tilePath = join(workDir, `tile_${idx}.png`);
+          writeFileSync(tilePath, buildCinemaSlatePng(cw, ch, `${opts.seedKey}_panel_${idx + 1}`));
+          inputArgs.push("-i", tilePath);
+        }
+        const gradeFilter = buildDemoGradeFilter(cw, ch, `${opts.seedKey}_${idx + 1}`);
+        filterParts.push(`[${idx}:v]${gradeFilter}[v${idx}]`);
+      }
+
+      // Assemble rows with hstack and stack rows with vstack (guaranteed pixel-exact across ffmpeg versions)
+      const rowLabels: string[] = [];
+      for (let r = 0; r < rows; r += 1) {
+        const rowInputs = Array.from({ length: cols }, (_, c) => `[v${r * cols + c}]`).join("");
+        const rowLabel = `[row${r}]`;
+        filterParts.push(`${rowInputs}hstack=inputs=${cols}${rowLabel}`);
+        rowLabels.push(rowLabel);
+      }
+      const filterComplex = `${filterParts.join(";")};${rowLabels.join("")}vstack=inputs=${rows}[out]`;
+
+      await execFileAsync(
+        "ffmpeg",
+        [
+          "-v",
+          "error",
+          "-y",
+          ...inputArgs,
+          "-filter_complex",
+          filterComplex,
+          "-map",
+          "[out]",
+          "-frames:v",
+          "1",
+          outPath,
+        ],
+        { signal: opts.signal, timeout: 30_000 },
+      );
+      return readFileSync(outPath);
+    } catch (err) {
+      if (opts.signal?.aborted) throw err;
+      return buildCinemaSlatePng(cw * cols, ch * rows, opts.seedKey);
+    } finally {
+      rmSync(workDir, { recursive: true, force: true });
+    }
+  }
+
+  async sliceContactSheet(req: SliceContactSheetRequest): Promise<Buffer[]> {
+    const { width, height } = await this.probeImageDimensions(req.sourcePath, req.signal);
+    const rows = Math.max(1, Math.min(6, Math.round(req.rows)));
+    const cols = Math.max(1, Math.min(6, Math.round(req.cols)));
+    const count = Math.max(1, Math.min(req.count, rows * cols));
+    const inset = Math.max(0, Math.min(0.08, req.insetPercent ?? 0.02));
+    const targetDims = aspectRatioDimensions(req.aspectRatio, "image");
+    const cellW = width / cols;
+    const cellH = height / rows;
+    const sourceAbs = this.resolveInputPath(req.sourcePath);
+    const workDir = mkdtempSync(join(tmpdir(), "komaslate-slice-"));
+
+    try {
+      const results: Buffer[] = [];
+      for (let idx = 0; idx < count; idx += 1) {
+        if (req.signal?.aborted) {
+          throw new Error("Contact sheet slicing aborted");
+        }
+        const r = Math.floor(idx / cols);
+        const c = idx % cols;
+        const cropX = Math.max(0, Math.round(c * cellW + cellW * inset));
+        const cropY = Math.max(0, Math.round(r * cellH + cellH * inset));
+        const cropW = Math.max(16, Math.min(width - cropX, Math.round(cellW * (1 - inset * 2))));
+        const cropH = Math.max(16, Math.min(height - cropY, Math.round(cellH * (1 - inset * 2))));
+        const outPath = join(workDir, `panel_${idx}.png`);
+        const vf = [
+          `crop=${cropW}:${cropH}:${cropX}:${cropY}`,
+          `scale=${targetDims.width}:${targetDims.height}:force_original_aspect_ratio=increase`,
+          `crop=${targetDims.width}:${targetDims.height}`,
+          "setsar=1",
+        ].join(",");
+        await execFileAsync(
+          "ffmpeg",
+          ["-v", "error", "-y", "-i", sourceAbs, "-vf", vf, "-frames:v", "1", outPath],
+          { signal: req.signal, timeout: 20_000 },
+        );
+        results.push(readFileSync(outPath));
+      }
+      return results;
+    } finally {
+      rmSync(workDir, { recursive: true, force: true });
+    }
   }
 
   async generateDryRunVideo(opts: {

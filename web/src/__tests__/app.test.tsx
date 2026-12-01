@@ -13,6 +13,7 @@ import {
 } from "../components/ui";
 import { CommandPalette } from "../components/CommandPalette";
 import { ContactSheet } from "../components/ContactSheet";
+import { ContactSheetModal } from "../components/ContactSheetModal";
 import { CopilotDrawer } from "../components/CopilotDrawer";
 import { DockedInspector } from "../components/DockedInspector";
 import { HomePage } from "../pages/HomePage";
@@ -847,5 +848,61 @@ describe("Provider presets & SettingsDrawer", () => {
     const summaryNodes = await screen.findAllByText("修改镜头 S01 的提示词");
     expect(summaryNodes.length).toBe(1);
     expect(screen.getByText("Shot not found: shot-1")).toBeTruthy();
+  });
+});
+
+describe("ContactSheetModal", () => {
+  it("supports contact-sheet layout switching with locked shot protection and multi-shot video tab", () => {
+    const unlockedShot: Shot = { ...SAMPLE_SHOT, id: "shot-1", shotNumber: 1, title: "解锁镜头", locked: false };
+    const lockedShot: Shot = { ...SAMPLE_SHOT, id: "shot-2", shotNumber: 2, title: "已锁镜头", locked: true };
+    const shot3: Shot = { ...SAMPLE_SHOT, id: "shot-3", shotNumber: 3, title: "结尾镜头", locked: false };
+
+    const { rerender } = render(
+      <QueryClientProvider client={new QueryClient()}>
+        <TooltipProvider>
+          <IconContext.Provider value={{ weight: "regular", size: 16 }}>
+            <ContactSheetModal
+              open
+              initialTab="sheet"
+              projectId="proj-1"
+              aspectRatio="16:9"
+              shots={[unlockedShot, lockedShot, shot3]}
+              jobs={[]}
+              onClose={() => {}}
+            />
+          </IconContext.Provider>
+        </TooltipProvider>
+      </QueryClientProvider>,
+    );
+
+    expect(screen.getByText("一图生分镜网格与多镜直出")).toBeTruthy();
+    expect(screen.getByText("2 / 4 格")).toBeTruthy();
+    const lockedChip = screen.getByRole("button", { name: /已锁镜头/ });
+    expect((lockedChip as HTMLButtonElement).disabled).toBe(true);
+
+    fireEvent.click(screen.getByRole("button", { name: /3×3 九宫格/ }));
+    expect(screen.getByText("2 / 9 格")).toBeTruthy();
+
+    rerender(
+      <QueryClientProvider client={new QueryClient()}>
+        <TooltipProvider>
+          <IconContext.Provider value={{ weight: "regular", size: 16 }}>
+            <ContactSheetModal
+              open
+              initialTab="multishot"
+              projectId="proj-1"
+              aspectRatio="16:9"
+              shots={[unlockedShot, lockedShot, shot3]}
+              jobs={[]}
+              onClose={() => {}}
+            />
+          </IconContext.Provider>
+        </TooltipProvider>
+      </QueryClientProvider>,
+    );
+
+    expect(screen.getByText("已选 3 / 6 镜")).toBeTruthy();
+    expect(screen.getByLabelText("直出视频时长")).toBeTruthy();
+    expect(screen.getByLabelText("参考底图策略")).toBeTruthy();
   });
 });

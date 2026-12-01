@@ -104,17 +104,27 @@ export class LocalImageAdapter implements ImageAdapter {
       if (req.signal?.aborted) {
         throw new Error("Dry-run image generation aborted");
       }
-      req.onProgress?.(25, "Generating dry-run cinema plate...");
+      req.onProgress?.(25, req.gridLayout ? "Generating dry-run contact sheet..." : "Generating dry-run cinema plate...");
       const dims = aspectRatioDimensions(req.aspectRatio, "image");
-      const buf = await this.ffmpeg.generateDryRunImage({
-        width: dims.width,
-        height: dims.height,
-        title: req.filenameHint || "slate",
-        subtitle: req.prompt.slice(0, 64),
-        prompt: req.prompt,
-        filenameHint: req.filenameHint,
-        signal: req.signal,
-      });
+      const buf =
+        req.gridLayout && req.gridLayout.rows >= 2 && req.gridLayout.cols >= 2
+          ? await this.ffmpeg.generateDryRunContactSheet({
+              rows: req.gridLayout.rows,
+              cols: req.gridLayout.cols,
+              cellWidth: Math.round(dims.width / 2),
+              cellHeight: Math.round(dims.height / 2),
+              seedKey: req.filenameHint || req.prompt.slice(0, 48) || "sheet",
+              signal: req.signal,
+            })
+          : await this.ffmpeg.generateDryRunImage({
+              width: dims.width,
+              height: dims.height,
+              title: req.filenameHint || "slate",
+              subtitle: req.prompt.slice(0, 64),
+              prompt: req.prompt,
+              filenameHint: req.filenameHint,
+              signal: req.signal,
+            });
       const asset = await this.saveGeneratedBytes(req, buf, "image/png");
       await this.store.generateThumbnail(asset.relativePath);
       req.onProgress?.(100, "Dry-run image ready");

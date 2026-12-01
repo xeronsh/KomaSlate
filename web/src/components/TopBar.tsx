@@ -54,6 +54,7 @@ interface TopBarProps {
   activeJob?: Job | null;
   onBatch?: (kind: BatchKind) => void;
   onPlan?: () => void;
+  onOpenContactSheet?: (tab: "sheet" | "multishot") => void;
   onOpenCommandPalette?: () => void;
 }
 
@@ -63,6 +64,7 @@ export function TopBar({
   activeJob,
   onBatch,
   onPlan,
+  onOpenContactSheet,
   onOpenCommandPalette,
 }: TopBarProps) {
   const theme = useStudioStore((s) => s.theme);
@@ -213,10 +215,18 @@ export function TopBar({
               <CaretDown className="size-3.5 text-muted" />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-48">
+          <DropdownMenuContent align="end" className="w-56">
             <DropdownMenuItem onSelect={() => onPlan?.()}>
               <Sparkle className="size-4 text-amber" weight="duotone" />
               <span>生成分镜计划</span>
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => onOpenContactSheet?.("sheet")}>
+              <SquaresFour className="size-4 text-amber" />
+              <span>一图生分镜网格 (2×2 / 3×3)</span>
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => onOpenContactSheet?.("multishot")}>
+              <FilmStrip className="size-4 text-amber" />
+              <span>多镜合批直出视频</span>
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem onSelect={() => onBatch?.("portraits")}>
