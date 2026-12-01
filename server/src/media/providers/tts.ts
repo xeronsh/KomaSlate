@@ -23,15 +23,19 @@ function resolveTtsProtocol(config: ProviderConfig): string {
   const preset = getPresetById(config.presetId);
   if (preset) return preset.protocol;
   const lower = `${config.presetId} ${config.providerName} ${config.baseUrl}`.toLowerCase();
+  if (lower.includes("elevenlabs")) return "elevenlabs";
   if (lower.includes("minimax")) return "minimax";
   if (lower.includes("edge")) return "edge";
   if (lower.includes("openai.com")) return "openai";
   return "openai-compatible";
 }
 
-function defaultVoiceForProtocol(protocol: string, model: string): string {
-  if (protocol === "edge") return model.includes("Neural") ? model : "zh-CN-XiaoxiaoNeural";
+function defaultVoiceForConfig(config: ProviderConfig, protocol: string): string {
+  const preset = getPresetById(config.presetId);
+  if (preset?.defaultVoice) return preset.defaultVoice;
+  if (protocol === "edge") return config.model.includes("Neural") ? config.model : "zh-CN-XiaoxiaoNeural";
   if (protocol === "minimax") return "male-qn-qingse";
+  if (protocol === "elevenlabs") return "21m00Tcm4TlvDq8ikWAM";
   return "alloy";
 }
 
@@ -46,9 +50,19 @@ export class LocalTtsAdapter implements TtsAdapter {
   ) {}
 
   async synthesizeSpeech(config: ProviderConfig, req: TtsGenerateRequest): Promise<TtsGenerateResult> {
-    const format: "mp3" | "wav" = req.format === "wav" ? "wav" : "mp3";
+    const extraFormat = config.extra?.format === "wav" ? "wav" : config.extra?.format === "mp3" ? "mp3" : undefined;
+    const format: "mp3" | "wav" = req.format === "wav" || (!req.format && extraFormat === "wav") ? "wav" : "mp3";
     const protocol = resolveTtsProtocol(config);
-    const voiceId = req.voiceId?.trim() || defaultVoiceForProtocol(protocol, config.model);
+    const extraVoice = typeof config.extra?.voiceId === "string" ? config.extra.voiceId.trim() : "";
+    const voiceId = req.voiceId?.trim() || extraVoice || defaultVoiceForConfig(config, protocol);
+    const extraSpeed =
+      typeof config.extra?.speed === "number" && Number.isFinite(config.extra.speed)
+        ? Math.max(0.5, Math.min(2.0, config.extra.speed))
+        : undefined;
+    const resolvedReq: TtsGenerateRequest = {
+      ...req,
+      speed: req.speed ?? extraSpeed,
+    };
 
     // Strictly isolated per-capability dryRun check: never influenced by image/video settings.
     if (config.dryRun) {
@@ -80,9 +94,15 @@ export class LocalTtsAdapter implements TtsAdapter {
       if (!config.apiKey.trim()) {
         throw new Error(`${config.providerName || "MiniMax TTS"} requires an API key`);
       }
-      audioBytes = await this.synthesizeMinimax(config, req, voiceId, format);
+      audioBytes = await this.synthesizeMinimax(config, resolvedReq, voiceId, format);
+    } else if (protocol === "elevenlabs") {
+      if (!config.apiKey.trim()) {
+        throw new Error(`${config.providerName || "ElevenLabs"} requires an API key`);
+      }
+      audioBytes = await this.synthesizeElevenLabs(config, resolvedReq, voiceId);
+      resolvedFormat = "mp3";
     } else if (protocol === "edge") {
-      const edgeResult = await this.synthesizeEdge(config, req, voiceId, format);
+      const edgeResult = await this.synthesizeEdge(config, resolvedReq, voiceId, format);
       audioBytes = edgeResult.bytes;
       resolvedFormat = edgeResult.format;
     } else {
@@ -91,7 +111,7 @@ export class LocalTtsAdapter implements TtsAdapter {
       if (needsKey && !config.apiKey.trim()) {
         throw new Error(`${config.providerName || "TTS provider"} requires an API key`);
       }
-      audioBytes = await this.synthesizeOpenAiCompatible(config, req, voiceId, format);
+      audioBytes = await this.synthesizeOpenAiCompatible(config, resolvedReq, voiceId, format);
     }
 
     req.onProgress?.(85, "Saving audio & probing duration...");
@@ -163,13 +183,49 @@ export class LocalTtsAdapter implements TtsAdapter {
     return buf;
   }
 
+  private async synthesizeElevenLabs(
+    config: ProviderConfig,
+    req: TtsGenerateRequest,
+    voiceId: string,
+  ): Promise<Buffer> {
+    const baseUrl = config.baseUrl || "https://api.elevenlabs.io/v1";
+    const endpoint = joinUrl(baseUrl, `text-to-speech/${encodeURIComponent(voiceId)}`);
+    const response = await fetch(endpoint, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "audio/mpeg",
+        "xi-api-key": config.apiKey.trim(),
+      },
+      body: JSON.stringify({
+        text: req.text,
+        model_id: config.model || "eleven_multilingual_v2",
+        ...(req.speed !== undefined ? { voice_settings: { speed: req.speed } } : {}),
+      }),
+      signal: req.signal,
+    });
+
+    if (!response.ok) {
+      const errText = (await response.text()).slice(0, 200);
+      throw new Error(`ElevenLabs HTTP ${response.status}: ${errText}`);
+    }
+    const arr = await response.arrayBuffer();
+    const buf = Buffer.from(arr);
+    if (!buf.length) throw new Error("ElevenLabs returned empty audio buffer");
+    return buf;
+  }
+
   private async synthesizeMinimax(
     config: ProviderConfig,
     req: TtsGenerateRequest,
     voiceId: string,
     format: "mp3" | "wav",
   ): Promise<Buffer> {
-    const endpoint = joinUrl(config.baseUrl || "https://api.minimaxi.com/v1", "t2a_v2");
+    const baseEndpoint = joinUrl(config.baseUrl || "https://api.minimaxi.com/v1", "t2a_v2");
+    const groupId = typeof config.extra?.groupId === "string" ? config.extra.groupId.trim() : "";
+    const endpoint = groupId
+      ? `${baseEndpoint}?GroupId=${encodeURIComponent(groupId)}`
+      : baseEndpoint;
     const response = await fetch(endpoint, {
       method: "POST",
       headers: {
@@ -315,6 +371,17 @@ export class LocalTtsAdapter implements TtsAdapter {
       if (config.apiKey.trim()) {
         headers.Authorization = `Bearer ${config.apiKey.trim()}`;
       }
+      if (protocol === "elevenlabs") {
+        const res = await fetch(joinUrl(baseUrl, "user"), {
+          headers: { "xi-api-key": config.apiKey.trim() },
+          signal: mergedSignal,
+        });
+        const latencyMs = Date.now() - start;
+        return res.ok
+          ? { ok: true, latencyMs, message: `ElevenLabs reachable (${config.model})`, dryRun: false }
+          : { ok: false, latencyMs, message: `HTTP ${res.status}`, dryRun: false };
+      }
+
       if (protocol === "minimax") {
         // Lightweight validation check without incurring speech synthesis cost
         const res = await fetch(joinUrl(baseUrl, "models"), { headers, signal: mergedSignal });

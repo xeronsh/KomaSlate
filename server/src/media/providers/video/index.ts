@@ -47,12 +47,26 @@ function resolveVideoProtocol(config: ProviderConfig): string {
   return "openai-compatible";
 }
 
-function pollIntervalMs(): number {
-  const raw = Number(process.env.KOMASLATE_VIDEO_POLL_MS ?? 4_000);
-  return Number.isFinite(raw) && raw >= 0 ? raw : 4_000;
+function pollIntervalMs(config?: ProviderConfig): number {
+  const envRaw = process.env.KOMASLATE_VIDEO_POLL_MS;
+  if (envRaw !== undefined) {
+    const parsedEnv = Number(envRaw);
+    if (Number.isFinite(parsedEnv) && parsedEnv >= 0) return parsedEnv;
+  }
+  const extraRaw = Number(config?.extra?.pollIntervalMs);
+  if (Number.isFinite(extraRaw) && extraRaw >= 1_000 && extraRaw <= 30_000) {
+    return extraRaw;
+  }
+  return 4_000;
 }
 
-const VIDEO_MAX_WAIT_MS = 15 * 60_000;
+function videoMaxWaitMs(config?: ProviderConfig): number {
+  const extraSec = Number(config?.extra?.timeoutSec);
+  if (Number.isFinite(extraSec) && extraSec >= 60 && extraSec <= 1_800) {
+    return extraSec * 1_000;
+  }
+  return 15 * 60_000;
+}
 
 export class LocalVideoAdapter implements VideoAdapter {
   constructor(
@@ -84,7 +98,11 @@ export class LocalVideoAdapter implements VideoAdapter {
   }
 
   async generateVideo(config: ProviderConfig, req: VideoGenerateRequest): Promise<VideoGenerateResult> {
-    const requestedDuration = Math.max(1, Math.min(30, req.durationSec ?? 4));
+    const defaultDur =
+      typeof config.extra?.defaultDurationSec === "number" && Number.isFinite(config.extra.defaultDurationSec)
+        ? config.extra.defaultDurationSec
+        : 4;
+    const requestedDuration = Math.max(1, Math.min(30, req.durationSec ?? defaultDur));
 
     if (config.dryRun) {
       req.onProgress?.(20, "Generating dry-run video clip...");
@@ -158,8 +176,8 @@ export class LocalVideoAdapter implements VideoAdapter {
         ratio: req.aspectRatio,
       },
       {
-        pollMs: pollIntervalMs(),
-        maxWaitMs: VIDEO_MAX_WAIT_MS,
+        pollMs: pollIntervalMs(config),
+        maxWaitMs: videoMaxWaitMs(config),
         wait,
         throwIfAborted: () => {
           if (req.signal?.aborted) throw new Error("Video generation aborted");

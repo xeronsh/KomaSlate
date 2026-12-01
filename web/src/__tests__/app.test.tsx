@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import { IconContext } from "@phosphor-icons/react";
 import type { Character, Shot } from "@komaslate/shared";
+import { PROVIDER_PRESETS, createDefaultProviderSettings } from "@komaslate/shared";
 import {
   ProjectCardSkeleton,
   StudioSkeleton,
@@ -15,6 +16,7 @@ import { ContactSheet } from "../components/ContactSheet";
 import { DockedInspector } from "../components/DockedInspector";
 import { HomePage } from "../pages/HomePage";
 import { MonitorStage } from "../components/MonitorStage";
+import { SettingsDrawer } from "../components/SettingsDrawer";
 import { ShotCard } from "../components/ShotCard";
 import { handleStudioKeyDown } from "../pages/StudioPage";
 import { useStudioStore } from "../stores/studioStore";
@@ -120,6 +122,10 @@ describe("HomePage", () => {
     expect(brandMarks[0]?.parentElement?.textContent).toBe("KomaSlate");
     expect(screen.getByRole("heading", { name: "项目片场" })).toBeTruthy();
     expect(screen.getByPlaceholderText(/搜索项目片名或故事/)).toBeTruthy();
+
+    // Theme selector is collapsed into a single trigger by default (not inline swatch strip)
+    expect(screen.queryByRole("group", { name: "摄影暗房主题" })).toBeNull();
+    expect(screen.getByRole("button", { name: "暗房主题" })).toBeTruthy();
 
     // Open CreateProjectDialog via "+ 新建分镜"
     const newButtons = screen.getAllByRole("button", { name: /新建分镜/ });
@@ -726,5 +732,66 @@ describe("MonitorStage and DockedInspector", () => {
     );
 
     expect(screen.queryByLabelText("镜头检查器")).toBeNull();
+  });
+});
+
+describe("Provider presets & SettingsDrawer", () => {
+  it("contains verified domestic and global presets across all 4 capabilities", () => {
+    expect(PROVIDER_PRESETS.text.some((p) => p.id === "text-dashscope")).toBe(true);
+    expect(PROVIDER_PRESETS.text.some((p) => p.id === "text-volcengine")).toBe(true);
+    expect(PROVIDER_PRESETS.text.some((p) => p.id === "text-zhipu")).toBe(true);
+    expect(PROVIDER_PRESETS.text.some((p) => p.id === "text-moonshot")).toBe(true);
+    expect(PROVIDER_PRESETS.text.some((p) => p.id === "text-siliconflow")).toBe(true);
+    expect(PROVIDER_PRESETS.image.some((p) => p.id === "image-siliconflow")).toBe(true);
+    expect(PROVIDER_PRESETS.image.some((p) => p.id === "image-dashscope")).toBe(true);
+    expect(PROVIDER_PRESETS.tts.some((p) => p.id === "tts-elevenlabs")).toBe(true);
+    expect(PROVIDER_PRESETS.tts.some((p) => p.id === "tts-fishaudio")).toBe(true);
+  });
+
+  it("renders SettingsDrawer with overview strip, docs link, and per-capability advanced tuning", async () => {
+    const defaults = createDefaultProviderSettings();
+    vi.spyOn(globalThis, "fetch").mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => defaults,
+    } as Response);
+
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <TooltipProvider>
+          <IconContext.Provider value={{ weight: "regular", size: 16 }}>
+            <SettingsDrawer />
+          </IconContext.Provider>
+        </TooltipProvider>
+      </QueryClientProvider>,
+    );
+
+    expect(screen.getByRole("group", { name: "引擎状态概览" })).toBeTruthy();
+    expect(screen.getByRole("region", { name: "高级参数调优" })).toBeTruthy();
+    expect(screen.getByText("查看官方文档")).toBeTruthy();
+    expect(screen.getByText("采样温度 (Temperature)")).toBeTruthy();
+    expect(screen.getByText("最大输出 Token (Max Tokens)")).toBeTruthy();
+
+    // Switch to Image via overview card
+    const overviewGroup = screen.getByRole("group", { name: "引擎状态概览" });
+    const overviewButtons = overviewGroup.querySelectorAll("button");
+    expect(overviewButtons.length).toBe(4);
+
+    fireEvent.click(overviewButtons[1]!);
+    expect(screen.getByText("出图品质 (Quality)")).toBeTruthy();
+    expect(screen.getByText("默认负面提示词 (Negative Prompt)")).toBeTruthy();
+
+    fireEvent.click(overviewButtons[2]!);
+    expect(screen.getByText("默认单镜生成时长")).toBeTruthy();
+    expect(screen.getByText("轮询间隔 (ms)")).toBeTruthy();
+
+    fireEvent.click(overviewButtons[3]!);
+    expect(screen.getByText("默认音色预设")).toBeTruthy();
+    expect(screen.getByText("默认语速 (Speed)")).toBeTruthy();
+    expect(screen.getByText("MiniMax GroupId（可选）")).toBeTruthy();
   });
 });

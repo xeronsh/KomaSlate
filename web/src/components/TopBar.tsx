@@ -14,6 +14,7 @@ import {
   MagicWand,
   MagnifyingGlass,
   MonitorPlay,
+  Palette,
   SidebarSimple,
   Sparkle,
   SpeakerHigh,
@@ -30,8 +31,10 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
   Kbd,
   Separator,
@@ -316,32 +319,44 @@ export function TopBar({
             </DropdownMenuItem>
 
             <DropdownMenuSeparator />
-            <DropdownMenuLabel>摄影暗房主题</DropdownMenuLabel>
-            {STUDIO_THEMES.map((t) => {
-              const active = theme === t.id;
-              return (
-                <DropdownMenuItem
-                  key={t.id}
-                  onSelect={() => setTheme(t.id)}
-                  className="justify-between gap-2"
-                >
-                  <span className="flex items-center gap-2 min-w-0">
-                    <span
-                      aria-hidden="true"
-                      className="inline-flex size-4 shrink-0 items-center justify-center rounded-full border border-border-strong"
-                      style={{ backgroundColor: t.swatchGround }}
+            <DropdownMenuSub>
+              <DropdownMenuSubTrigger>
+                <span className="flex items-center gap-2 min-w-0">
+                  <Palette className="size-4 text-muted shrink-0" />
+                  <span>配色主题</span>
+                </span>
+                <span className="text-xs text-muted truncate ml-auto mr-1">
+                  {STUDIO_THEMES.find((t) => t.id === theme)?.label}
+                </span>
+              </DropdownMenuSubTrigger>
+              <DropdownMenuSubContent className="w-52">
+                {STUDIO_THEMES.map((t) => {
+                  const active = theme === t.id;
+                  return (
+                    <DropdownMenuItem
+                      key={t.id}
+                      onSelect={() => setTheme(t.id)}
+                      className="justify-between gap-2"
                     >
-                      <span
-                        className="size-2 rounded-full border border-black/15"
-                        style={{ backgroundColor: t.swatchAccent }}
-                      />
-                    </span>
-                    <span className="truncate">{t.label}</span>
-                  </span>
-                  {active ? <Check className="size-4 text-amber shrink-0" /> : null}
-                </DropdownMenuItem>
-              );
-            })}
+                      <span className="flex items-center gap-2 min-w-0">
+                        <span
+                          aria-hidden="true"
+                          className="inline-flex size-4 shrink-0 items-center justify-center rounded-full border border-border-strong"
+                          style={{ backgroundColor: t.swatchGround }}
+                        >
+                          <span
+                            className="size-2 rounded-full border border-black/15"
+                            style={{ backgroundColor: t.swatchAccent }}
+                          />
+                        </span>
+                        <span className="truncate">{t.label}</span>
+                      </span>
+                      {active ? <Check className="size-4 text-amber shrink-0" /> : null}
+                    </DropdownMenuItem>
+                  );
+                })}
+              </DropdownMenuSubContent>
+            </DropdownMenuSub>
 
             <DropdownMenuSeparator />
 

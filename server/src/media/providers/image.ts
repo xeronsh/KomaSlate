@@ -176,11 +176,29 @@ export class LocalImageAdapter implements ImageAdapter {
     refDataUrls: string[],
   ): Promise<{ bytes: Buffer; mimeType: string; revisedPrompt?: string }> {
     const endpoint = joinUrl(config.baseUrl || "https://api.openai.com/v1", "images/generations");
+    const extraNeg =
+      typeof config.extra?.negativePrompt === "string" ? config.extra.negativePrompt.trim() : "";
+    const effectiveNegative = req.negativePrompt?.trim() || extraNeg;
+    const extraQuality =
+      typeof config.extra?.quality === "string" && config.extra.quality.trim() !== "auto"
+        ? config.extra.quality.trim()
+        : undefined;
+    const extraSteps =
+      typeof config.extra?.steps === "number" &&
+      Number.isFinite(config.extra.steps) &&
+      config.extra.steps > 0
+        ? Math.round(config.extra.steps)
+        : undefined;
+
     const payload: Record<string, unknown> = {
       model: config.model,
-      prompt: req.negativePrompt ? `${req.prompt}\nAvoid: ${req.negativePrompt}` : req.prompt,
+      prompt: effectiveNegative ? `${req.prompt}\nAvoid: ${effectiveNegative}` : req.prompt,
       n: 1,
       size: openAiSizeForAspect(req.aspectRatio),
+      ...(extraQuality ? { quality: extraQuality } : {}),
+      ...(extraSteps !== undefined && resolveImageProtocol(config) !== "openai"
+        ? { num_inference_steps: extraSteps }
+        : {}),
       ...(req.seed !== undefined ? { seed: req.seed } : {}),
     };
     if (refDataUrls.length > 0) {
@@ -224,9 +242,12 @@ export class LocalImageAdapter implements ImageAdapter {
     refDataUrls: string[],
   ): Promise<{ bytes: Buffer; mimeType: string }> {
     const endpoint = joinUrl(config.baseUrl || "https://ark.cn-beijing.volces.com/api/v3", "images/generations");
+    const extraNeg =
+      typeof config.extra?.negativePrompt === "string" ? config.extra.negativePrompt.trim() : "";
+    const effectiveNegative = req.negativePrompt?.trim() || extraNeg;
     const payload: Record<string, unknown> = {
       model: config.model,
-      prompt: req.negativePrompt ? `${req.prompt} --no ${req.negativePrompt}` : req.prompt,
+      prompt: effectiveNegative ? `${req.prompt} --no ${effectiveNegative}` : req.prompt,
       size: doubaoSizeForAspect(req.aspectRatio),
       response_format: "b64_json",
       watermark: false,

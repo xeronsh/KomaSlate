@@ -223,13 +223,28 @@ export class LocalTextAdapter implements TextAdapter {
       throw new Error(`${config.providerName || "Text provider"} requires an API key`);
     }
 
+    const extraTemp =
+      typeof config.extra?.temperature === "number" && Number.isFinite(config.extra.temperature)
+        ? config.extra.temperature
+        : undefined;
+    const extraMaxTokens =
+      typeof config.extra?.maxTokens === "number" && Number.isFinite(config.extra.maxTokens)
+        ? Math.max(1, Math.round(config.extra.maxTokens))
+        : undefined;
+    const resolvedTemperature = req.temperature ?? extraTemp;
+    const resolvedMaxTokens = req.maxTokens ?? extraMaxTokens;
+
     // Use OpenAI-compatible HTTP endpoint directly when protocol is openai-compatible
     // or when jsonMode is requested on OpenAI-style endpoints (guarantees response_format support & custom baseUrl)
     if (
       protocol === "openai-compatible" ||
       (protocol === "openai" && req.jsonMode)
     ) {
-      return this.callOpenAiCompatible(config, req);
+      return this.callOpenAiCompatible(config, {
+        ...req,
+        temperature: resolvedTemperature,
+        maxTokens: resolvedMaxTokens,
+      });
     }
 
     const model =
@@ -250,8 +265,8 @@ export class LocalTextAdapter implements TextAdapter {
 
       const msg = await complete(model, context, {
         apiKey: config.apiKey || undefined,
-        temperature: req.temperature,
-        maxTokens: req.maxTokens,
+        temperature: resolvedTemperature,
+        maxTokens: resolvedMaxTokens,
         signal: req.signal,
       });
 

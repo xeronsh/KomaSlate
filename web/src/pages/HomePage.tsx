@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState, type KeyboardEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  CaretUpDown,
+  Check,
   FilmSlate,
   GearSix,
   MagnifyingGlass,
@@ -24,6 +26,11 @@ import { CreateProjectDialog } from "../components/CreateProjectDialog";
 import { SettingsDrawer } from "../components/SettingsDrawer";
 import {
   Button,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
   EmptyState,
   Input,
   Kbd,
@@ -250,48 +257,77 @@ export function HomePage() {
           </nav>
         </div>
 
-        {/* Bottom 1-Click 4-Theme Swatch Strip */}
-        <div className="pt-4 border-t border-hairline flex flex-col gap-2.5">
-          <div className="flex items-center justify-between px-1">
-            <span className="text-xs font-medium text-muted">暗房主题</span>
-            <span className="text-xs text-subtle">
-              {STUDIO_THEMES.find((t) => t.id === theme)?.label}
-            </span>
-          </div>
-          <div
-            className="flex items-center justify-between gap-2 px-1"
-            role="group"
-            aria-label="摄影暗房主题"
-          >
-            {STUDIO_THEMES.map((t) => {
-              const active = theme === t.id;
-              return (
-                <SimpleTooltip key={t.id} content={`${t.label} · ${t.description}`}>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    aria-label={t.label}
-                    aria-pressed={active}
-                    onClick={() => setTheme(t.id)}
-                    className={cn(
-                      "rounded-full p-0 border transition-all duration-150 ease-craft",
-                      active
-                        ? "border-amber ring-2 ring-amber/70 ring-offset-2 ring-offset-surface"
-                        : "border-border-strong hover:border-ink/50",
-                    )}
-                    style={{ backgroundColor: t.swatchGround }}
+        {/* Bottom Collapsed Theme Selector */}
+        <div className="pt-3 border-t border-hairline">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                type="button"
+                variant="ghost"
+                size="md"
+                aria-label="暗房主题"
+                className="w-full justify-between px-2.5 text-muted hover:text-ink"
+              >
+                <span className="flex items-center gap-2 min-w-0">
+                  {(() => {
+                    const activeThemeMeta =
+                      STUDIO_THEMES.find((t) => t.id === theme) ?? STUDIO_THEMES[0];
+                    return (
+                      <>
+                        <span
+                          aria-hidden="true"
+                          className="inline-flex size-4 shrink-0 items-center justify-center rounded-full border border-border-strong"
+                          style={{ backgroundColor: activeThemeMeta.swatchGround }}
+                        >
+                          <span
+                            className="size-2 rounded-full border border-black/20"
+                            style={{ backgroundColor: activeThemeMeta.swatchAccent }}
+                          />
+                        </span>
+                        <span className="truncate text-sm text-ink">{activeThemeMeta.label}</span>
+                      </>
+                    );
+                  })()}
+                </span>
+                <CaretUpDown className="size-3.5 shrink-0 text-subtle" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent side="top" align="start" className="w-56">
+              <DropdownMenuLabel>摄影暗房主题</DropdownMenuLabel>
+              {STUDIO_THEMES.map((t) => {
+                const active = theme === t.id;
+                return (
+                  <DropdownMenuItem
+                    key={t.id}
+                    onSelect={() => setTheme(t.id)}
+                    className="justify-between gap-2"
                   >
-                    <span
-                      aria-hidden="true"
-                      className="size-3 rounded-full border border-black/20"
-                      style={{ backgroundColor: t.swatchAccent }}
-                    />
-                  </Button>
-                </SimpleTooltip>
-              );
-            })}
-          </div>
+                    <span className="flex items-center gap-2.5 min-w-0">
+                      <span
+                        aria-hidden="true"
+                        className="inline-flex size-4 shrink-0 items-center justify-center rounded-full border border-border-strong"
+                        style={{ backgroundColor: t.swatchGround }}
+                      >
+                        <span
+                          className="size-2 rounded-full border border-black/15"
+                          style={{ backgroundColor: t.swatchAccent }}
+                        />
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block truncate text-sm font-medium text-ink">
+                          {t.label}
+                        </span>
+                        <span className="block truncate text-xs text-muted">
+                          {t.description}
+                        </span>
+                      </span>
+                    </span>
+                    {active ? <Check className="size-4 shrink-0 text-amber" /> : null}
+                  </DropdownMenuItem>
+                );
+              })}
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </aside>
 
