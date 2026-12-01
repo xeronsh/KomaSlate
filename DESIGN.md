@@ -6,8 +6,9 @@ Single source of truth for KomaSlate v2 visual system, component architecture, l
 
 ## 1. Design Philosophy & Principles
 
-- **Cinema Darkroom + Sharp Tool Craft**: A low-luminance darkroom neutral canvas (`#0B0C0E`) lets storyboard artwork and video frames carry 100% of the visual chroma. Zero glassmorphism, zero neon node wires, zero decorative gradients, zero comic clutter.
-- **Contact-Sheet First**: The Contact Sheet occupies **≥ 85%** of the Studio viewport by default. Secondary workflows (Inspector, Cast Bible, Copilot, Settings, Export) live in crisp slide-over sheets or focused modal dialogs.
+- **Obsidian Darkroom + Sharp Tool Craft**: A low-luminance obsidian darkroom neutral canvas (`#09090B`) with layered multi-tonal surfaces (`#111216` / `#181A20`), translucent luminance-tuned hairlines (`rgba(255,255,255,0.08)`), and subtle top specular catchlights (`inset 0 1px 0 var(--ks-specular)`) lets storyboard artwork and video frames carry 100% of the visual chroma. Zero decorative gradients or comic clutter; subtle `.ks-spotlight` overhead ambient light is reserved exclusively for HomePage framing, and `glass` buttons are reserved strictly for floating ShotCard hover docks.
+- **Studio Neutral Chrome + Reserved Amber Accent**: Standard action buttons (`Button variant="primary"`) use crisp high-contrast Studio Neutral (`bg-ink text-ground`). Signature Amber (`Button variant="accent"`, `bg-amber text-amber-ink`) is reserved strictly for the single primary creation CTA and active playhead controls.
+- **Contact-Sheet First**: The Contact Sheet occupies **≥ 85%** of the Studio viewport by default. Secondary workflows (Inspector, Cast Bible, Copilot, Settings, Export) live in crisp slide-over sheets or focused modal dialogs, supplemented by a `cmdk` global `CommandPalette`.
 - **Creator-Native Language**: Primary UI copy is concise Chinese. Internal engine terms (`SQLite`, `pi-agent-core`, `BYOK`) never leak into creator-facing chrome.
 
 ---
@@ -35,22 +36,28 @@ Theme preference persists in `localStorage` under `komaslate.theme` (`"dark"` de
 
 | Token | CSS Variable | Dark (`:root`) | Light (`[data-theme="light"]`) | Tailwind Class Example | Semantic Role |
 | --- | --- | --- | --- | --- | --- |
-| `ground` | `--ks-ground` | `#0B0C0E` | `#FAFAFA` | `bg-ground` | App canvas background |
-| `surface` | `--ks-surface` | `#121418` | `#FFFFFF` | `bg-surface` | Cards, TopBar, Sheets, Dialogs |
-| `surface-hover` | `--ks-surface-hover` | `#181B21` | `#F9FAFB` | `hover:bg-surface-hover` | Interactive surface hover fill |
-| `sunken` | `--ks-sunken` | `#1A1D23` | `#F3F4F6` | `bg-sunken` | Inputs, wells, preview frames, inactive tabs |
-| `hairline` | `--ks-hairline` | `#262A33` | `#E5E7EB` | `border-hairline` | 1px crisp structural borders & dividers |
-| `border-strong` | `--ks-border-strong` | `#374151` | `#D1D5DB` | `border-border-strong` | Emphasized borders, focus-adjacent edges |
-| `ink` | `--ks-ink` | `#F3F4F6` | `#111827` | `text-ink` | Primary text & active icons |
-| `muted` | `--ks-muted` | `#9CA3AF` | `#6B7280` | `text-muted` | Secondary metadata, labels, inactive icons |
-| `subtle` | `--ks-subtle` | `#6B7280` | `#9CA3AF` | `text-subtle` | Placeholders, disabled hints, tertiary captions |
-| `amber` | `--ks-amber` | `#F59E0B` | `#D97706` | `bg-amber` / `text-amber` | Primary CTA, Lock state, Active selection, Playhead |
-| `amber-hover` | `--ks-amber-hover` | `#FBBF24` | `#B45309` | `hover:bg-amber-hover` | Primary CTA hover fill |
-| `amber-ink` | `--ks-amber-ink` | `#0B0C0E` | `#FFFFFF` | `text-amber-ink` | High-contrast ink on `amber` fill |
-| `amber-soft` | `--ks-amber-soft` | `rgba(245, 158, 11, 0.14)` | `rgba(217, 119, 6, 0.12)` | `bg-amber-soft` | Active pill tint, amber badge fill, subtle highlight |
+| `ground` | `--ks-ground` | `#09090B` | `#F8F8FA` | `bg-ground` | App canvas background |
+| `surface` | `--ks-surface` | `#111216` | `#FFFFFF` | `bg-surface` | Cards, TopBar, Sheets |
+| `surface-elevated` | `--ks-surface-elevated` | `#181A20` | `#FFFFFF` | `bg-surface-elevated` | Floating Dialogs, Popovers, Menus, CommandPalette, elevated controls |
+| `surface-hover` | `--ks-surface-hover` | `#1C1F26` | `#F4F4F6` | `hover:bg-surface-hover` | Interactive surface hover fill |
+| `sunken` | `--ks-sunken` | `#0D0E12` | `#F1F2F5` | `bg-sunken` | Inputs, wells, preview frames, inactive tracks |
+| `hairline` | `--ks-hairline` | `rgba(255, 255, 255, 0.08)` | `rgba(9, 9, 11, 0.08)` | `border-hairline` | 1px translucent luminance-tuned structural borders & dividers |
+| `border-strong` | `--ks-border-strong` | `rgba(255, 255, 255, 0.15)` | `rgba(9, 9, 11, 0.16)` | `border-border-strong` | Emphasized borders, focus-adjacent edges, dock outlines |
+| `specular` | `--ks-specular` | `rgba(255, 255, 255, 0.06)` | `rgba(255, 255, 255, 0.9)` | `shadow-specular` | 1px top inset catchlight (`inset 0 1px 0 var(--ks-specular)`) |
+| `dock-bg` | `--ks-dock-bg` | `rgba(17, 18, 22, 0.84)` | `rgba(255, 255, 255, 0.88)` | `bg-dock-bg` | Translucent floating transport/action docks |
+| `ink` | `--ks-ink` | `#F4F4F5` | `#111114` | `text-ink` | Primary text, active icons, Studio Neutral `primary` button fill |
+| `muted` | `--ks-muted` | `#A1A1AA` | `#52525B` | `text-muted` | Secondary metadata, labels, inactive icons |
+| `subtle` | `--ks-subtle` | `#71717A` | `#71717A` | `text-subtle` | Placeholders, disabled hints, tertiary captions |
+| `amber` | `--ks-amber` | `#F59E0B` | `#D97706` | `bg-amber` / `text-amber` | Reserved primary creation CTA (`accent`), Lock state, Active selection, Playhead |
+| `amber-hover` | `--ks-amber-hover` | `#FBBF24` | `#B45309` | `hover:bg-amber-hover` | Reserved `accent` CTA hover fill |
+| `amber-ink` | `--ks-amber-ink` | `#09090B` | `#FFFFFF` | `text-amber-ink` | High-contrast ink on `amber` fill |
+| `amber-soft` | `--ks-amber-soft` | `rgba(245, 158, 11, 0.12)` | `rgba(217, 119, 6, 0.10)` | `bg-amber-soft` | Active pill tint, amber badge fill, subtle highlight |
 | `info` | `--ks-info` | `#3B82F6` | `#2563EB` | `text-info` / `bg-info` | Active job progress & informational status |
 | `success` | `--ks-success` | `#10B981` | `#059669` | `text-success` / `bg-success` | Ready state, verified connection |
 | `error` | `--ks-error` | `#EF4444` | `#DC2626` | `text-error` / `bg-error` | Error state, destructive action |
+
+Additional surface utilities in `web/src/index.css`:
+- `.ks-spotlight`: Subtle dual radial ambient spotlight used on HomePage (`rgba(245, 158, 11, 0.065)` + top white/ink wash).
 
 ---
 
@@ -123,10 +130,26 @@ All spacing uses the 4px cadence: `4px` (`1`), `8px` (`2`), `12px` (`3`), `16px`
 | `md` | `6px` | `rounded-md` | Buttons, inputs, textareas, selects, shot cards |
 | `lg` | `8px` | `rounded-lg` | Dialogs, sheets, popovers, dropdown menus |
 
-### Elevation & Borders
+### Elevation, Specular Highlights & Borders
 - **Flat cards & docked panels**: `1px solid var(--ks-hairline)` only — no drop shadow.
-- **Floating popovers / dropdowns / tooltips**: `1px solid var(--ks-hairline)` + `shadow-popover`.
-- **Slide-over drawers & modal dialogs**: `1px solid var(--ks-hairline)` + `shadow-modal`.
+- **Controls, inputs & badges**: `1px solid var(--ks-hairline)` + `shadow-specular` (`inset 0 1px 0 var(--ks-specular)`).
+- **Floating popovers / dropdowns / tooltips**: `1px solid var(--ks-hairline)` + `bg-surface-elevated` + `shadow-popover` (includes `shadow-specular`).
+- **Floating docks & CommandPalette**: `bg-dock-bg` / `bg-surface-elevated` + `shadow-dock` (`0 16px 40px -8px rgba(0,0,0,0.55), 0 0 0 1px var(--ks-border-strong)`).
+- **Slide-over drawers & modal dialogs**: `1px solid var(--ks-hairline)` + `shadow-modal` (includes `shadow-specular`).
+
+### Button Variants (`web/src/components/ui/Button.tsx`)
+- `primary`: Studio Neutral (`bg-ink text-ground shadow-specular hover:bg-ink/90`) — default primary workbench action.
+- `accent`: Signature Amber (`bg-amber text-amber-ink shadow-specular hover:bg-amber-hover`) — reserved strictly for the single primary creation CTA or active playhead control.
+- `secondary`: Elevated Neutral (`border-hairline bg-surface-elevated text-ink shadow-specular hover:bg-surface-hover hover:border-border-strong`).
+- `ghost`: Quiet Icon/Chrome trigger (`text-muted hover:bg-surface-hover hover:text-ink`).
+- `outline`: Bordered Neutral (`border-hairline bg-transparent text-ink hover:bg-surface-hover hover:border-border-strong`).
+- `glass`: Floating media overlay (`border-white/15 bg-black/75 text-white backdrop-blur-md shadow-specular hover:bg-black/90`) — for floating ShotCard hover docks.
+- `danger`: Destructive confirmation (`border-error/40 bg-error/15 text-error hover:bg-error/25`).
+
+### Control Craft (`Sheet`, `Slider`, `CommandPalette`)
+- **`SheetContent`**: Prevents initial auto-focus on header buttons (`onOpenAutoFocus` prevents child focus and focuses the sheet container) so header tooltips never pop open involuntarily when opening a drawer.
+- **`Slider`**: Sleek `h-1` track with `size-3` circular thumb growing to `size-3.5` on hover/active with crisp amber ring.
+- **`CommandPalette` (`web/src/components/CommandPalette.tsx`)**: `cmdk` + Radix `Dialog` (`z-modal`) grouping `快速操作`, `分镜镜头`, and `角色圣经` with `Kbd` hints and `12px` floor.
 
 ### Semantic Z-Index Tokens
 **Arbitrary `z-[...]` classes are banned.** Always use semantic tokens defined in `tailwind.config.ts`:

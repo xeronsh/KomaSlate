@@ -14,12 +14,15 @@ export const buttonVariants = cva(
   {
     variants: {
       variant: {
-        primary: "border border-transparent bg-amber text-amber-ink hover:bg-amber-hover",
+        primary: "border border-transparent bg-ink text-ground shadow-specular hover:bg-ink/90",
+        accent: "border border-transparent bg-amber text-amber-ink shadow-specular hover:bg-amber-hover",
         secondary:
-          "border border-hairline bg-sunken text-ink hover:bg-surface-hover hover:border-border-strong",
+          "border border-hairline bg-surface-elevated text-ink shadow-specular hover:bg-surface-hover hover:border-border-strong",
         ghost: "border border-transparent bg-transparent text-muted hover:bg-surface-hover hover:text-ink",
         outline:
           "border border-hairline bg-transparent text-ink hover:bg-surface-hover hover:border-border-strong",
+        glass:
+          "border border-white/15 bg-black/75 text-white backdrop-blur-md shadow-specular hover:bg-black/90",
         danger: "border border-error/40 bg-error/15 text-error hover:bg-error/25",
       },
       size: {

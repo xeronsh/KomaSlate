@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import type { Character, Shot } from "@komaslate/shared";
 import { TooltipProvider, Slider } from "../components/ui";
+import { CommandPalette } from "../components/CommandPalette";
 import { ContactSheet } from "../components/ContactSheet";
 import { HomePage } from "../pages/HomePage";
 import { ShotCard } from "../components/ShotCard";
@@ -16,6 +17,10 @@ if (typeof globalThis.ResizeObserver === "undefined") {
     unobserve() {}
     disconnect() {}
   };
+}
+
+if (typeof Element !== "undefined" && typeof Element.prototype.scrollIntoView !== "function") {
+  Element.prototype.scrollIntoView = () => {};
 }
 
 afterEach(() => {
@@ -53,10 +58,10 @@ const SAMPLE_SHOT: Shot = {
   visualPrompt: "rainy neon alley at 3am",
   videoPrompt: "slow dolly in through rain",
   cameraNote: "中景推镜",
-  durationSec: 3.5,
+  durationSec: 4,
   characterIds: ["char-1"],
-  imagePath: "projects/proj-1/shots/shot-1_dry-run.png",
-  thumbPath: "projects/proj-1/shots/shot-1_dry-run_thumb.webp",
+  imagePath: "projects/proj-1/shots/shot-1.png",
+  thumbPath: "projects/proj-1/shots/shot-1_thumb.webp",
   videoPath: null,
   audioPath: null,
   locked: false,
@@ -93,13 +98,53 @@ describe("HomePage", () => {
     );
 
     expect(screen.getByText("KomaSlate")).toBeTruthy();
-    expect(screen.getByPlaceholderText(/输入你的故事创意/)).toBeTruthy();
+    const textarea = screen.getByPlaceholderText(/输入你的故事创意/) as HTMLTextAreaElement;
+    expect(textarea).toBeTruthy();
+
+    // 4 story starter pills populate logline on click
+    const starterLabels = [
+      "赛博雨夜侦探",
+      "古刹风雪剑客",
+      "凌晨便利店微电影",
+      "未来都市猫咪漫游",
+    ];
+    for (const label of starterLabels) {
+      expect(screen.getByRole("button", { name: label })).toBeTruthy();
+    }
+    fireEvent.click(screen.getByRole("button", { name: "赛博雨夜侦探" }));
+    expect(textarea.value).toContain("机械义眼侦探陈默");
+
+    // 5 visual style swatch pills inside 视觉画风 group
+    const styleGroup = screen.getByRole("group", { name: "视觉画风" });
+    const styleLabels = ["电影写实", "新海诚动画", "赛博霓虹", "水墨国漫", "胶片悬疑"];
+    expect(styleGroup.querySelectorAll("button").length).toBe(5);
+    for (const label of styleLabels) {
+      expect(screen.getByRole("button", { name: label })).toBeTruthy();
+    }
+    expect(screen.getByRole("button", { name: "电影写实" }).getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: "赛博霓虹" }));
+    expect(screen.getByRole("button", { name: "赛博霓虹" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("button", { name: "电影写实" }).getAttribute("aria-pressed")).toBe("false");
+
+    // Hides raw stylePrompt & optional title inputs until 微调片名与画风参数 is toggled
+    expect(screen.queryByPlaceholderText("自定义画面风格提示词")).toBeNull();
+    expect(screen.queryByPlaceholderText(/项目片名/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /微调片名与画风参数/ }));
+    const stylePromptInput = screen.getByPlaceholderText("自定义画面风格提示词") as HTMLInputElement;
+    expect(stylePromptInput).toBeTruthy();
+    expect(stylePromptInput.value).toContain("cyberpunk");
+    expect(screen.getByPlaceholderText(/项目片名/)).toBeTruthy();
+
+    // Accent CTA ("开始创作") + segmented aspect ratio bar
     const submitBtn = screen.getByRole("button", { name: /创建并生成分镜/ });
     const btn16x9 = screen.getByRole("button", { name: /16:9/ });
     const btn9x16 = screen.getByRole("button", { name: /9:16/ });
     const btn1x1 = screen.getByRole("button", { name: /1:1/ });
     expect(submitBtn).toBeTruthy();
+    expect(submitBtn.textContent).toContain("开始创作");
     expect(submitBtn.getAttribute("type")).toBe("submit");
+    expect(submitBtn.className).toContain("bg-amber");
+    expect(submitBtn.className).toContain("text-amber-ink");
     expect(btn16x9.getAttribute("aria-pressed")).toBe("true");
     expect(btn9x16.getAttribute("aria-pressed")).toBe("false");
     expect(btn1x1.getAttribute("aria-pressed")).toBe("false");
@@ -111,9 +156,9 @@ describe("HomePage", () => {
 });
 
 describe("ShotCard", () => {
-  it("renders shot metadata, dry-run badge, lock state, and hides secondary text in 5-6 col compact zoom while keeping thumbnail", () => {
+  it("renders clean S01 · 4.0s glass badge (no [DRY-RUN] stamp), locked state, and hides secondary text in compact zoom while keeping thumbnail", () => {
     const noop = () => {};
-    const { rerender } = render(
+    const { container, rerender } = render(
       <TooltipProvider>
         <ShotCard
           shot={SAMPLE_SHOT}
@@ -123,6 +168,7 @@ describe("ShotCard", () => {
           selected={false}
           isAnimaticActive={false}
           onSelect={noop}
+          onOpenTheater={noop}
           onRetakeKeyframe={noop}
           onGenerateVideo={noop}
           onToggleLock={noop}
@@ -131,9 +177,10 @@ describe("ShotCard", () => {
       </TooltipProvider>,
     );
 
-    expect(screen.getByText("S01")).toBeTruthy();
-    expect(screen.getByText("3.5s")).toBeTruthy();
-    expect(screen.getByText("[DRY-RUN]")).toBeTruthy();
+    const codeBadge = screen.getByText("S01").parentElement;
+    expect(codeBadge?.textContent).toBe("S01·4.0s");
+    expect(codeBadge?.className).toContain("backdrop-blur-md");
+    expect(screen.queryByText("[DRY-RUN]")).toBeNull();
     expect(screen.getByText("阿林")).toBeTruthy();
     expect(screen.getByText(/凌晨三点的霓虹雨巷/)).toBeTruthy();
     expect(screen.getByAltText("雨巷开场")).toBeTruthy();
@@ -149,6 +196,7 @@ describe("ShotCard", () => {
           selected={false}
           isAnimaticActive={false}
           onSelect={noop}
+          onOpenTheater={noop}
           onRetakeKeyframe={noop}
           onGenerateVideo={noop}
           onToggleLock={noop}
@@ -157,14 +205,19 @@ describe("ShotCard", () => {
       </TooltipProvider>,
     );
 
+    const cardEl = container.querySelector("article[data-shot-id='shot-1']");
+    expect(cardEl?.getAttribute("data-locked")).toBe("true");
+    expect(cardEl?.className).toContain("border-amber");
     expect(screen.getByLabelText("已锁镜")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "解锁镜头" })).toBeTruthy();
     expect(screen.getByAltText("雨巷开场")).toBeTruthy();
     expect(screen.queryByText(/凌晨三点的霓虹雨巷/)).toBeNull();
     expect(screen.queryByText("阿林")).toBeNull();
   });
 
-  it("renders Button quick-actions that trigger handlers without bubbling to card select", () => {
+  it("renders frosted hover dock Button quick-actions that trigger handlers without bubbling to card select", () => {
     const onSelect = vi.fn();
+    const onOpenTheater = vi.fn();
     const onRetakeKeyframe = vi.fn();
     const onGenerateVideo = vi.fn();
     const onToggleLock = vi.fn();
@@ -180,6 +233,7 @@ describe("ShotCard", () => {
           selected={false}
           isAnimaticActive={false}
           onSelect={onSelect}
+          onOpenTheater={onOpenTheater}
           onRetakeKeyframe={onRetakeKeyframe}
           onGenerateVideo={onGenerateVideo}
           onToggleLock={onToggleLock}
@@ -192,20 +246,71 @@ describe("ShotCard", () => {
     const videoBtn = screen.getByRole("button", { name: "转视频" });
     const lockBtn = screen.getByRole("button", { name: "锁镜" });
     const compareBtn = screen.getByRole("button", { name: "版本对比" });
+    const theaterBtn = screen.getByRole("button", { name: "影院预演" });
 
+    const dock = retakeBtn.parentElement;
+    expect(dock?.className).toContain("backdrop-blur-md");
+    expect(dock?.className).toContain("bg-black/75");
     expect(retakeBtn.getAttribute("type")).toBe("button");
     expect(retakeBtn.className).toContain("h-7");
+    expect(retakeBtn.className).toContain("backdrop-blur-md");
 
     fireEvent.click(retakeBtn);
     fireEvent.click(videoBtn);
     fireEvent.click(lockBtn);
     fireEvent.click(compareBtn);
+    fireEvent.click(theaterBtn);
 
     expect(onRetakeKeyframe).toHaveBeenCalledTimes(1);
     expect(onGenerateVideo).toHaveBeenCalledTimes(1);
     expect(onToggleLock).toHaveBeenCalledTimes(1);
     expect(onOpenCompare).toHaveBeenCalledTimes(1);
+    expect(onOpenTheater).toHaveBeenCalledTimes(1);
     expect(onSelect).not.toHaveBeenCalled();
+  });
+});
+
+describe("CommandPalette", () => {
+  it("renders quick actions, shot items, and character items cleanly inside TooltipProvider", () => {
+    const onOpenChange = vi.fn();
+    const onSelectShot = vi.fn();
+    const onOpenCast = vi.fn();
+    const onAction = vi.fn();
+
+    render(
+      <TooltipProvider>
+        <CommandPalette
+          open
+          onOpenChange={onOpenChange}
+          shots={[SAMPLE_SHOT]}
+          characters={[SAMPLE_CHARACTER]}
+          onSelectShot={onSelectShot}
+          onOpenCast={onOpenCast}
+          onAction={onAction}
+        />
+      </TooltipProvider>,
+    );
+
+    expect(screen.getByPlaceholderText(/输入命令、镜头编号/)).toBeTruthy();
+    expect(screen.getByText("快速操作")).toBeTruthy();
+    expect(screen.getByText("新建分镜镜头")).toBeTruthy();
+    expect(screen.getByText("剧场模式预览")).toBeTruthy();
+    expect(screen.getByText("打开角色圣经")).toBeTruthy();
+
+    expect(screen.getByText("分镜镜头")).toBeTruthy();
+    expect(screen.getByText("S01")).toBeTruthy();
+    expect(screen.getByText("雨巷开场")).toBeTruthy();
+    expect(screen.getByText("4.0s")).toBeTruthy();
+
+    expect(screen.getByText("角色圣经")).toBeTruthy();
+    expect(screen.getByText("阿林")).toBeTruthy();
+
+    fireEvent.click(screen.getByText("剧场模式预览"));
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+    expect(onAction).toHaveBeenCalledWith("theater");
+
+    fireEvent.click(screen.getByText("雨巷开场"));
+    expect(onSelectShot).toHaveBeenCalledWith("shot-1");
   });
 });
 

@@ -79,16 +79,16 @@ export function CopilotDrawer({ projectId }: CopilotDrawerProps) {
             <Sparkles className="size-4 text-amber" strokeWidth={1.5} />
             <SheetTitle className="text-md font-semibold">项目助手</SheetTitle>
           </div>
-          <SheetDescription className="sr-only">
-            与项目助手对话并确认分镜修改与生成任务
+          <SheetDescription className="text-xs text-muted">
+            对话调整分镜、提示词与批量生成任务
           </SheetDescription>
         </SheetHeader>
 
         {/* Message Stream */}
         <ScrollArea className="flex-1 min-h-0">
-          <div className="p-5 flex flex-col gap-3">
+          <div className="p-5 flex flex-col gap-4">
             {isLoading ? (
-              <div className="text-xs text-muted text-center py-8">正在加载对话…</div>
+              <div className="py-10 text-center text-xs text-muted">正在加载对话…</div>
             ) : messages.length === 0 && !streamingMessage ? (
               <EmptyState
                 icon={<Sparkles className="size-5 text-amber" strokeWidth={1.5} />}
@@ -103,14 +103,14 @@ export function CopilotDrawer({ projectId }: CopilotDrawerProps) {
               return (
                 <div
                   key={msg.id}
-                  className={`flex flex-col gap-2 ${isUser ? "items-end" : "items-start"}`}
+                  className={`flex flex-col gap-2.5 ${isUser ? "items-end" : "items-start"}`}
                 >
                   {msg.content ? (
                     <div
-                      className={`max-w-[90%] rounded-md px-3 py-2 text-sm leading-relaxed whitespace-pre-wrap ${
+                      className={`max-w-[90%] rounded-md px-3.5 py-2.5 text-sm leading-relaxed whitespace-pre-wrap shadow-specular ${
                         isUser
-                          ? "bg-amber text-amber-ink font-medium"
-                          : "bg-sunken border border-hairline text-ink"
+                          ? "bg-ink text-ground font-medium"
+                          : "border border-hairline bg-sunken text-ink"
                       }`}
                     >
                       {msg.content}
@@ -118,9 +118,9 @@ export function CopilotDrawer({ projectId }: CopilotDrawerProps) {
                   ) : null}
 
                   {conf ? (
-                    <div className="w-full rounded-md border border-amber/50 bg-sunken p-3 flex flex-col gap-2.5">
+                    <div className="w-full rounded-md border border-hairline bg-sunken p-4 shadow-specular flex flex-col gap-3">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-mono text-xs font-medium text-amber">
+                        <span className="font-mono text-xs font-medium text-ink">
                           {conf.toolName}
                         </span>
                         <Badge
@@ -140,10 +140,12 @@ export function CopilotDrawer({ projectId }: CopilotDrawerProps) {
                         </Badge>
                       </div>
 
-                      <p className="text-xs text-ink">{conf.summary}</p>
+                      <p className="text-sm font-medium text-ink leading-snug">
+                        {conf.summary}
+                      </p>
 
                       {Object.keys(conf.args).length > 0 ? (
-                        <pre className="p-2 rounded-md bg-surface border border-hairline font-mono text-xs text-muted overflow-x-auto">
+                        <pre className="rounded-md border border-hairline bg-surface p-2.5 font-mono text-xs text-muted overflow-x-auto shadow-specular">
                           {JSON.stringify(conf.args, null, 2)}
                         </pre>
                       ) : null}
@@ -159,7 +161,7 @@ export function CopilotDrawer({ projectId }: CopilotDrawerProps) {
                             }
                           >
                             <Check className="size-3.5" strokeWidth={1.5} />
-                            <span>批准</span>
+                            <span>批准执行</span>
                           </Button>
 
                           <Button
@@ -183,7 +185,7 @@ export function CopilotDrawer({ projectId }: CopilotDrawerProps) {
 
             {streamingMessage ? (
               <div className="flex flex-col items-start">
-                <div className="max-w-[90%] rounded-md px-3 py-2 text-sm leading-relaxed bg-sunken border border-hairline text-ink whitespace-pre-wrap">
+                <div className="max-w-[90%] rounded-md border border-hairline bg-sunken px-3.5 py-2.5 text-sm leading-relaxed text-ink shadow-specular whitespace-pre-wrap">
                   {streamingMessage.content}
                   <span className="inline-block w-1.5 h-3.5 ml-1 bg-amber animate-pulse align-middle" />
                 </div>
@@ -197,7 +199,7 @@ export function CopilotDrawer({ projectId }: CopilotDrawerProps) {
         {/* Input */}
         <form
           onSubmit={handleSubmit}
-          className="p-3.5 border-t border-hairline bg-surface flex flex-col gap-2 shrink-0"
+          className="shrink-0 border-t border-hairline bg-surface p-4 flex flex-col gap-2.5"
         >
           <div className="flex items-center gap-2">
             <Input

@@ -23,16 +23,17 @@ export const Slider = React.forwardRef<
       )}
       {...props}
     >
-      <SliderPrimitive.Track className="relative h-1.5 w-full grow overflow-hidden rounded-full border border-hairline bg-sunken">
+      <SliderPrimitive.Track className="relative h-1 w-full grow overflow-hidden rounded-full border border-hairline bg-sunken">
         <SliderPrimitive.Range className="absolute h-full bg-amber" />
       </SliderPrimitive.Track>
       {Array.from({ length: thumbCount }, (_, idx) => (
         <SliderPrimitive.Thumb
           key={idx}
           className={cn(
-            "block h-3.5 w-3.5 rounded-full border border-border-strong bg-ink shadow-popover",
-            "transition-colors duration-150 ease-craft",
-            "hover:border-amber",
+            "block size-3 rounded-full border border-border-strong bg-ink shadow-popover",
+            "transition-[width,height,border-color,box-shadow] duration-150 ease-craft",
+            "hover:size-3.5 hover:border-amber hover:ring-2 hover:ring-amber/30",
+            "active:size-3.5 active:border-amber active:ring-2 active:ring-amber/40",
             "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber/70 focus-visible:ring-offset-1 focus-visible:ring-offset-ground",
           )}
         />

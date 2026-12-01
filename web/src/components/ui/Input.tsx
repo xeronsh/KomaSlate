@@ -4,10 +4,10 @@ import { cn } from "../../lib/cn";
 
 export const inputVariants = cva(
   [
-    "w-full rounded-md border border-hairline bg-sunken text-ink placeholder:text-subtle",
+    "w-full rounded-md border border-hairline bg-sunken text-ink placeholder:text-subtle shadow-specular",
     "transition-colors duration-150 ease-craft",
     "hover:border-border-strong",
-    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber/70 focus-visible:ring-offset-1 focus-visible:ring-offset-ground",
+    "focus-visible:border-amber/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber/70 focus-visible:ring-offset-1 focus-visible:ring-offset-ground",
     "disabled:cursor-not-allowed disabled:opacity-50",
   ],
   {

@@ -20,10 +20,10 @@ export const SelectTrigger = React.forwardRef<
   <SelectPrimitive.Trigger
     ref={ref}
     className={cn(
-      "flex w-full items-center justify-between gap-2 rounded-md border border-hairline bg-sunken text-ink",
+      "flex w-full items-center justify-between gap-2 rounded-md border border-hairline bg-sunken text-ink shadow-specular",
       "transition-colors duration-150 ease-craft",
       "hover:border-border-strong",
-      "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber/70 focus-visible:ring-offset-1 focus-visible:ring-offset-ground",
+      "focus-visible:border-amber/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber/70 focus-visible:ring-offset-1 focus-visible:ring-offset-ground",
       "disabled:cursor-not-allowed disabled:opacity-50",
       "data-[placeholder]:text-subtle [&>span]:truncate",
       size === "sm" ? "h-7 px-2.5 text-xs" : "h-8 px-3 text-sm",
@@ -50,18 +50,18 @@ export const SelectContent = React.forwardRef<
       position={position}
       sideOffset={sideOffset}
       className={cn(
-        "z-popover max-h-72 min-w-[8rem] overflow-hidden rounded-lg border border-hairline bg-surface text-ink shadow-popover",
+        "z-popover max-h-72 min-w-[8rem] overflow-hidden rounded-lg border border-hairline bg-surface-elevated text-ink shadow-popover",
         "ks-animate-fade-in",
         position === "popper" && "w-[var(--radix-select-trigger-width)]",
         className,
       )}
       {...props}
     >
-      <SelectPrimitive.ScrollUpButton className="flex h-6 cursor-default items-center justify-center bg-surface text-muted">
+      <SelectPrimitive.ScrollUpButton className="flex h-6 cursor-default items-center justify-center bg-surface-elevated text-muted">
         <ChevronUp className="size-3.5" strokeWidth={1.5} />
       </SelectPrimitive.ScrollUpButton>
       <SelectPrimitive.Viewport className="p-1">{children}</SelectPrimitive.Viewport>
-      <SelectPrimitive.ScrollDownButton className="flex h-6 cursor-default items-center justify-center bg-surface text-muted">
+      <SelectPrimitive.ScrollDownButton className="flex h-6 cursor-default items-center justify-center bg-surface-elevated text-muted">
         <ChevronDown className="size-3.5" strokeWidth={1.5} />
       </SelectPrimitive.ScrollDownButton>
     </SelectPrimitive.Content>

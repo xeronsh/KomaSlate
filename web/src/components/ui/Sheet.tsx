@@ -34,11 +34,18 @@ export interface SheetContentProps
 export const SheetContent = React.forwardRef<
   React.ComponentRef<typeof DialogPrimitive.Content>,
   SheetContentProps
->(({ className, children, size = "md", showCloseButton = true, ...props }, ref) => (
+>(({ className, children, size = "md", showCloseButton = true, onOpenAutoFocus, ...props }, ref) => (
   <SheetPortal>
     <SheetOverlay />
     <DialogPrimitive.Content
       ref={ref}
+      onOpenAutoFocus={(e) => {
+        onOpenAutoFocus?.(e);
+        if (!e.defaultPrevented) {
+          e.preventDefault();
+          (e.currentTarget as HTMLElement | null)?.focus({ preventScroll: true });
+        }
+      }}
       className={cn(
         "fixed inset-y-0 right-0 z-drawer flex w-full flex-col border-l border-hairline bg-surface text-ink shadow-modal ks-animate-sheet focus:outline-none",
         size === "lg" ? "max-w-[560px]" : "max-w-[440px]",

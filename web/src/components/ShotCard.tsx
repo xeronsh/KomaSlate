@@ -6,6 +6,7 @@ import {
   Loader2,
   Lock,
   LockOpen,
+  Maximize2,
   Sparkles,
   Volume2,
 } from "lucide-react";
@@ -27,6 +28,7 @@ interface ShotCardProps {
   selected: boolean;
   isAnimaticActive: boolean;
   onSelect: () => void;
+  onOpenTheater?: () => void;
   onRetakeKeyframe: () => void;
   onGenerateVideo: () => void;
   onToggleLock: () => void;
@@ -44,6 +46,7 @@ export function ShotCard({
   selected,
   isAnimaticActive,
   onSelect,
+  onOpenTheater,
   onRetakeKeyframe,
   onGenerateVideo,
   onToggleLock,
@@ -57,12 +60,11 @@ export function ShotCard({
   const boundCharacters = characters.filter((c) => shot.characterIds.includes(c.id));
   const isGenerating = shot.status === "generating";
 
-  const borderClass = isAnimaticActive
-    ? "border-amber ring-2 ring-amber/40"
-    : shot.locked
-      ? "border-amber"
+  const borderClass =
+    shot.locked || isAnimaticActive
+      ? "border-amber ring-1 ring-amber/30"
       : selected
-        ? "border-info"
+        ? "border-border-strong"
         : "border-hairline hover:border-border-strong";
 
   return (
@@ -75,9 +77,10 @@ export function ShotCard({
       onDragOver={onDragOver}
       onDrop={onDrop}
       onClick={onSelect}
-      className={`group relative flex flex-col rounded-md border bg-surface overflow-hidden cursor-pointer transition-colors duration-150 ease-craft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber/70 focus-visible:ring-offset-1 focus-visible:ring-offset-ground ${borderClass}`}
+      onDoubleClick={() => onOpenTheater?.()}
+      className={`group relative flex flex-col rounded-md border bg-surface shadow-specular overflow-hidden cursor-pointer transition-colors duration-150 ease-craft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber/70 focus-visible:ring-offset-1 focus-visible:ring-offset-ground ${borderClass}`}
     >
-      {/* Artwork Stage (>= 65% visual dominance, NEVER hidden even in 5-6 col zoom) */}
+      {/* Artwork Stage (>= 68% visual dominance, NEVER hidden even in 5-6 col zoom) */}
       <div
         className="relative w-full bg-sunken overflow-hidden shrink-0"
         style={{ aspectRatio: aspectRatioCss(aspectRatio) }}
@@ -91,115 +94,104 @@ export function ShotCard({
           />
         ) : (
           <div className="w-full h-full flex flex-col items-center justify-center gap-1.5 text-muted">
-            <ImagePlus className="size-5 opacity-60" strokeWidth={1.5} />
+            <ImagePlus className="size-5 opacity-50" strokeWidth={1.5} />
             <span className="text-xs font-mono">待生成首帧</span>
           </div>
         )}
 
-        {/* Top-left: Shot code + duration */}
-        <div className="absolute top-2 left-2 flex items-center gap-1">
-          <Badge variant="neutral" className="bg-ground/85 font-mono tabular-nums text-ink">
-            {formatShotCode(shot.shotNumber)}
-          </Badge>
-          <Badge variant="neutral" className="bg-ground/85 font-mono tabular-nums">
-            {formatDuration(shot.durationSec)}
-          </Badge>
+        {/* Top-left: Single compact glass badge (S01 · 4.0s) */}
+        <div className="absolute top-2 left-2 inline-flex items-center gap-1 rounded-sm border border-white/15 bg-black/70 backdrop-blur-md px-1.5 py-0.5 font-mono text-xs font-medium text-white tabular-nums">
+          <span>{formatShotCode(shot.shotNumber)}</span>
+          <span className="text-white/45" aria-hidden="true">
+            ·
+          </span>
+          <span className="text-white/80">{formatDuration(shot.durationSec)}</span>
         </div>
 
-        {/* Top-right: Status / Dry-Run / Video / Lock / Stale */}
+        {/* Top-right: Subtle lock / video / audio / stale indicators */}
         <div className="absolute top-2 right-2 flex items-center gap-1">
           {shot.stale ? (
             <SimpleTooltip content="关联角色已更新，建议重绘">
-              <span className="size-2.5 rounded-full bg-amber border border-ground" />
+              <span className="size-2.5 rounded-full bg-amber border border-black/60" />
             </SimpleTooltip>
-          ) : null}
-
-          {isDryRun ? (
-            <Badge variant="amber" className="bg-ground/85 font-mono tabular-nums">
-              [DRY-RUN]
-            </Badge>
           ) : null}
 
           {shot.videoPath ? (
             <SimpleTooltip content="动态视频已就绪">
-              <Badge variant="success" className="bg-ground/85 px-1">
+              <span className="inline-flex h-5 items-center rounded-sm border border-white/15 bg-black/70 backdrop-blur-md px-1 text-emerald-400">
                 <Film className="size-3.5" strokeWidth={1.5} />
-              </Badge>
+              </span>
             </SimpleTooltip>
           ) : null}
 
           {shot.audioPath ? (
             <SimpleTooltip content="配音已就绪">
-              <Badge variant="info" className="bg-ground/85 px-1">
+              <span className="inline-flex h-5 items-center rounded-sm border border-white/15 bg-black/70 backdrop-blur-md px-1 text-sky-400">
                 <Volume2 className="size-3.5" strokeWidth={1.5} />
-              </Badge>
+              </span>
             </SimpleTooltip>
           ) : null}
 
           {shot.locked ? (
             <SimpleTooltip content="已锁镜">
-              <Badge
-                variant="amber"
+              <span
                 aria-label="已锁镜"
-                className="bg-amber text-amber-ink border-amber px-1"
+                className="inline-flex h-5 items-center rounded-sm bg-amber px-1 text-amber-ink shadow-specular"
               >
                 <Lock className="size-3.5" strokeWidth={1.5} />
-              </Badge>
+              </span>
             </SimpleTooltip>
           ) : null}
         </div>
 
-        {/* Generating indicator */}
+        {/* Generating overlay */}
         {isGenerating ? (
-          <div className="absolute inset-0 bg-ground/60 flex items-center justify-center">
-            <Badge variant="info" className="bg-surface px-2.5 py-1 gap-1.5">
+          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center">
+            <Badge variant="info" className="bg-surface-elevated px-2.5 py-1 gap-1.5">
               <Loader2 className="size-3.5 animate-spin" strokeWidth={1.5} />
               <span>生成中</span>
             </Badge>
           </div>
         ) : null}
 
-        {/* Hover Quick-Action Bar: bottom dark scrim */}
+        {/* High-Contrast Frosted Glass Hover Dock */}
         <div
-          className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-1 border-t border-hairline bg-ground/90 px-2 py-1.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity duration-150 ease-craft"
+          className="absolute bottom-2.5 left-1/2 -translate-x-1/2 flex items-center gap-0.5 bg-black/75 backdrop-blur-md border border-white/15 rounded-full p-1 shadow-dock opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity duration-150 ease-craft"
           onClick={(e) => e.stopPropagation()}
+          onDoubleClick={(e) => e.stopPropagation()}
         >
           <SimpleTooltip content="重绘首帧 (R)">
             <Button
-              variant="secondary"
-              size={compact ? "icon-sm" : "sm"}
+              variant="glass"
+              size="icon-sm"
               onClick={onRetakeKeyframe}
-              className={compact ? undefined : "flex-1 px-2"}
+              className="rounded-full border-transparent bg-transparent shadow-none hover:bg-white/15"
               aria-label="重绘首帧"
             >
-              <Sparkles className="size-3.5 text-amber" strokeWidth={1.5} />
-              {!compact ? <span>重绘首帧</span> : null}
+              <Sparkles className="size-3.5" strokeWidth={1.5} />
             </Button>
           </SimpleTooltip>
 
-          <SimpleTooltip content="转视频">
+          <SimpleTooltip content="生成视频">
             <Button
-              variant="secondary"
-              size={compact ? "icon-sm" : "sm"}
+              variant="glass"
+              size="icon-sm"
               onClick={onGenerateVideo}
-              className={compact ? undefined : "flex-1 px-2"}
+              className="rounded-full border-transparent bg-transparent shadow-none hover:bg-white/15"
               aria-label="转视频"
             >
-              <Film className="size-3.5 text-info" strokeWidth={1.5} />
-              {!compact ? <span>转视频</span> : null}
+              <Film className="size-3.5" strokeWidth={1.5} />
             </Button>
           </SimpleTooltip>
 
           <SimpleTooltip content={shot.locked ? "解锁镜头 (L)" : "锁镜 (L)"}>
             <Button
-              variant="secondary"
+              variant="glass"
               size="icon-sm"
               onClick={onToggleLock}
-              className={
-                shot.locked
-                  ? "border-amber/40 bg-amber-soft text-amber hover:bg-amber-soft"
-                  : undefined
-              }
+              className={`rounded-full border-transparent bg-transparent shadow-none hover:bg-white/15 ${
+                shot.locked ? "text-amber" : ""
+              }`}
               aria-label={shot.locked ? "解锁镜头" : "锁镜"}
             >
               {shot.locked ? (
@@ -212,36 +204,36 @@ export function ShotCard({
 
           <SimpleTooltip content="版本对比">
             <Button
-              variant="secondary"
+              variant="glass"
               size="icon-sm"
               onClick={onOpenCompare}
+              className="rounded-full border-transparent bg-transparent shadow-none hover:bg-white/15"
               aria-label="版本对比"
             >
               <GitCompare className="size-3.5" strokeWidth={1.5} />
             </Button>
           </SimpleTooltip>
+
+          {onOpenTheater ? (
+            <SimpleTooltip content="影院预演">
+              <Button
+                variant="glass"
+                size="icon-sm"
+                onClick={onOpenTheater}
+                className="rounded-full border-transparent bg-transparent shadow-none hover:bg-white/15"
+                aria-label="影院预演"
+              >
+                <Maximize2 className="size-3.5" strokeWidth={1.5} />
+              </Button>
+            </SimpleTooltip>
+          ) : null}
         </div>
       </div>
 
-      {/* Metadata Strip — smoothly hidden at 5-6 col density while keeping thumbnail intact */}
+      {/* Editorial Card Body — hidden at 5-6 col density while keeping thumbnail intact */}
       {!compact ? (
-        <div className="p-3 flex flex-col gap-1.5 flex-1">
-          {boundCharacters.length > 0 ? (
-            <div className="flex flex-wrap items-center gap-1">
-              {boundCharacters.slice(0, 3).map((char) => (
-                <Badge key={char.id} variant="neutral" className="max-w-[96px] truncate">
-                  {char.name}
-                </Badge>
-              ))}
-              {boundCharacters.length > 3 ? (
-                <Badge variant="outline" className="font-mono tabular-nums">
-                  +{boundCharacters.length - 3}
-                </Badge>
-              ) : null}
-            </div>
-          ) : null}
-
-          <p className="text-xs text-ink leading-snug line-clamp-2">
+        <div className="p-3.5 flex flex-col gap-1.5 flex-1">
+          <p className="text-sm text-ink leading-snug line-clamp-2">
             {shot.sceneDescription || shot.title || "暂无画面描述"}
           </p>
 
@@ -249,6 +241,31 @@ export function ShotCard({
             <p className="text-xs text-muted leading-snug line-clamp-1">
               “{shot.dialogue}”
             </p>
+          ) : null}
+
+          {boundCharacters.length > 0 || isDryRun ? (
+            <div className="mt-auto pt-1 flex items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 min-w-0">
+                {boundCharacters.slice(0, 3).map((char) => (
+                  <span
+                    key={char.id}
+                    className="inline-flex items-center gap-1.5 max-w-[96px] text-xs text-muted"
+                  >
+                    <span className="size-1.5 rounded-full bg-amber/80 shrink-0" />
+                    <span className="truncate">{char.name}</span>
+                  </span>
+                ))}
+                {boundCharacters.length > 3 ? (
+                  <span className="font-mono text-xs text-subtle tabular-nums">
+                    +{boundCharacters.length - 3}
+                  </span>
+                ) : null}
+              </div>
+
+              {isDryRun ? (
+                <span className="font-mono text-xs text-subtle shrink-0">[DRY-RUN]</span>
+              ) : null}
+            </div>
           ) : null}
         </div>
       ) : null}

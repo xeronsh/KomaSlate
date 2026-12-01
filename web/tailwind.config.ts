@@ -8,11 +8,14 @@ export default {
         ground: "var(--ks-ground)",
         surface: {
           DEFAULT: "var(--ks-surface)",
+          elevated: "var(--ks-surface-elevated)",
           hover: "var(--ks-surface-hover)",
         },
+        "dock-bg": "var(--ks-dock-bg)",
         sunken: "var(--ks-sunken)",
         hairline: "var(--ks-hairline)",
         "border-strong": "var(--ks-border-strong)",
+        specular: "var(--ks-specular)",
         ink: "var(--ks-ink)",
         muted: "var(--ks-muted)",
         subtle: "var(--ks-subtle)",
@@ -68,6 +71,8 @@ export default {
       boxShadow: {
         popover: "var(--ks-shadow-popover)",
         modal: "var(--ks-shadow-modal)",
+        specular: "inset 0 1px 0 var(--ks-specular)",
+        dock: "0 16px 40px -8px rgba(0,0,0,0.55), 0 0 0 1px var(--ks-border-strong)",
       },
       transitionTimingFunction: {
         craft: "cubic-bezier(0.22, 1, 0.36, 1)",

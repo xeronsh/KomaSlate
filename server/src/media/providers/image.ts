@@ -7,7 +7,7 @@ import type {
   ImageGenerateResult,
   ProviderTestResult,
 } from "../contract.js";
-import { aspectRatioDimensions, LocalFfmpegService } from "../ffmpeg.js";
+import { aspectRatioDimensions, buildCinemaSlatePng, LocalFfmpegService } from "../ffmpeg.js";
 import { downloadSafeUrl, extFromMimeType, sniffMediaMime, type LocalMediaStore } from "../store.js";
 
 function joinUrl(baseUrl: string, path: string): string {
@@ -101,15 +101,16 @@ export class LocalImageAdapter implements ImageAdapter {
 
   async generateImage(config: ProviderConfig, req: ImageGenerateRequest): Promise<ImageGenerateResult> {
     if (config.dryRun) {
-      req.onProgress?.(25, "Generating dry-run slate image...");
+      if (req.signal?.aborted) {
+        throw new Error("Dry-run image generation aborted");
+      }
+      req.onProgress?.(25, "Generating dry-run cinema plate...");
       const dims = aspectRatioDimensions(req.aspectRatio, "image");
-      const buf = await this.ffmpeg.generateDryRunImage({
-        width: dims.width,
-        height: dims.height,
-        title: req.filenameHint || "Keyframe",
-        subtitle: req.prompt.slice(0, 48),
-        signal: req.signal,
-      });
+      const buf = buildCinemaSlatePng(
+        dims.width,
+        dims.height,
+        `${req.filenameHint || "slate"}|${req.prompt.slice(0, 64)}`,
+      );
       const asset = await this.saveGeneratedBytes(req, buf, "image/png");
       await this.store.generateThumbnail(asset.relativePath);
       req.onProgress?.(100, "Dry-run image ready");

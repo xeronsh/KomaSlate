@@ -1,5 +1,11 @@
-import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import { GripVertical, History, RotateCcw } from "lucide-react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+} from "react";
+import { ArrowLeftRight, History, RotateCcw } from "lucide-react";
 import type { AspectRatio, EntityVersion } from "@komaslate/shared";
 import { aspectRatioCss, mediaUrl } from "../lib/timecode";
 import {
@@ -26,9 +32,40 @@ interface VersionCompareProps {
   restoring?: boolean;
 }
 
+interface DiffToken {
+  text: string;
+  kind: "same" | "removed" | "added";
+}
+
 function readSnapshotString(snapshot: Record<string, unknown>, key: string): string {
   const val = snapshot[key];
   return typeof val === "string" ? val : val != null ? String(val) : "";
+}
+
+function diffPromptTokens(textA: string, textB: string): {
+  tokensA: DiffToken[];
+  tokensB: DiffToken[];
+  changed: boolean;
+} {
+  const wordsA = textA.trim() ? textA.trim().split(/\s+/) : [];
+  const wordsB = textB.trim() ? textB.trim().split(/\s+/) : [];
+  const setA = new Set(wordsA);
+  const setB = new Set(wordsB);
+
+  const tokensA: DiffToken[] = wordsA.map((w) => ({
+    text: w,
+    kind: setB.has(w) ? "same" : "removed",
+  }));
+  const tokensB: DiffToken[] = wordsB.map((w) => ({
+    text: w,
+    kind: setA.has(w) ? "same" : "added",
+  }));
+  const changed =
+    textA.trim() !== textB.trim() ||
+    tokensA.some((t) => t.kind !== "same") ||
+    tokensB.some((t) => t.kind !== "same");
+
+  return { tokensA, tokensB, changed };
 }
 
 export function VersionCompare({
@@ -111,13 +148,15 @@ export function VersionCompare({
   const promptB = readSnapshotString(versionB.snapshot, "visualPrompt");
   const seedA = readSnapshotString(versionA.snapshot, "seed") || "随机";
   const seedB = readSnapshotString(versionB.snapshot, "seed") || "随机";
+  const seedChanged = seedA !== seedB;
+  const promptDiff = diffPromptTokens(promptA, promptB);
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-5">
       {/* Version Selectors */}
-      <div className="grid grid-cols-2 gap-2.5">
-        <div className="flex flex-col gap-1">
-          <span className="text-xs text-muted">A 版本（底层）</span>
+      <div className="grid grid-cols-2 gap-3">
+        <div className="flex flex-col gap-1.5">
+          <span className="text-xs font-medium text-muted">A 版本（底层）</span>
           <Select value={versionA.id} onValueChange={setLeftId}>
             <SelectTrigger size="sm" className="font-mono tabular-nums">
               <SelectValue />
@@ -133,8 +172,8 @@ export function VersionCompare({
           </Select>
         </div>
 
-        <div className="flex flex-col gap-1">
-          <span className="text-xs text-muted">B 版本（顶层）</span>
+        <div className="flex flex-col gap-1.5">
+          <span className="text-xs font-medium text-muted">B 版本（顶层）</span>
           <Select value={versionB.id} onValueChange={setRightId}>
             <SelectTrigger size="sm" className="font-mono tabular-nums">
               <SelectValue />
@@ -158,25 +197,25 @@ export function VersionCompare({
           <TabsTrigger value="side-by-side">并排对比</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="wipe" className="flex flex-col gap-2.5">
+        <TabsContent value="wipe" className="flex flex-col gap-3">
           <div
             ref={wipeContainerRef}
             onPointerDown={handlePointerDown}
             onPointerMove={handlePointerMove}
             onPointerUp={handlePointerUp}
             onPointerCancel={handlePointerUp}
-            className="relative w-full rounded-md border border-hairline bg-sunken overflow-hidden select-none cursor-ew-resize touch-none"
+            className="relative w-full rounded-md border border-hairline overflow-hidden bg-sunken shadow-specular select-none cursor-ew-resize touch-none"
             style={{ aspectRatio: aspectRatioCss(aspectRatio) }}
           >
             {imgA ? (
               <img
                 src={imgA}
                 alt={`v${versionA.versionNumber}`}
-                className="absolute inset-0 w-full h-full object-cover pointer-events-none"
+                className="absolute inset-0 h-full w-full object-cover pointer-events-none"
               />
             ) : (
               <div className="absolute inset-0 flex items-center justify-center text-xs text-muted">
-                A 版本无图像
+                v{versionA.versionNumber} 无图像
               </div>
             )}
 
@@ -184,33 +223,32 @@ export function VersionCompare({
               <img
                 src={imgB}
                 alt={`v${versionB.versionNumber}`}
-                className="absolute inset-0 w-full h-full object-cover pointer-events-none"
+                className="absolute inset-0 h-full w-full object-cover pointer-events-none"
                 style={{ clipPath: `inset(0 ${100 - wipePercent}% 0 0)` }}
               />
             ) : null}
 
-            {/* Tactile Amber Drag-Wipe Divider */}
+            {/* Tactile Amber Vertical Divider + ↔ Handle */}
             <div
               className="absolute inset-y-0 w-0.5 bg-amber pointer-events-none"
               style={{ left: `${wipePercent}%` }}
             >
-              <div className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 inline-flex items-center gap-0.5 rounded-sm bg-amber px-1.5 py-1 text-xs font-mono font-semibold text-amber-ink shadow-popover tabular-nums">
-                <GripVertical className="size-3.5" strokeWidth={1.5} />
-                <span>A|B</span>
+              <div className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 inline-flex h-7 w-7 items-center justify-center rounded-full border border-amber-ink/20 bg-amber text-amber-ink shadow-dock">
+                <ArrowLeftRight className="size-3.5" strokeWidth={1.5} />
               </div>
             </div>
 
             <Badge
-              variant="neutral"
-              className="absolute top-2 left-2 bg-ground/85 font-mono tabular-nums pointer-events-none"
+              variant="amber"
+              className="absolute top-2.5 left-2.5 bg-dock-bg backdrop-blur-md font-mono tabular-nums pointer-events-none"
             >
-              B · v{versionB.versionNumber}
+              v{versionB.versionNumber}
             </Badge>
             <Badge
               variant="neutral"
-              className="absolute top-2 right-2 bg-ground/85 font-mono tabular-nums pointer-events-none"
+              className="absolute top-2.5 right-2.5 bg-dock-bg backdrop-blur-md font-mono tabular-nums pointer-events-none"
             >
-              A · v{versionA.versionNumber}
+              v{versionA.versionNumber}
             </Badge>
           </div>
 
@@ -224,124 +262,195 @@ export function VersionCompare({
               onValueChange={([val]) => setWipePercent(val ?? 50)}
               className="flex-1"
             />
-            <span className="font-mono text-xs text-muted tabular-nums w-10 text-right">
+            <span className="w-10 text-right font-mono text-xs text-muted tabular-nums">
               {wipePercent}%
             </span>
           </div>
         </TabsContent>
 
         <TabsContent value="side-by-side">
-          <div className="grid grid-cols-2 gap-2.5">
-            <div className="flex flex-col gap-1.5">
+          <div className="grid grid-cols-2 gap-3">
+            <div className="flex flex-col gap-2">
               <div
-                className="relative w-full rounded-md border border-hairline bg-sunken overflow-hidden"
+                className="relative w-full rounded-md border border-hairline bg-sunken overflow-hidden shadow-specular"
                 style={{ aspectRatio: aspectRatioCss(aspectRatio) }}
               >
                 {imgA ? (
                   <img
                     src={imgA}
                     alt={`v${versionA.versionNumber}`}
-                    className="w-full h-full object-cover"
+                    className="h-full w-full object-cover"
                   />
                 ) : (
-                  <div className="w-full h-full flex items-center justify-center text-xs text-muted">
-                    A 版本无图像
+                  <div className="flex h-full w-full items-center justify-center text-xs text-muted">
+                    v{versionA.versionNumber} 无图像
                   </div>
                 )}
               </div>
               <Badge variant="neutral" className="w-fit font-mono tabular-nums">
-                A · v{versionA.versionNumber}
+                v{versionA.versionNumber}
               </Badge>
             </div>
 
-            <div className="flex flex-col gap-1.5">
+            <div className="flex flex-col gap-2">
               <div
-                className="relative w-full rounded-md border border-hairline bg-sunken overflow-hidden"
+                className="relative w-full rounded-md border border-hairline bg-sunken overflow-hidden shadow-specular"
                 style={{ aspectRatio: aspectRatioCss(aspectRatio) }}
               >
                 {imgB ? (
                   <img
                     src={imgB}
                     alt={`v${versionB.versionNumber}`}
-                    className="w-full h-full object-cover"
+                    className="h-full w-full object-cover"
                   />
                 ) : (
-                  <div className="w-full h-full flex items-center justify-center text-xs text-muted">
-                    B 版本无图像
+                  <div className="flex h-full w-full items-center justify-center text-xs text-muted">
+                    v{versionB.versionNumber} 无图像
                   </div>
                 )}
               </div>
               <Badge variant="amber" className="w-fit font-mono tabular-nums">
-                B · v{versionB.versionNumber}
+                v{versionB.versionNumber}
               </Badge>
             </div>
           </div>
         </TabsContent>
       </Tabs>
 
-      {/* Prompt & Seed Diff */}
-      <div className="rounded-md border border-hairline bg-sunken p-3 flex flex-col gap-2 text-xs">
-        <div className="flex items-center justify-between font-mono tabular-nums text-muted">
+      {/* Highlighted Prompt & Seed Diff Summary */}
+      <div className="rounded-md border border-hairline bg-sunken p-3.5 shadow-specular flex flex-col gap-2.5 text-xs">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-sm font-medium text-ink">参数与提示词差异</span>
+          <div className="flex items-center gap-1.5">
+            {seedChanged ? (
+              <Badge variant="amber" className="font-mono tabular-nums">
+                Seed 变更
+              </Badge>
+            ) : (
+              <Badge variant="neutral" className="font-mono tabular-nums">
+                Seed 一致
+              </Badge>
+            )}
+            {promptDiff.changed ? (
+              <Badge variant="amber">提示词变更</Badge>
+            ) : (
+              <Badge variant="neutral">提示词一致</Badge>
+            )}
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between rounded-md bg-surface px-2.5 py-1.5 font-mono tabular-nums text-muted">
           <span>
-            Seed A: <strong className="text-ink">{seedA}</strong>
+            v{versionA.versionNumber} Seed:{" "}
+            <strong className={seedChanged ? "text-amber" : "text-ink"}>{seedA}</strong>
           </span>
           <span>
-            Seed B: <strong className="text-ink">{seedB}</strong>
+            v{versionB.versionNumber} Seed:{" "}
+            <strong className={seedChanged ? "text-amber" : "text-ink"}>{seedB}</strong>
           </span>
         </div>
 
-        <div className="grid grid-cols-1 gap-1.5">
-          <div className="p-2 rounded-md bg-surface border border-hairline">
-            <span className="font-mono tabular-nums text-muted">
-              A v{versionA.versionNumber}:{" "}
+        <div className="flex flex-col gap-2">
+          <div className="rounded-md bg-surface px-2.5 py-2 leading-relaxed">
+            <span className="mr-1.5 font-mono tabular-nums text-muted">
+              v{versionA.versionNumber}:
             </span>
-            <span className="text-ink">{promptA || "（无提示词记录）"}</span>
+            {promptDiff.tokensA.length === 0 ? (
+              <span className="text-subtle">（无提示词记录）</span>
+            ) : (
+              <span className="font-mono">
+                {promptDiff.tokensA.map((tok, i) => (
+                  <span
+                    key={`${tok.text}-${i}`}
+                    className={
+                      tok.kind === "removed"
+                        ? "rounded-sm bg-error/15 px-0.5 text-error"
+                        : "text-ink"
+                    }
+                  >
+                    {tok.text}{" "}
+                  </span>
+                ))}
+              </span>
+            )}
           </div>
-          <div className="p-2 rounded-md bg-surface border border-hairline">
-            <span className="font-mono tabular-nums text-muted">
-              B v{versionB.versionNumber}:{" "}
+
+          <div className="rounded-md bg-surface px-2.5 py-2 leading-relaxed">
+            <span className="mr-1.5 font-mono tabular-nums text-muted">
+              v{versionB.versionNumber}:
             </span>
-            <span className="text-ink">{promptB || "（无提示词记录）"}</span>
+            {promptDiff.tokensB.length === 0 ? (
+              <span className="text-subtle">（无提示词记录）</span>
+            ) : (
+              <span className="font-mono">
+                {promptDiff.tokensB.map((tok, i) => (
+                  <span
+                    key={`${tok.text}-${i}`}
+                    className={
+                      tok.kind === "added"
+                        ? "rounded-sm bg-amber-soft px-0.5 text-amber"
+                        : "text-ink"
+                    }
+                  >
+                    {tok.text}{" "}
+                  </span>
+                ))}
+              </span>
+            )}
           </div>
         </div>
       </div>
 
       <Separator />
 
-      {/* Version List with 1-Click Restore */}
-      <div className="flex flex-col gap-2">
-        <div className="flex items-center gap-2">
-          <h4 className="text-xs font-medium text-muted">全部历史版本</h4>
-          <Badge variant="neutral" className="font-mono tabular-nums">
-            {sorted.length}
-          </Badge>
+      {/* Version List with 1-Click Primary Restore */}
+      <div className="flex flex-col gap-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <h4 className="text-sm font-medium text-ink">全部历史版本</h4>
+            <Badge variant="neutral" className="font-mono tabular-nums">
+              {sorted.length}
+            </Badge>
+          </div>
+          <Button
+            variant="primary"
+            size="sm"
+            disabled={restoring}
+            onClick={() => onRestore(versionB.id)}
+          >
+            <RotateCcw className="size-3.5" strokeWidth={1.5} />
+            <span className="tabular-nums">恢复 v{versionB.versionNumber}</span>
+          </Button>
         </div>
-        <div className="flex flex-col gap-1.5">
+
+        <div className="flex flex-col gap-2">
           {sorted.map((v) => (
             <div
               key={v.id}
-              className="flex items-center justify-between gap-2 px-3 py-2 rounded-md border border-hairline bg-sunken"
+              className="flex items-center justify-between gap-3 rounded-md border border-hairline bg-sunken px-3 py-2.5 shadow-specular"
             >
               <div className="min-w-0 flex flex-col gap-0.5">
                 <div className="flex items-center gap-2 text-xs">
                   <Badge variant="amber" className="font-mono tabular-nums">
                     v{v.versionNumber}
                   </Badge>
-                  <span className="text-ink truncate">{v.label || "版本快照"}</span>
+                  <span className="truncate font-medium text-ink">
+                    {v.label || "版本快照"}
+                  </span>
                 </div>
-                <div className="text-xs font-mono tabular-nums text-muted">
+                <div className="font-mono text-xs tabular-nums text-muted">
                   {new Date(v.createdAt).toLocaleString("zh-CN")}
                 </div>
               </div>
 
               <Button
-                variant="secondary"
+                variant="primary"
                 size="sm"
                 disabled={restoring}
                 onClick={() => onRestore(v.id)}
                 className="shrink-0"
               >
-                <RotateCcw className="size-3.5 text-amber" strokeWidth={1.5} />
+                <RotateCcw className="size-3.5" strokeWidth={1.5} />
                 <span>恢复</span>
               </Button>
             </div>

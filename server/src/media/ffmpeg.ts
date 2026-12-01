@@ -15,13 +15,57 @@ import type { LocalMediaStore } from "./store.js";
 
 const execFileAsync = promisify(execFile);
 
-const SLATE_PALETTE = [
-  "0x131722",
-  "0x1b192e",
-  "0x162229",
-  "0x1f1a24",
-  "0x13241e",
-  "0x241c16",
+interface CinemaMood {
+  name: string;
+  top: [number, number, number];
+  bottom: [number, number, number];
+  glow: [number, number, number];
+  secondary: [number, number, number];
+}
+
+const CINEMA_SLATE_MOODS: CinemaMood[] = [
+  {
+    name: "Midnight Teal-Amber Noir",
+    top: [11, 24, 34],
+    bottom: [8, 11, 16],
+    glow: [235, 148, 38],
+    secondary: [24, 96, 112],
+  },
+  {
+    name: "Neon Rain Indigo",
+    top: [18, 20, 48],
+    bottom: [9, 10, 18],
+    glow: [72, 168, 248],
+    secondary: [118, 76, 208],
+  },
+  {
+    name: "Golden Dusk Slate",
+    top: [34, 24, 18],
+    bottom: [13, 14, 19],
+    glow: [245, 166, 56],
+    secondary: [110, 68, 46],
+  },
+  {
+    name: "Deep Emerald Cinema",
+    top: [12, 30, 26],
+    bottom: [8, 12, 12],
+    glow: [36, 188, 138],
+    secondary: [24, 82, 74],
+  },
+  {
+    name: "Crimson Noir",
+    top: [34, 14, 22],
+    bottom: [11, 9, 14],
+    glow: [224, 62, 92],
+    secondary: [94, 32, 58],
+  },
+  {
+    name: "Warm Film Sepia",
+    top: [34, 27, 20],
+    bottom: [12, 10, 9],
+    glow: [240, 192, 108],
+    secondary: [98, 74, 48],
+  },
 ];
 
 export function aspectRatioDimensions(
@@ -54,18 +98,6 @@ export function aspectRatioDimensions(
   }
 }
 
-function escapeDrawtext(value: string): string {
-  return value
-    .replace(/[^\x20-\x7E]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim()
-    .slice(0, 64)
-    .replaceAll("\\", "\\\\")
-    .replaceAll("'", "\\'")
-    .replaceAll(":", "\\:")
-    .replaceAll("%", "\\%");
-}
-
 function escapeFilterPath(path: string): string {
   return path
     .replaceAll("\\", "/")
@@ -94,33 +126,11 @@ function pngChunk(type: string, data: Buffer): Buffer {
   return Buffer.concat([len, crcInput, crcBuf]);
 }
 
-/** Pure-Node fallback solid PNG generator so dry-run works even without ffmpeg/libfreetype. */
-export function buildSolidPng(width: number, height: number, rgb: [number, number, number] = [24, 28, 42]): Buffer {
-  const w = Math.max(16, Math.min(2048, width));
-  const h = Math.max(16, Math.min(2048, height));
-  const rowSize = 1 + w * 3;
-  const raw = Buffer.alloc(rowSize * h);
-  for (let y = 0; y < h; y += 1) {
-    const rowStart = y * rowSize;
-    raw[rowStart] = 0; // Filter type 0 (None)
-    const isBorder = y < 4 || y >= h - 4;
-    for (let x = 0; x < w; x += 1) {
-      const idx = rowStart + 1 + x * 3;
-      if (isBorder || x < 4 || x >= w - 4) {
-        raw[idx] = 245;
-        raw[idx + 1] = 158;
-        raw[idx + 2] = 11;
-      } else {
-        raw[idx] = rgb[0];
-        raw[idx + 1] = rgb[1];
-        raw[idx + 2] = rgb[2];
-      }
-    }
-  }
-
+/** Encode an RGB raw pixel buffer (filter byte 0 per row) into a PNG Buffer. */
+function encodeRgbPng(width: number, height: number, raw: Buffer): Buffer {
   const ihdr = Buffer.alloc(13);
-  ihdr.writeUInt32BE(w, 0);
-  ihdr.writeUInt32BE(h, 4);
+  ihdr.writeUInt32BE(width, 0);
+  ihdr.writeUInt32BE(height, 4);
   ihdr[8] = 8; // bit depth
   ihdr[9] = 2; // RGB
   ihdr[10] = 0;
@@ -130,9 +140,166 @@ export function buildSolidPng(width: number, height: number, rgb: [number, numbe
   return Buffer.concat([
     Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
     pngChunk("IHDR", ihdr),
-    pngChunk("IDAT", deflateSync(raw)),
+    pngChunk("IDAT", deflateSync(raw, { level: 3 })),
     pngChunk("IEND", Buffer.alloc(0)),
   ]);
+}
+
+/**
+ * Pure-Node cinematic storyboard plate PNG generator with smooth 2-tone lighting
+ * mood gradients, radial key-light glow, 1px rule-of-thirds composition hairlines,
+ * and subtle corner crop ticks.
+ */
+export function buildCinemaSlatePng(width: number, height: number, seedKey = "slate"): Buffer {
+  const w = Math.max(16, Math.min(2048, Math.round(width)));
+  const h = Math.max(16, Math.min(2048, Math.round(height)));
+  const digest = createHash("sha1").update(seedKey || "slate").digest();
+  const mood = CINEMA_SLATE_MOODS[digest[0]! % CINEMA_SLATE_MOODS.length]!;
+
+  const anchorLeft = (digest[1]! & 1) === 0;
+  const anchorTop = (digest[2]! & 1) === 0;
+  const lightX = ((anchorLeft ? 0.30 : 0.70) + ((digest[3]! / 255) - 0.5) * 0.12) * w;
+  const lightY = ((anchorTop ? 0.32 : 0.60) + ((digest[4]! / 255) - 0.5) * 0.10) * h;
+  const secX = ((anchorLeft ? 0.74 : 0.26) + ((digest[5]! / 255) - 0.5) * 0.10) * w;
+  const secY = ((anchorTop ? 0.72 : 0.28) + ((digest[6]! / 255) - 0.5) * 0.10) * h;
+  const gradTilt = ((digest[7]! / 255) - 0.5) * 0.26;
+
+  const maxDim = Math.max(w, h);
+  const minDim = Math.min(w, h);
+  const keyRadius = maxDim * 0.58;
+  const keyRadius2 = keyRadius * keyRadius;
+  const secRadius = maxDim * 0.68;
+  const secRadius2 = secRadius * secRadius;
+
+  // Rule-of-thirds lines and subtle camera frame guides
+  const thirdX1 = Math.round(w / 3);
+  const thirdX2 = Math.round((2 * w) / 3);
+  const thirdY1 = Math.round(h / 3);
+  const thirdY2 = Math.round((2 * h) / 3);
+  const centerX = Math.floor(w / 2);
+  const centerY = Math.floor(h / 2);
+  const inset = Math.max(10, Math.round(minDim * 0.045));
+  const arm = Math.max(8, Math.round(minDim * 0.035));
+  const rightCrop = w - 1 - inset;
+  const bottomCrop = h - 1 - inset;
+
+  const [tr, tg, tb] = mood.top;
+  const [br, bg, bb] = mood.bottom;
+  const [gr, gg, gb] = mood.glow;
+  const [sr, sg, sb] = mood.secondary;
+
+  const rowSize = 1 + w * 3;
+  const raw = Buffer.allocUnsafe(rowSize * h);
+  const invW = 1 / w;
+  const invH = 1 / h;
+
+  for (let y = 0; y < h; y += 1) {
+    const rowStart = y * rowSize;
+    raw[rowStart] = 0; // Filter type 0 (None)
+    const ny = y * invH;
+    const vy = (ny - 0.5) * 2;
+    const vy2 = vy * vy * 0.5;
+    const dyKey = y - lightY;
+    const dyKey2 = dyKey * dyKey;
+    const dySec = y - secY;
+    const dySec2 = dySec * dySec;
+    const isThirdY = y === thirdY1 || y === thirdY2;
+    const isTopCropY = y === inset;
+    const isBottomCropY = y === bottomCrop;
+    const inTopArmY = y >= inset && y < inset + arm;
+    const inBottomArmY = y <= bottomCrop && y > bottomCrop - arm;
+    const isCenterY = y === centerY;
+    const inCrossY = Math.abs(y - centerY) <= 5;
+
+    for (let x = 0; x < w; x += 1) {
+      const nx = x * invW;
+      let t = ny * 0.82 + nx * 0.18 + gradTilt * (nx - 0.5);
+      if (t < 0) t = 0;
+      else if (t > 1) t = 1;
+
+      let r = tr + (br - tr) * t;
+      let g = tg + (bg - tg) * t;
+      let b = tb + (bb - tb) * t;
+
+      const dxKey = x - lightX;
+      const d2Key = dxKey * dxKey + dyKey2;
+      if (d2Key < keyRadius2) {
+        const u = 1 - d2Key / keyRadius2;
+        const wKey = 0.24 * u * u;
+        r += (gr - r) * wKey;
+        g += (gg - g) * wKey;
+        b += (gb - b) * wKey;
+      }
+
+      const dxSec = x - secX;
+      const d2Sec = dxSec * dxSec + dySec2;
+      if (d2Sec < secRadius2) {
+        const u2 = 1 - d2Sec / secRadius2;
+        const wSec = 0.12 * u2 * u2;
+        r += (sr - r) * wSec;
+        g += (sg - g) * wSec;
+        b += (sb - b) * wSec;
+      }
+
+      // Soft darkroom edge vignette
+      const vx = (nx - 0.5) * 2;
+      const vig = 1 - 0.20 * (vx * vx * 0.5 + vy2);
+      r *= vig;
+      g *= vig;
+      b *= vig;
+
+      // Delicate 1px rule-of-thirds composition hairlines & corner crop ticks
+      let overlayAlpha = 0;
+      if (x === thirdX1 || x === thirdX2 || isThirdY) {
+        overlayAlpha = 0.065;
+      }
+      if ((isCenterY && Math.abs(x - centerX) <= 5) || (x === centerX && inCrossY)) {
+        overlayAlpha = Math.max(overlayAlpha, 0.14);
+      }
+      const inLeftArmX = x >= inset && x < inset + arm;
+      const inRightArmX = x <= rightCrop && x > rightCrop - arm;
+      const isLeftCropX = x === inset;
+      const isRightCropX = x === rightCrop;
+      if (
+        ((isTopCropY || isBottomCropY) && (inLeftArmX || inRightArmX)) ||
+        ((isLeftCropX || isRightCropX) && (inTopArmY || inBottomArmY))
+      ) {
+        overlayAlpha = 0.24;
+      }
+
+      if (overlayAlpha > 0) {
+        r = r + (255 - r) * overlayAlpha;
+        g = g + (255 - g) * overlayAlpha;
+        b = b + (255 - b) * overlayAlpha;
+      }
+
+      const idx = rowStart + 1 + x * 3;
+      raw[idx] = r < 0 ? 0 : r > 255 ? 255 : r | 0;
+      raw[idx + 1] = g < 0 ? 0 : g > 255 ? 255 : g | 0;
+      raw[idx + 2] = b < 0 ? 0 : b > 255 ? 255 : b | 0;
+    }
+  }
+
+  return encodeRgbPng(w, h, raw);
+}
+
+/** Pure-Node fallback PNG generator kept for compatibility with existing exports. */
+export function buildSolidPng(width: number, height: number, rgb: [number, number, number] = [17, 18, 22]): Buffer {
+  const w = Math.max(16, Math.min(2048, width));
+  const h = Math.max(16, Math.min(2048, height));
+  const rowSize = 1 + w * 3;
+  const raw = Buffer.alloc(rowSize * h);
+  for (let y = 0; y < h; y += 1) {
+    const rowStart = y * rowSize;
+    raw[rowStart] = 0; // Filter type 0 (None)
+    for (let x = 0; x < w; x += 1) {
+      const idx = rowStart + 1 + x * 3;
+      raw[idx] = rgb[0];
+      raw[idx + 1] = rgb[1];
+      raw[idx + 2] = rgb[2];
+    }
+  }
+  return encodeRgbPng(w, h, raw);
 }
 
 /** Pure-Node fallback PCM WAV generator (16-bit mono 22050 Hz soft chime/silence). */
@@ -221,70 +388,11 @@ export class LocalFfmpegService implements FfmpegService {
     subtitle?: string;
     signal?: AbortSignal;
   }): Promise<Buffer> {
-    const digest = Number.parseInt(createHash("sha1").update(opts.title).digest("hex").slice(0, 8), 16);
-    const bgColor = SLATE_PALETTE[digest % SLATE_PALETTE.length]!;
-    const workDir = mkdtempSync(join(tmpdir(), "komaslate-dry-img-"));
-    const outPath = join(workDir, "slate.png");
-    const safeTitle = escapeDrawtext(opts.title || "Slate");
-    const safeSub = escapeDrawtext(opts.subtitle || "Simulated Keyframe");
-
-    try {
-      const drawFilters = [
-        `drawbox=x=16:y=16:w=iw-32:h=ih-32:color=0xf59e0b@0.45:t=2`,
-        `drawtext=text='[DRY-RUN]':fontcolor=0xf59e0b:fontsize=34:x=(w-text_w)/2:y=h*0.36`,
-        `drawtext=text='${safeTitle}':fontcolor=white:fontsize=24:x=(w-text_w)/2:y=h*0.48`,
-        `drawtext=text='${safeSub}':fontcolor=white@0.72:fontsize=18:x=(w-text_w)/2:y=h*0.58`,
-      ].join(",");
-
-      try {
-        await execFileAsync(
-          "ffmpeg",
-          [
-            "-v",
-            "error",
-            "-y",
-            "-f",
-            "lavfi",
-            "-i",
-            `color=c=${bgColor}:s=${opts.width}x${opts.height}:d=1`,
-            "-vf",
-            drawFilters,
-            "-frames:v",
-            "1",
-            outPath,
-          ],
-          { signal: opts.signal, timeout: 15_000 },
-        );
-        return readFileSync(outPath);
-      } catch (err) {
-        if (opts.signal?.aborted) throw err;
-        try {
-          await execFileAsync(
-            "ffmpeg",
-            [
-              "-v",
-              "error",
-              "-y",
-              "-f",
-              "lavfi",
-              "-i",
-              `color=c=${bgColor}:s=${opts.width}x${opts.height}:d=1`,
-              "-vf",
-              "drawbox=x=12:y=12:w=iw-24:h=ih-24:color=0xf59e0b@0.65:t=3",
-              "-frames:v",
-              "1",
-              outPath,
-            ],
-            { signal: opts.signal, timeout: 15_000 },
-          );
-          return readFileSync(outPath);
-        } catch {
-          return buildSolidPng(opts.width, opts.height);
-        }
-      }
-    } finally {
-      rmSync(workDir, { recursive: true, force: true });
+    if (opts.signal?.aborted) {
+      throw new Error("Dry-run image generation aborted");
     }
+    const seedKey = `${opts.title || "slate"}|${opts.subtitle || ""}`;
+    return buildCinemaSlatePng(opts.width, opts.height, seedKey);
   }
 
   async generateDryRunVideo(opts: {
@@ -297,86 +405,61 @@ export class LocalFfmpegService implements FfmpegService {
     signal?: AbortSignal;
   }): Promise<Buffer> {
     const dur = Math.max(0.5, Math.min(30, opts.durationSec || 3));
-    const digest = Number.parseInt(createHash("sha1").update(opts.title).digest("hex").slice(0, 8), 16);
-    const bgColor = SLATE_PALETTE[digest % SLATE_PALETTE.length]!;
     const workDir = mkdtempSync(join(tmpdir(), "komaslate-dry-vid-"));
     const outPath = join(workDir, "slate.mp4");
-    const safeTitle = escapeDrawtext(opts.title || "Dry-Run Clip");
-    const safeSub = escapeDrawtext(opts.subtitle || `${dur.toFixed(1)}s`);
 
     try {
       const hasFirstFrame = Boolean(opts.firstFrameImagePath && existsSync(this.resolveInputPath(opts.firstFrameImagePath)));
-      const inputArgs = hasFirstFrame
-        ? ["-loop", "1", "-t", dur.toFixed(3), "-i", this.resolveInputPath(opts.firstFrameImagePath!)]
-        : ["-f", "lavfi", "-i", `color=c=${bgColor}:s=${opts.width}x${opts.height}:d=${dur.toFixed(3)}:r=24`];
-
-      const baseScale = `scale=${opts.width}:${opts.height}:force_original_aspect_ratio=decrease,pad=${opts.width}:${opts.height}:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=24`;
-      const drawFilters = [
-        baseScale,
-        `drawtext=text='[DRY-RUN VIDEO]':fontcolor=0xf59e0b:fontsize=30:x=(w-text_w)/2:y=h*0.12`,
-        `drawtext=text='${safeTitle}':fontcolor=white:fontsize=22:x=(w-text_w)/2:y=h*0.80`,
-        `drawtext=text='${safeSub}':fontcolor=white@0.75:fontsize=16:x=(w-text_w)/2:y=h*0.88`,
-      ].join(",");
-
-      const commonOut = [
-        "-shortest",
-        "-c:v",
-        "libx264",
-        "-preset",
-        "ultrafast",
-        "-crf",
-        "26",
-        "-pix_fmt",
-        "yuv420p",
-        "-c:a",
-        "aac",
-        "-b:a",
-        "96k",
-        "-t",
-        dur.toFixed(3),
-        "-movflags",
-        "+faststart",
-        outPath,
-      ];
-
-      try {
-        await execFileAsync(
-          "ffmpeg",
-          [
-            "-v",
-            "error",
-            "-y",
-            ...inputArgs,
-            "-f",
-            "lavfi",
-            "-i",
-            "anullsrc=channel_layout=stereo:sample_rate=44100",
-            "-vf",
-            drawFilters,
-            ...commonOut,
-          ],
-          { signal: opts.signal, timeout: 45_000 },
+      let sourceImagePath: string;
+      if (hasFirstFrame) {
+        sourceImagePath = this.resolveInputPath(opts.firstFrameImagePath!);
+      } else {
+        sourceImagePath = join(workDir, "plate.png");
+        const plateBuf = buildCinemaSlatePng(
+          opts.width,
+          opts.height,
+          `${opts.title || "clip"}|${opts.subtitle || ""}`,
         );
-      } catch (err) {
-        if (opts.signal?.aborted) throw err;
-        await execFileAsync(
-          "ffmpeg",
-          [
-            "-v",
-            "error",
-            "-y",
-            ...inputArgs,
-            "-f",
-            "lavfi",
-            "-i",
-            "anullsrc=channel_layout=stereo:sample_rate=44100",
-            "-vf",
-            baseScale,
-            ...commonOut,
-          ],
-          { signal: opts.signal, timeout: 45_000 },
-        );
+        writeFileSync(sourceImagePath, plateBuf);
       }
+
+      const inputArgs = ["-loop", "1", "-t", dur.toFixed(3), "-i", sourceImagePath];
+      const baseScale = `scale=${opts.width}:${opts.height}:force_original_aspect_ratio=decrease,pad=${opts.width}:${opts.height}:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=24`;
+
+      await execFileAsync(
+        "ffmpeg",
+        [
+          "-v",
+          "error",
+          "-y",
+          ...inputArgs,
+          "-f",
+          "lavfi",
+          "-i",
+          "anullsrc=channel_layout=stereo:sample_rate=44100",
+          "-vf",
+          baseScale,
+          "-shortest",
+          "-c:v",
+          "libx264",
+          "-preset",
+          "ultrafast",
+          "-crf",
+          "26",
+          "-pix_fmt",
+          "yuv420p",
+          "-c:a",
+          "aac",
+          "-b:a",
+          "96k",
+          "-t",
+          dur.toFixed(3),
+          "-movflags",
+          "+faststart",
+          outPath,
+        ],
+        { signal: opts.signal, timeout: 45_000 },
+      );
       return readFileSync(outPath);
     } finally {
       rmSync(workDir, { recursive: true, force: true });

@@ -102,7 +102,7 @@ function CharacterCard({
         upsertJob(res.job as never);
       }
       queryClient.invalidateQueries({ queryKey: ["project", projectId] });
-      toast.success(`正在生成「${character.name}」定妆照`);
+      toast.success(`正在生成「${character.name}」立绘`);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "生成失败");
     }
@@ -143,21 +143,21 @@ function CharacterCard({
 
   return (
     <div
-      className={`rounded-md border bg-sunken p-3 flex flex-col gap-3 ${
-        character.locked ? "border-amber" : "border-hairline"
+      className={`rounded-md border bg-sunken p-4 shadow-specular flex flex-col gap-3.5 ${
+        character.locked ? "border-amber/60" : "border-hairline"
       }`}
     >
+      {/* Avatar Preview + Identity Header */}
       <div className="flex items-start gap-3">
-        {/* Portrait Thumbnail */}
-        <div className="w-20 h-24 rounded-md border border-hairline bg-surface shrink-0 overflow-hidden flex items-center justify-center">
+        <div className="size-16 rounded-full border border-hairline bg-surface shrink-0 overflow-hidden shadow-specular flex items-center justify-center">
           {portraitUrl ? (
             <img
               src={portraitUrl}
               alt={character.name}
-              className="w-full h-full object-cover"
+              className="h-full w-full object-cover"
             />
           ) : (
-            <User className="size-5 text-muted opacity-50" strokeWidth={1.5} />
+            <User className="size-5 text-muted" strokeWidth={1.5} />
           )}
         </div>
 
@@ -169,6 +169,13 @@ function CharacterCard({
               onChange={(e) => setName(e.target.value)}
               className="flex-1 min-w-0 bg-surface font-medium"
             />
+            {character.locked ? (
+              <Badge variant="amber" className="shrink-0">
+                <Lock className="size-3.5" strokeWidth={1.5} />
+                <span>已锁定</span>
+              </Badge>
+            ) : null}
+
             <SimpleTooltip content={character.locked ? "解锁角色" : "锁定角色"}>
               <Button
                 variant={character.locked ? "outline" : "secondary"}
@@ -220,8 +227,11 @@ function CharacterCard({
         </div>
       </div>
 
-      <label className="flex flex-col gap-1">
-        <span className="text-xs text-muted">外貌特征提示词 (Appearance Prompt)</span>
+      <label className="flex flex-col gap-1.5">
+        <div className="flex items-baseline justify-between gap-2">
+          <span className="text-sm font-medium text-ink">外貌特征提示词</span>
+          <span className="font-mono text-xs text-muted">Appearance Prompt</span>
+        </div>
         <Textarea
           rows={2}
           value={visualPrompt}
@@ -230,29 +240,33 @@ function CharacterCard({
         />
       </label>
 
-      {/* Multi-reference image upload slots */}
+      {/* Multi-reference image grid */}
       <div className="flex flex-col gap-2">
-        <div className="flex items-center gap-2">
-          <span className="text-xs text-muted">参考图垫图</span>
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-sm font-medium text-ink">参考垫图</span>
           <Badge variant="neutral" className="font-mono tabular-nums">
-            {character.refImages.length}
+            {character.refImages.length} 张
           </Badge>
-          {character.locked ? <Badge variant="amber">已锁定</Badge> : null}
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+
+        <div className="grid grid-cols-5 gap-2">
           {character.refImages.map((refPath, idx) => {
             const src = mediaUrl(refPath);
             return (
               <div
                 key={`${refPath}-${idx}`}
-                className="group/ref relative w-12 h-12 rounded-md border border-hairline bg-surface overflow-hidden"
+                className="group/ref relative aspect-square rounded-md border border-hairline bg-surface overflow-hidden shadow-specular"
               >
                 {src ? (
-                  <img src={src} alt={`参考图 ${idx + 1}`} className="w-full h-full object-cover" />
+                  <img
+                    src={src}
+                    alt={`参考图 ${idx + 1}`}
+                    className="h-full w-full object-cover"
+                  />
                 ) : null}
                 <SimpleTooltip content="移除参考图">
                   <Button
-                    variant="ghost"
+                    variant="glass"
                     size="icon-sm"
                     onClick={async () => {
                       try {
@@ -264,7 +278,7 @@ function CharacterCard({
                       }
                     }}
                     aria-label="移除参考图"
-                    className="absolute top-0.5 right-0.5 h-5 w-5 rounded-full bg-ground/85 text-ink hover:text-error opacity-0 group-hover/ref:opacity-100"
+                    className="absolute top-1 right-1 h-6 w-6 opacity-0 transition-opacity duration-150 group-hover/ref:opacity-100 focus-visible:opacity-100 hover:text-error"
                   >
                     <X className="size-3.5" strokeWidth={1.5} />
                   </Button>
@@ -286,7 +300,7 @@ function CharacterCard({
               size="md"
               onClick={() => fileInputRef.current?.click()}
               aria-label="上传参考图"
-              className="h-12 w-12 border-dashed bg-surface p-0 text-muted hover:border-amber hover:text-amber"
+              className="aspect-square h-auto w-full border-dashed bg-surface p-0 text-muted hover:border-amber hover:text-amber"
             >
               <ImagePlus className="size-4" strokeWidth={1.5} />
             </Button>
@@ -295,16 +309,16 @@ function CharacterCard({
       </div>
 
       {/* Card Actions */}
-      <div className="flex items-center justify-between gap-2 pt-2 border-t border-hairline">
+      <div className="flex items-center justify-between gap-2 pt-3 border-t border-hairline">
         <div className="flex items-center gap-1.5">
           <Button
             variant="secondary"
             size="sm"
-            onClick={retakePortrait}
-            className="bg-surface"
+            onClick={() => saveChar.mutate()}
+            disabled={saveChar.isPending}
           >
-            <Sparkles className="size-3.5 text-amber" strokeWidth={1.5} />
-            <span>重绘定妆照</span>
+            <Save className="size-3.5" strokeWidth={1.5} />
+            <span>{saveChar.isPending ? "保存中…" : "保存"}</span>
           </Button>
 
           {versions.length > 0 ? (
@@ -322,11 +336,10 @@ function CharacterCard({
         <Button
           variant="primary"
           size="sm"
-          onClick={() => saveChar.mutate()}
-          disabled={saveChar.isPending}
+          onClick={retakePortrait}
         >
-          <Save className="size-3.5" strokeWidth={1.5} />
-          <span>保存</span>
+          <Sparkles className="size-3.5" strokeWidth={1.5} />
+          <span>生成立绘</span>
         </Button>
       </div>
 
@@ -335,10 +348,10 @@ function CharacterCard({
           {versions.map((v) => (
             <div
               key={v.id}
-              className="flex items-center justify-between px-2.5 py-1.5 rounded-md bg-surface border border-hairline text-xs"
+              className="flex items-center justify-between rounded-md border border-hairline bg-surface px-2.5 py-1.5 text-xs shadow-specular"
             >
               <span className="font-mono tabular-nums text-muted">
-                v{v.versionNumber} · {v.label || "定妆照"}
+                v{v.versionNumber} · {v.label || "立绘快照"}
               </span>
               <Button
                 variant="ghost"
@@ -410,22 +423,28 @@ export function CastDrawer({ project, characters }: CastDrawerProps) {
               {characters.length}
             </Badge>
           </div>
-          <SheetDescription className="sr-only">
-            管理全片统一画风提示词与角色定妆照、参考图
+          <SheetDescription className="text-xs text-muted">
+            管理全片统一画风提示词、角色立绘与参考垫图
           </SheetDescription>
         </SheetHeader>
 
         <ScrollArea className="flex-1 min-h-0">
           <div className="p-5 flex flex-col gap-5">
-            {/* Global stylePrompt */}
-            <section className="rounded-md border border-hairline bg-sunken p-3.5 flex flex-col gap-2.5">
+            {/* Global stylePrompt Card */}
+            <section className="rounded-md border border-hairline bg-sunken p-4 shadow-specular flex flex-col gap-3">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-sm font-medium text-ink">全片统一画风提示词</span>
+                <div>
+                  <h3 className="text-sm font-medium text-ink">全片统一画风提示词</h3>
+                  <p className="text-xs text-muted mt-0.5">
+                    自动注入所有分镜首帧与角色立绘生成提示词
+                  </p>
+                </div>
                 <Button
                   variant="primary"
                   size="sm"
                   onClick={() => saveStyle.mutate()}
                   disabled={saveStyle.isPending}
+                  className="shrink-0"
                 >
                   <Save className="size-3.5" strokeWidth={1.5} />
                   <span>保存画风</span>
@@ -441,8 +460,8 @@ export function CastDrawer({ project, characters }: CastDrawerProps) {
             </section>
 
             {/* Add Character */}
-            <section className="rounded-md border border-dashed border-hairline p-3.5 flex flex-col gap-2.5">
-              <span className="text-xs font-medium text-muted">新增角色</span>
+            <section className="rounded-md border border-dashed border-hairline bg-surface-elevated/40 p-4 flex flex-col gap-2.5">
+              <span className="text-sm font-medium text-ink">新增角色</span>
               <div className="flex gap-2">
                 <Input
                   value={newName}
@@ -476,10 +495,10 @@ export function CastDrawer({ project, characters }: CastDrawerProps) {
               <EmptyState
                 icon={<User className="size-5" strokeWidth={1.5} />}
                 title="暂无角色"
-                description="在上方添加角色后，可上传参考垫图或生成统一定妆照。"
+                description="在上方添加角色后，可上传参考垫图或生成统一立绘。"
               />
             ) : (
-              <div className="flex flex-col gap-3">
+              <div className="flex flex-col gap-4">
                 {characters.map((char) => (
                   <CharacterCard
                     key={char.id}

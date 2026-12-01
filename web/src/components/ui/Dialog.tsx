@@ -39,7 +39,7 @@ export const DialogContent = React.forwardRef<
       ref={ref}
       className={cn(
         "fixed left-1/2 top-1/2 z-modal flex max-h-[88vh] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 flex-col",
-        "overflow-hidden rounded-lg border border-hairline bg-surface text-ink shadow-modal ks-animate-dialog",
+        "overflow-hidden rounded-lg border border-hairline bg-surface-elevated text-ink shadow-modal ks-animate-dialog",
         "focus:outline-none",
         className,
       )}

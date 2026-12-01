@@ -1,15 +1,17 @@
 import { useEffect, useMemo, useRef } from "react";
-import { Pause, Play, SkipBack, SkipForward, Volume2 } from "lucide-react";
+import { Maximize2, Pause, Play, SkipBack, SkipForward, Volume2 } from "lucide-react";
 import type { Shot } from "@komaslate/shared";
 import { formatShotCode, formatTimecode, mediaUrl } from "../lib/timecode";
 import { useStudioStore } from "../stores/studioStore";
-import { Badge, Button, Kbd, SimpleTooltip, Slider } from "./ui";
+import { Button, Kbd, SimpleTooltip, Slider } from "./ui";
 
 interface AnimaticRailProps {
   shots: Shot[];
+  theaterOpen?: boolean;
+  onOpenTheater?: () => void;
 }
 
-export function AnimaticRail({ shots }: AnimaticRailProps) {
+export function AnimaticRail({ shots, theaterOpen = false, onOpenTheater }: AnimaticRailProps) {
   const animatic = useStudioStore((s) => s.animatic);
   const setAnimatic = useStudioStore((s) => s.setAnimatic);
   const toggleAnimaticPlay = useStudioStore((s) => s.toggleAnimaticPlay);
@@ -30,7 +32,6 @@ export function AnimaticRail({ shots }: AnimaticRailProps) {
 
   const currentShot = activeIndex >= 0 ? orderedShots[activeIndex] : null;
 
-  // Compute timeline offsets for scrubbing & global timecode
   const timeline = useMemo(() => {
     let cursor = 0;
     const entries = orderedShots.map((s) => {
@@ -50,18 +51,18 @@ export function AnimaticRail({ shots }: AnimaticRailProps) {
     );
   }, [activeIndex, timeline, animatic.elapsedInShotSec]);
 
-  // Auto-scroll active ShotCard into view while playing
+  // Auto-scroll active ShotCard into view while playing on ContactSheet
   useEffect(() => {
-    if (!animatic.playing || !currentShot) return;
+    if (!animatic.playing || theaterOpen || !currentShot) return;
     const el = document.querySelector(`[data-shot-id="${currentShot.id}"]`);
     if (el && typeof el.scrollIntoView === "function") {
       el.scrollIntoView({ behavior: "smooth", block: "nearest" });
     }
-  }, [animatic.playing, currentShot]);
+  }, [animatic.playing, theaterOpen, currentShot]);
 
-  // Playback timer + HTMLAudioElement sync
+  // Playback timer + HTMLAudioElement sync (paused when TheaterPreviewModal takes over)
   useEffect(() => {
-    if (!animatic.playing || !currentShot) {
+    if (!animatic.playing || theaterOpen || !currentShot) {
       if (audioRef.current) {
         audioRef.current.pause();
       }
@@ -77,7 +78,6 @@ export function AnimaticRail({ shots }: AnimaticRailProps) {
         setAnimatic({ currentShotId: nextShot.id, elapsedInShotSec: 0 });
         selectShot(nextShot.id, false);
       } else {
-        // Reached end of reel
         setAnimatic({
           playing: false,
           currentShotId: orderedShots[0]?.id ?? null,
@@ -94,7 +94,7 @@ export function AnimaticRail({ shots }: AnimaticRailProps) {
       }
       audio.currentTime = Math.min(animatic.elapsedInShotSec, duration);
       audio.play().catch(() => {
-        // Autoplay or missing codec fallback: timer below still advances
+        // Autoplay or missing codec fallback: timer advances cleanly
       });
     } else if (audioRef.current) {
       audioRef.current.pause();
@@ -116,6 +116,7 @@ export function AnimaticRail({ shots }: AnimaticRailProps) {
     };
   }, [
     animatic.playing,
+    theaterOpen,
     currentShot?.id,
     currentShot?.audioPath,
     currentShot?.durationSec,
@@ -125,7 +126,6 @@ export function AnimaticRail({ shots }: AnimaticRailProps) {
     selectShot,
   ]);
 
-  // Clean up audio on unmount
   useEffect(() => {
     return () => {
       if (audioRef.current) {
@@ -158,83 +158,77 @@ export function AnimaticRail({ shots }: AnimaticRailProps) {
   return (
     <footer
       aria-label="动态预演播放条"
-      className="relative z-rail h-14 shrink-0 border-t border-hairline bg-surface px-4 flex items-center gap-4 select-none"
+      className="fixed bottom-4 left-1/2 -translate-x-1/2 z-rail w-[min(94vw,760px)] rounded-full bg-dock-bg backdrop-blur-xl border border-border-strong shadow-dock px-3.5 py-2 flex items-center gap-3 select-none"
     >
       {/* Transport Controls */}
-      <div className="flex items-center gap-1.5 shrink-0">
+      <div className="flex items-center gap-1 shrink-0">
         <SimpleTooltip content="上一镜 (←)">
           <Button
-            variant="secondary"
-            size="icon"
+            variant="ghost"
+            size="icon-sm"
             onClick={() => stepShot(-1)}
             disabled={orderedShots.length === 0}
+            className="rounded-full"
             aria-label="上一镜"
           >
-            <SkipBack className="size-[18px]" strokeWidth={1.5} />
+            <SkipBack className="size-4" strokeWidth={1.5} />
           </Button>
         </SimpleTooltip>
 
         <SimpleTooltip content="预演播放 / 暂停 (Space)">
           <Button
-            variant="primary"
-            size="md"
+            variant="accent"
+            size="icon-sm"
             onClick={() => toggleAnimaticPlay(orderedShots[0]?.id ?? null)}
             disabled={orderedShots.length === 0}
-            className="font-semibold"
+            className="rounded-full"
+            aria-label={animatic.playing ? "暂停预演" : "播放预演"}
           >
             {animatic.playing ? (
-              <Pause className="size-[18px]" strokeWidth={1.5} />
+              <Pause className="size-4" strokeWidth={1.5} />
             ) : (
-              <Play className="size-[18px]" strokeWidth={1.5} />
+              <Play className="size-4" strokeWidth={1.5} />
             )}
-            <span className="hidden sm:inline">{animatic.playing ? "暂停" : "预演"}</span>
-            <Kbd className="hidden lg:inline-flex border-amber-ink/25 bg-amber-ink/15 text-amber-ink">
-              Space
-            </Kbd>
           </Button>
         </SimpleTooltip>
 
         <SimpleTooltip content="下一镜 (→)">
           <Button
-            variant="secondary"
-            size="icon"
+            variant="ghost"
+            size="icon-sm"
             onClick={() => stepShot(1)}
             disabled={orderedShots.length === 0}
+            className="rounded-full"
             aria-label="下一镜"
           >
-            <SkipForward className="size-[18px]" strokeWidth={1.5} />
+            <SkipForward className="size-4" strokeWidth={1.5} />
           </Button>
         </SimpleTooltip>
       </div>
 
-      {/* Scrub Bar + Subtitle Overlay */}
-      <div className="flex-1 min-w-0 flex flex-col justify-center gap-0.5">
-        <div className="flex items-center justify-between gap-2 text-xs">
-          <div className="flex items-center gap-2 min-w-0">
-            {currentShot ? (
-              <>
-                <Badge variant="amber" className="font-mono tabular-nums shrink-0">
-                  {formatShotCode(currentShot.shotNumber)}
-                </Badge>
-                {currentShot.audioPath ? (
-                  <Volume2 className="size-3.5 text-info shrink-0" strokeWidth={1.5} />
-                ) : null}
-                <span className="truncate text-ink">
-                  {currentShot.dialogue || currentShot.sceneDescription || currentShot.title}
-                </span>
-              </>
-            ) : (
-              <span className="text-muted inline-flex items-center gap-1.5">
-                按 <Kbd>Space</Kbd> 开始接触印相表动态预演
-              </span>
-            )}
-          </div>
-
-          <span className="font-mono tabular-nums text-xs text-muted shrink-0">
-            {formatTimecode(globalElapsedSec)} / {formatTimecode(timeline.totalDuration)}
+      {/* Shot Code + Live Subtitle */}
+      <div className="hidden sm:flex items-center gap-2 min-w-0 max-w-[200px]">
+        {currentShot ? (
+          <>
+            <span className="font-mono text-xs font-medium text-amber tabular-nums shrink-0">
+              {formatShotCode(currentShot.shotNumber)}
+            </span>
+            {currentShot.audioPath ? (
+              <Volume2 className="size-3.5 text-info shrink-0" strokeWidth={1.5} />
+            ) : null}
+            <span className="truncate text-xs text-ink">
+              {currentShot.dialogue || currentShot.sceneDescription || currentShot.title}
+            </span>
+          </>
+        ) : (
+          <span className="text-xs text-muted inline-flex items-center gap-1.5">
+            按 <Kbd>Space</Kbd> 预演
           </span>
-        </div>
+        )}
+      </div>
 
+      {/* Timeline Scrubber */}
+      <div className="flex-1 min-w-[80px] flex items-center">
         <Slider
           aria-label="预演进度"
           min={0}
@@ -247,6 +241,27 @@ export function AnimaticRail({ shots }: AnimaticRailProps) {
           disabled={orderedShots.length === 0}
         />
       </div>
+
+      {/* Mono Timecode */}
+      <span className="font-mono tabular-nums text-xs text-muted shrink-0">
+        {formatTimecode(globalElapsedSec)} / {formatTimecode(timeline.totalDuration)}
+      </span>
+
+      {/* Theater Preview Trigger */}
+      {onOpenTheater ? (
+        <SimpleTooltip content="影院预演">
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            onClick={onOpenTheater}
+            disabled={orderedShots.length === 0}
+            className="rounded-full shrink-0"
+            aria-label="影院预演"
+          >
+            <Maximize2 className="size-4" strokeWidth={1.5} />
+          </Button>
+        </SimpleTooltip>
+      ) : null}
     </footer>
   );
 }

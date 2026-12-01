@@ -1,5 +1,5 @@
-import { useEffect, useMemo } from "react";
-import { useParams } from "react-router-dom";
+import { useEffect, useMemo, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertCircle, Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -16,6 +16,8 @@ import { CastDrawer } from "../components/CastDrawer";
 import { CopilotDrawer } from "../components/CopilotDrawer";
 import { SettingsDrawer } from "../components/SettingsDrawer";
 import { ExportModal } from "../components/ExportModal";
+import { CommandPalette, type CommandPaletteAction } from "../components/CommandPalette";
+import { TheaterPreviewModal } from "../components/TheaterPreviewModal";
 import { EmptyState } from "../components/ui";
 
 export interface ShortcutHandlers {
@@ -24,7 +26,9 @@ export interface ShortcutHandlers {
   retakeSelected: () => void;
   toggleLockSelected: () => void;
   toggleCopilot: () => void;
+  toggleCommandPalette?: () => void;
   closeDrawer: () => void;
+  isOverlayOpen?: boolean;
 }
 
 /**
@@ -41,11 +45,25 @@ export function handleStudioKeyDown(
 
   if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
     event.preventDefault();
+    if (handlers.toggleCommandPalette) {
+      handlers.toggleCommandPalette();
+    } else {
+      handlers.toggleCopilot();
+    }
+    return;
+  }
+
+  if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "j") {
+    event.preventDefault();
     handlers.toggleCopilot();
     return;
   }
 
   if (event.metaKey || event.ctrlKey || event.altKey) {
+    return;
+  }
+
+  if (handlers.isOverlayOpen) {
     return;
   }
 
@@ -87,6 +105,7 @@ export function handleStudioKeyDown(
 
 export function StudioPage() {
   const { id: projectId } = useParams<{ id: string }>();
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
 
   const selectedShotId = useStudioStore((s) => s.selectedShotId);
@@ -94,14 +113,21 @@ export function StudioPage() {
   const activeDrawer = useStudioStore((s) => s.activeDrawer);
   const openDrawer = useStudioStore((s) => s.openDrawer);
   const closeDrawer = useStudioStore((s) => s.closeDrawer);
+  const animatic = useStudioStore((s) => s.animatic);
   const toggleAnimaticPlay = useStudioStore((s) => s.toggleAnimaticPlay);
   const setAnimatic = useStudioStore((s) => s.setAnimatic);
   const activeJobs = useStudioStore((s) => s.activeJobs);
   const upsertJob = useStudioStore((s) => s.upsertJob);
+  const toggleTheme = useStudioStore((s) => s.toggleTheme);
   const resetStudioUi = useStudioStore((s) => s.resetStudioUi);
+
+  const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
+  const [theaterOpen, setTheaterOpen] = useState(false);
 
   useEffect(() => {
     resetStudioUi();
+    setCommandPaletteOpen(false);
+    setTheaterOpen(false);
   }, [projectId, resetStudioUi]);
 
   useProjectWebSocket(projectId);
@@ -228,8 +254,57 @@ export function StudioPage() {
     }
   };
 
-  // Global keyboard shortcuts with strict input/textarea/select guard
+  const openTheaterAtShot = (shot?: Shot | null) => {
+    const targetId = shot?.id ?? selectedShotId ?? animatic.currentShotId ?? shots[0]?.id ?? null;
+    if (!targetId) {
+      toast.info("暂无可供预演的镜头");
+      return;
+    }
+    setAnimatic({ playing: false, currentShotId: targetId, elapsedInShotSec: 0 });
+    selectShot(targetId, false);
+    setTheaterOpen(true);
+  };
+
+  const handleCommandAction = (action: CommandPaletteAction) => {
+    switch (action) {
+      case "new-shot":
+        void handleAddShot();
+        break;
+      case "batch-keyframes":
+        void handleBatch("keyframes");
+        break;
+      case "batch-tts":
+        void handleBatch("tts");
+        break;
+      case "batch-videos":
+        void handleBatch("videos");
+        break;
+      case "theater":
+        openTheaterAtShot(selectedShot);
+        break;
+      case "export":
+        openDrawer("export");
+        break;
+      case "copilot":
+        openDrawer("copilot");
+        break;
+      case "settings":
+        openDrawer("settings");
+        break;
+      case "theme":
+        toggleTheme();
+        break;
+      case "home":
+        navigate("/");
+        break;
+    }
+  };
+
+  // Global keyboard shortcuts with strict input/textarea/select & modal/drawer guards
   useEffect(() => {
+    const isOverlayOpen =
+      commandPaletteOpen || theaterOpen || activeDrawer !== "none";
+
     const onKeyDown = (event: KeyboardEvent) => {
       handleStudioKeyDown(event, {
         toggleAnimatic: () => toggleAnimaticPlay(shots[0]?.id ?? null),
@@ -255,9 +330,13 @@ export function StudioPage() {
         toggleCopilot: () => {
           openDrawer(activeDrawer === "copilot" ? "none" : "copilot");
         },
+        toggleCommandPalette: () => {
+          setCommandPaletteOpen((v) => !v);
+        },
         closeDrawer: () => {
           closeDrawer();
         },
+        isOverlayOpen,
       });
     };
 
@@ -268,6 +347,8 @@ export function StudioPage() {
     selectedShotId,
     selectedShot,
     activeDrawer,
+    commandPaletteOpen,
+    theaterOpen,
     toggleAnimaticPlay,
     selectShot,
     setAnimatic,
@@ -313,6 +394,7 @@ export function StudioPage() {
         activeJob={runningJob}
         onPlan={handlePlan}
         onBatch={handleBatch}
+        onOpenCommandPalette={() => setCommandPaletteOpen(true)}
       />
 
       <ContactSheet
@@ -324,9 +406,39 @@ export function StudioPage() {
         onRetakeKeyframe={handleRetakeKeyframe}
         onGenerateVideo={handleGenerateVideo}
         onToggleLock={handleToggleLock}
+        onOpenTheater={openTheaterAtShot}
       />
 
-      <AnimaticRail shots={shots} />
+      <AnimaticRail
+        shots={shots}
+        theaterOpen={theaterOpen}
+        onOpenTheater={() => openTheaterAtShot()}
+      />
+
+      <CommandPalette
+        open={commandPaletteOpen}
+        onOpenChange={setCommandPaletteOpen}
+        shots={shots}
+        characters={characters}
+        onSelectShot={(shotId) => {
+          selectShot(shotId, true);
+          openDrawer("inspector", "edit");
+        }}
+        onOpenCast={() => openDrawer("cast")}
+        onAction={handleCommandAction}
+      />
+
+      <TheaterPreviewModal
+        open={theaterOpen}
+        onOpenChange={setTheaterOpen}
+        shots={shots}
+        characters={characters}
+        aspectRatio={project.aspectRatio}
+        initialShotId={selectedShotId ?? animatic.currentShotId ?? shots[0]?.id ?? null}
+        onSelectShot={(id) => selectShot(id, false)}
+        onRetakeKeyframe={handleRetakeKeyframe}
+        onToggleLock={handleToggleLock}
+      />
 
       {activeDrawer === "inspector" && selectedShot ? (
         <InspectorDrawer

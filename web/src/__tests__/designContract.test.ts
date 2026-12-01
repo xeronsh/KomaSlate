@@ -87,6 +87,9 @@ const TARGET_FILES = [
 describe("UI/UX Design Contract", () => {
   it("discovers pages and components (excluding components/ui)", () => {
     expect(TARGET_FILES.length).toBeGreaterThan(0);
+    const relativeTargets = TARGET_FILES.map((file) => relative(REPO_ROOT, file));
+    expect(relativeTargets).toContain("web/src/components/CommandPalette.tsx");
+    expect(relativeTargets).toContain("web/src/components/TheaterPreviewModal.tsx");
     for (const file of TARGET_FILES) {
       expect(file.startsWith(UI_PRIMITIVES_DIR)).toBe(false);
     }
@@ -222,7 +225,10 @@ describe("UI/UX Design Contract", () => {
     const designDoc = readFileSync(designDocPath, "utf8");
     expect(designDoc).toContain("--ks-ground");
     expect(designDoc).toContain("--ks-amber");
+    expect(designDoc).toContain("--ks-specular");
+    expect(designDoc).toContain("#09090B");
     expect(designDoc).toContain("h-12");
     expect(designDoc).toContain("strokeWidth={1.5}");
+    expect(designDoc).toContain("CommandPalette");
   });
 });

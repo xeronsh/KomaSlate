@@ -137,7 +137,7 @@ export function SettingsDrawer() {
       <SheetContent size="lg" aria-label="模型与引擎设置">
         <SheetHeader>
           <SheetTitle className="text-md font-semibold">模型与引擎设置</SheetTitle>
-          <SheetDescription>
+          <SheetDescription className="text-xs text-muted">
             为文本、图像、视频与配音独立配置服务商并测试连通性
           </SheetDescription>
         </SheetHeader>
@@ -159,16 +159,16 @@ export function SettingsDrawer() {
           </div>
 
           <ScrollArea className="flex-1 min-h-0">
-            <div className="p-5 flex flex-col gap-4">
+            <div className="p-5 flex flex-col gap-5">
               {/* Independent Dry-Run Toggle */}
-              <div className="rounded-md border border-hairline bg-sunken p-3.5 flex items-center justify-between gap-3">
+              <div className="rounded-md border border-hairline bg-sunken p-4 shadow-specular flex items-center justify-between gap-4">
                 <div>
                   <div className="text-sm font-medium text-ink">Dry-Run 模拟模式</div>
                   <p className="text-xs text-muted mt-0.5">
                     开启后仅本项生成快速占位样片，不影响其他能力配置。
                   </p>
                 </div>
-                <div className="flex items-center gap-2 shrink-0">
+                <div className="flex items-center gap-2.5 shrink-0">
                   <Badge
                     variant={currentConfig.dryRun ? "amber" : "neutral"}
                     className="font-mono"
@@ -183,95 +183,106 @@ export function SettingsDrawer() {
                 </div>
               </div>
 
-              <div className="flex flex-col gap-1.5">
-                <span className="text-xs text-muted">服务商预设</span>
-                <Select value={currentConfig.presetId} onValueChange={handlePresetChange}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="选择服务商预设" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {presets.map((p) => (
-                      <SelectItem key={p.id} value={p.id}>
-                        {p.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                {currentPreset ? (
-                  <span className="text-xs text-muted">{currentPreset.description}</span>
-                ) : null}
-              </div>
-
-              <label className="flex flex-col gap-1.5">
-                <span className="text-xs text-muted">接口地址 (Base URL)</span>
-                <Input
-                  type="url"
-                  value={currentConfig.baseUrl}
-                  onChange={(e) => updateCurrent({ baseUrl: e.target.value })}
-                  className="font-mono text-xs"
-                />
-              </label>
-
-              <label className="flex flex-col gap-1.5">
-                <span className="text-xs text-muted">API 密钥 (API Key)</span>
-                <div className="relative flex items-center">
-                  <Input
-                    type={showKey ? "text" : "password"}
-                    value={currentConfig.apiKey}
-                    onChange={(e) => updateCurrent({ apiKey: e.target.value })}
-                    placeholder="留空或保持掩码表示不修改"
-                    className="pr-9 font-mono text-xs"
-                  />
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    onClick={() => setShowKey((v) => !v)}
-                    aria-label={showKey ? "隐藏密钥" : "显示密钥"}
-                    className="absolute right-1 text-muted hover:text-ink"
-                  >
-                    {showKey ? (
-                      <EyeOff className="size-4" strokeWidth={1.5} />
-                    ) : (
-                      <Eye className="size-4" strokeWidth={1.5} />
-                    )}
-                  </Button>
+              <div className="flex flex-col gap-4">
+                <div className="flex flex-col gap-1.5">
+                  <span className="text-sm font-medium text-ink">服务商预设</span>
+                  <Select value={currentConfig.presetId} onValueChange={handlePresetChange}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="选择服务商预设" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {presets.map((p) => (
+                        <SelectItem key={p.id} value={p.id}>
+                          {p.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {currentPreset ? (
+                    <span className="text-xs text-muted">{currentPreset.description}</span>
+                  ) : null}
                 </div>
-              </label>
 
-              <div className="flex flex-col gap-2">
                 <label className="flex flex-col gap-1.5">
-                  <span className="text-xs text-muted">模型名称 (Model)</span>
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="text-sm font-medium text-ink">接口地址</span>
+                    <span className="font-mono text-xs text-muted">Base URL</span>
+                  </div>
                   <Input
-                    value={currentConfig.model}
-                    onChange={(e) => updateCurrent({ model: e.target.value })}
+                    type="url"
+                    value={currentConfig.baseUrl}
+                    onChange={(e) => updateCurrent({ baseUrl: e.target.value })}
                     className="font-mono text-xs"
                   />
                 </label>
-                {currentPreset && currentPreset.models.length > 0 ? (
-                  <div className="flex flex-wrap gap-1.5">
-                    {currentPreset.models.map((m) => (
-                      <Button
-                        key={m}
-                        variant={currentConfig.model === m ? "outline" : "secondary"}
-                        size="sm"
-                        onClick={() => updateCurrent({ model: m })}
-                        className={
-                          currentConfig.model === m
-                            ? "border-amber/50 bg-amber-soft text-amber font-mono"
-                            : "font-mono text-muted hover:text-ink"
-                        }
-                      >
-                        {m}
-                      </Button>
-                    ))}
+
+                <label className="flex flex-col gap-1.5">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="text-sm font-medium text-ink">API 密钥</span>
+                    <span className="text-xs text-muted">留空或保持掩码表示不修改</span>
                   </div>
-                ) : null}
+                  <div className="relative flex items-center">
+                    <Input
+                      type={showKey ? "text" : "password"}
+                      value={currentConfig.apiKey}
+                      onChange={(e) => updateCurrent({ apiKey: e.target.value })}
+                      placeholder="输入或粘贴密钥…"
+                      className="pr-9 font-mono text-xs"
+                    />
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      onClick={() => setShowKey((v) => !v)}
+                      aria-label={showKey ? "隐藏密钥" : "显示密钥"}
+                      className="absolute right-1 text-muted hover:text-ink"
+                    >
+                      {showKey ? (
+                        <EyeOff className="size-4" strokeWidth={1.5} />
+                      ) : (
+                        <Eye className="size-4" strokeWidth={1.5} />
+                      )}
+                    </Button>
+                  </div>
+                </label>
+
+                <div className="flex flex-col gap-2">
+                  <label className="flex flex-col gap-1.5">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className="text-sm font-medium text-ink">模型名称</span>
+                      <span className="font-mono text-xs text-muted">Model ID</span>
+                    </div>
+                    <Input
+                      value={currentConfig.model}
+                      onChange={(e) => updateCurrent({ model: e.target.value })}
+                      className="font-mono text-xs"
+                    />
+                  </label>
+                  {currentPreset && currentPreset.models.length > 0 ? (
+                    <div className="flex flex-wrap gap-1.5">
+                      {currentPreset.models.map((m) => (
+                        <Button
+                          key={m}
+                          variant={currentConfig.model === m ? "outline" : "secondary"}
+                          size="sm"
+                          onClick={() => updateCurrent({ model: m })}
+                          className={
+                            currentConfig.model === m
+                              ? "border-amber/50 bg-amber-soft text-amber font-mono"
+                              : "font-mono text-muted hover:text-ink"
+                          }
+                        >
+                          {m}
+                        </Button>
+                      ))}
+                    </div>
+                  ) : null}
+                </div>
               </div>
 
               <Separator />
 
               {/* Test Connection */}
-              <div className="flex flex-col gap-2.5">
+              <div className="flex flex-col gap-3">
                 <Button
                   variant="secondary"
                   size="lg"
@@ -289,10 +300,10 @@ export function SettingsDrawer() {
 
                 {tabResult ? (
                   <div
-                    className={`rounded-md border p-3 flex items-start gap-2.5 text-xs ${
+                    className={`rounded-md border p-3.5 shadow-specular flex items-start gap-2.5 text-xs ${
                       tabResult.ok
-                        ? "border-success/40 bg-success/10 text-success"
-                        : "border-error/40 bg-error/10 text-error"
+                        ? "border-hairline bg-success/10 text-success"
+                        : "border-hairline bg-error/10 text-error"
                     }`}
                   >
                     {tabResult.ok ? (
@@ -302,7 +313,9 @@ export function SettingsDrawer() {
                     )}
                     <div className="min-w-0 flex-1">
                       <div className="font-medium flex items-center justify-between gap-2">
-                        <span>{tabResult.ok ? "连接成功" : "连接失败"}</span>
+                        <span className="text-sm font-medium">
+                          {tabResult.ok ? "连接成功" : "连接失败"}
+                        </span>
                         <Badge
                           variant={tabResult.ok ? "success" : "error"}
                           className="font-mono tabular-nums"
@@ -310,7 +323,7 @@ export function SettingsDrawer() {
                           {tabResult.latencyMs}ms
                         </Badge>
                       </div>
-                      <p className="mt-1 break-all text-ink/90">{tabResult.message}</p>
+                      <p className="mt-1 break-all text-muted">{tabResult.message}</p>
                     </div>
                   </div>
                 ) : null}
