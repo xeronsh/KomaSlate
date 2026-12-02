@@ -106,15 +106,12 @@ export function TopBar({
       {/* Cluster 1: Back + BrandLogo + Project Title & Aspect Ratio */}
       <div className="flex items-center gap-2 min-w-0">
         <SimpleTooltip content="返回项目库">
-          <Button variant="ghost" size="sm" asChild>
+          <Button variant="ghost" size="icon-sm" asChild>
             <Link to="/" aria-label="返回项目库">
               <ArrowLeft className="size-4" />
-              <span className="hidden sm:inline">项目库</span>
             </Link>
           </Button>
         </SimpleTooltip>
-
-        <Separator orientation="vertical" className="h-4" />
 
         <Link
           to="/"
@@ -122,15 +119,17 @@ export function TopBar({
           aria-label="KomaSlate 首页"
           className="flex items-center shrink-0 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-a8)] focus-visible:ring-offset-1 focus-visible:ring-offset-ground"
         >
-          <BrandLogo size="sm" />
+          <BrandLogo size="sm" showWordmark={false} />
         </Link>
+
+        <Separator orientation="vertical" className="h-4" />
 
         {project ? (
           <div className="flex items-center gap-2 min-w-0">
-            <h1 className="text-sm font-medium text-ink truncate max-w-[120px] sm:max-w-[200px]">
+            <h1 className="text-sm font-medium text-ink truncate max-w-[160px] sm:max-w-[260px]">
               {project.title || "未命名项目"}
             </h1>
-            <span className="hidden sm:inline font-mono text-xs text-muted tabular-nums shrink-0">
+            <span className="hidden sm:inline font-mono text-xs text-subtle tabular-nums shrink-0">
               {project.aspectRatio}
             </span>
           </div>
@@ -204,15 +203,15 @@ export function TopBar({
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-56">
             <DropdownMenuItem onSelect={() => onPlan?.()}>
-              <Sparkle className="size-4 text-amber" weight="duotone" />
+              <Sparkle className="size-4 text-muted" />
               <span>生成分镜计划</span>
             </DropdownMenuItem>
             <DropdownMenuItem onSelect={() => onOpenContactSheet?.("sheet")}>
-              <SquaresFour className="size-4 text-amber" />
+              <SquaresFour className="size-4 text-muted" />
               <span>一图生分镜网格 (2×2 / 3×3)</span>
             </DropdownMenuItem>
             <DropdownMenuItem onSelect={() => onOpenContactSheet?.("multishot")}>
-              <FilmStrip className="size-4 text-amber" />
+              <FilmStrip className="size-4 text-muted" />
               <span>多镜合批直出视频</span>
             </DropdownMenuItem>
             <DropdownMenuSeparator />
@@ -272,7 +271,7 @@ export function TopBar({
               className="justify-between"
             >
               <span className="flex items-center gap-2">
-                <Sparkle className="size-4 text-amber" weight="duotone" />
+                <Sparkle className="size-4 text-muted" />
                 <span>导演助手</span>
               </span>
               <Kbd>⌘J</Kbd>

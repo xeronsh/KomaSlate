@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  ArrowClockwise,
   FilmSlate,
   FilmStrip,
   LockSimple,
   LockSimpleOpen,
-  Sparkle,
   SpeakerHigh,
   Trash,
   X,
@@ -396,40 +396,40 @@ function InspectorBody({
       </div>
 
       {/* Top 3-Button Studio Generation Bar */}
-      <div className="shrink-0 px-4 py-2.5 border-b border-hairline bg-surface grid grid-cols-3 gap-1.5">
+      <div className="shrink-0 px-4 py-2.5 border-b border-hairline bg-ground/40 grid grid-cols-3 gap-1.5">
         <Button
-          variant="secondary"
+          variant="outline"
           size="sm"
           onClick={() =>
             handleAction(() => api.generateShotKeyframe(shot.id), "已加入首帧生成队列")
           }
           className="px-2"
         >
-          <Sparkle className="size-3.5 text-amber" weight="duotone" />
+          <ArrowClockwise className="size-3.5 text-muted" />
           <span>重绘首帧</span>
         </Button>
 
         <Button
-          variant="secondary"
+          variant="outline"
           size="sm"
           onClick={() =>
             handleAction(() => api.generateShotTts(shot.id), "已加入配音合成队列")
           }
           className="px-2"
         >
-          <SpeakerHigh className="size-3.5 text-info" />
+          <SpeakerHigh className="size-3.5 text-muted" />
           <span>合成配音</span>
         </Button>
 
         <Button
-          variant="secondary"
+          variant="outline"
           size="sm"
           onClick={() =>
             handleAction(() => api.generateShotVideo(shot.id), "已加入视频生成队列")
           }
           className="px-2"
         >
-          <FilmStrip className="size-3.5 text-success" />
+          <FilmStrip className="size-3.5 text-muted" />
           <span>生成视频</span>
         </Button>
       </div>
@@ -585,7 +585,7 @@ function InspectorBody({
                       return (
                         <Button
                           key={char.id}
-                          variant={active ? "outline" : "secondary"}
+                          variant={active ? "primary" : "secondary"}
                           size="sm"
                           aria-pressed={active}
                           onClick={() =>
@@ -598,7 +598,7 @@ function InspectorBody({
                           }
                           className={
                             active
-                              ? "rounded-full border-amber/50 bg-amber-soft text-amber hover:bg-amber-soft"
+                              ? "rounded-full"
                               : "rounded-full text-muted hover:text-ink"
                           }
                         >

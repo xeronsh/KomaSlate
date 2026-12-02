@@ -429,11 +429,11 @@ export function SettingsDrawer() {
                       <span className="text-xs text-muted">{currentPreset.description}</span>
                     </div>
                     {currentPreset.authNote ? (
-                      <Callout size="1" variant="soft" color="blue">
+                      <Callout size="1" variant="surface" color="gray">
                         <CalloutIcon>
-                          <Info className="size-3.5" />
+                          <Info className="size-3.5 text-muted" />
                         </CalloutIcon>
-                        <CalloutText>{currentPreset.authNote}</CalloutText>
+                        <CalloutText className="text-muted">{currentPreset.authNote}</CalloutText>
                       </Callout>
                     ) : null}
                   </Card>

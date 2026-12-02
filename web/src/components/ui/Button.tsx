@@ -56,7 +56,12 @@ function mapRtVariant(variant: ButtonVariant): {
 } {
   switch (variant) {
     case "primary":
-      return { rtVariant: "solid" };
+      return {
+        rtVariant: "solid",
+        color: "gray",
+        extraClass:
+          "bg-[var(--ks-primary-bg)] text-[var(--ks-primary-ink)] hover:bg-[var(--ks-primary-hover)] shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_1px_2px_rgba(0,0,0,0.28)]",
+      };
     case "accent":
       return { rtVariant: "solid", extraClass: "bg-amber text-amber-ink hover:bg-amber-hover" };
     case "secondary":
@@ -82,6 +87,8 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   ({ className, variant = "secondary", size = "md", asChild = false, type, ...props }, ref) => {
     const mapped = mapRtVariant(variant);
     const isIcon = size === "icon" || size === "icon-sm";
+    const physicsClass =
+      "transition-[background-color,border-color,color,transform,box-shadow] duration-150 active:scale-[0.985]";
 
     if (isIcon) {
       return (
@@ -94,6 +101,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
           size={size === "icon-sm" ? "1" : "2"}
           className={cn(
             size === "icon-sm" ? "h-7 w-7" : "h-8 w-8",
+            physicsClass,
             mapped.extraClass,
             className,
           )}
@@ -111,7 +119,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         variant={mapped.rtVariant}
         color={mapped.color}
         size={rtSize}
-        className={cn("font-medium", mapped.extraClass, className)}
+        className={cn("font-medium", physicsClass, mapped.extraClass, className)}
         {...props}
       />
     );

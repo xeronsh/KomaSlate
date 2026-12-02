@@ -16,17 +16,17 @@ export const STUDIO_THEMES: StudioThemeDefinition[] = [
   {
     id: "obsidian",
     label: "黑曜暗房",
-    description: "低亮度纯黑曜石暗房与影院琥珀金",
-    swatchGround: "#09090B",
-    swatchAccent: "#F59E0B",
+    description: "低亮度纯黑曜石暗房与影院香槟金",
+    swatchGround: "#08080A",
+    swatchAccent: "#D6A354",
     isDark: true,
   },
   {
     id: "velvet",
     label: "胶片丝绒",
-    description: "深浓缩咖啡底色与香槟哑光金",
+    description: "深浓缩咖啡底色与银盐暖金",
     swatchGround: "#0E0C0A",
-    swatchAccent: "#D4A85F",
+    swatchAccent: "#C89D5B",
     isDark: true,
   },
   {
@@ -34,7 +34,7 @@ export const STUDIO_THEMES: StudioThemeDefinition[] = [
     label: "档案纸本",
     description: "温暖原棉纸本底色与赤陶朱砂点缀",
     swatchGround: "#F4EFE6",
-    swatchAccent: "#B84A2D",
+    swatchAccent: "#A84A2F",
     isDark: false,
   },
   {
@@ -42,7 +42,7 @@ export const STUDIO_THEMES: StudioThemeDefinition[] = [
     label: "工业机台",
     description: "哑光精密灰机台与信号朱红高亮",
     swatchGround: "#ECEDF0",
-    swatchAccent: "#E5481F",
+    swatchAccent: "#CF4524",
     isDark: false,
   },
 ];

@@ -7,8 +7,8 @@ import {
   CaretUp,
   CircleNotch,
   DiceFive,
+  FilmSlate,
   SlidersHorizontal,
-  Sparkle,
 } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import type { AspectRatio } from "@komaslate/shared";
@@ -281,7 +281,7 @@ export function CreateProjectDialog({ open, onOpenChange }: CreateProjectDialogP
                     onClick={() => setLogline(starter.logline)}
                     className="rounded-full text-muted hover:text-ink"
                   >
-                    <Sparkle className="size-3.5 text-amber" />
+                    <FilmSlate className="size-3.5 text-muted" />
                     <span>{starter.label}</span>
                   </Button>
                 ))}
@@ -290,9 +290,9 @@ export function CreateProjectDialog({ open, onOpenChange }: CreateProjectDialogP
                   variant="ghost"
                   size="sm"
                   onClick={handleRandomInspiration}
-                  className="rounded-full text-amber hover:text-amber hover:bg-amber-soft"
+                  className="rounded-full text-muted hover:text-ink hover:bg-surface-hover"
                 >
-                  <DiceFive className="size-3.5" weight="duotone" />
+                  <DiceFive className="size-3.5" />
                   <span>随机灵感</span>
                 </Button>
               </div>
@@ -318,7 +318,7 @@ export function CreateProjectDialog({ open, onOpenChange }: CreateProjectDialogP
                       className={cn(
                         "h-auto p-1.5 flex-col items-stretch gap-1.5 whitespace-normal rounded-md",
                         active
-                          ? "ring-2 ring-[var(--accent-9)] bg-[var(--accent-a3)] text-ink hover:bg-[var(--accent-a4)]"
+                          ? "!shadow-[inset_0_0_0_2px_var(--ks-amber)] bg-amber-soft text-ink hover:bg-amber-soft"
                           : "bg-sunken/60 text-muted hover:text-ink",
                       )}
                     >
@@ -434,7 +434,7 @@ export function CreateProjectDialog({ open, onOpenChange }: CreateProjectDialogP
               {createAndPlan.isPending ? (
                 <CircleNotch className="size-4 animate-spin" />
               ) : (
-                <Sparkle className="size-4" weight="duotone" />
+                <FilmSlate className="size-4" />
               )}
               <span>创建并生成分镜</span>
               <ArrowRight className="size-4" />

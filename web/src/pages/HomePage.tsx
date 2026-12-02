@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type KeyboardEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  ArrowRight,
   CaretUpDown,
   Check,
   FilmSlate,
@@ -99,6 +100,19 @@ export function HomePage() {
     });
   }, [projects, searchQuery]);
 
+  const totalShots = useMemo(
+    () =>
+      projects.reduce(
+        (sum, proj) => sum + (typeof proj.shotCount === "number" ? proj.shotCount : 0),
+        0,
+      ),
+    [projects],
+  );
+
+  const featuredProject =
+    !searchQuery.trim() && filteredProjects.length > 0 ? filteredProjects[0]! : null;
+  const archiveProjects = featuredProject ? filteredProjects.slice(1) : filteredProjects;
+
   useEffect(() => {
     const onKeyDown = (e: globalThis.KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
@@ -191,9 +205,9 @@ export function HomePage() {
       {/* Left Slim Studio Rail */}
       <aside
         aria-label="工作室侧栏"
-        className="w-[228px] shrink-0 border-r border-[var(--gray-a4)] bg-[var(--color-panel-translucent)] backdrop-blur-xl hidden md:flex flex-col justify-between p-4 select-none"
+        className="w-[236px] shrink-0 border-r border-hairline bg-[var(--color-panel-translucent)] backdrop-blur-xl hidden md:flex flex-col justify-between p-4 select-none"
       >
-        <div className="flex flex-col gap-5">
+        <div className="flex flex-col gap-5 min-h-0">
           <Link
             to="/"
             onClick={handleBrandClick}
@@ -204,7 +218,7 @@ export function HomePage() {
 
           <Button
             variant="primary"
-            size="lg"
+            size="md"
             onClick={() => setCreateOpen(true)}
             className="w-full justify-center"
           >
@@ -217,7 +231,7 @@ export function HomePage() {
               variant="secondary"
               size="md"
               onClick={() => setSearchQuery("")}
-              className="w-full justify-between px-2.5 bg-surface-hover/80 text-ink border-hairline"
+              className="w-full justify-between px-2.5 text-ink"
             >
               <span className="flex items-center gap-2">
                 <SquaresFour className="size-4 text-ink" />
@@ -256,6 +270,37 @@ export function HomePage() {
               <span>模型设置</span>
             </Button>
           </nav>
+
+          {projects.length > 0 ? (
+            <div className="pt-3 border-t border-hairline flex flex-col gap-1.5 min-h-0">
+              <span className="px-2 text-xs text-subtle">最近打开</span>
+              <div className="flex flex-col gap-0.5">
+                {projects.slice(0, 3).map((proj) => {
+                  const thumb = mediaUrl(proj.coverPath);
+                  return (
+                    <Link
+                      key={proj.id}
+                      to={`/projects/${proj.id}`}
+                      className="flex items-center gap-2.5 rounded-md px-2 py-1.5 text-xs text-muted hover:text-ink hover:bg-surface-hover/70 transition-colors duration-150 min-w-0"
+                    >
+                      <span className="w-7 h-4 rounded-xs bg-sunken overflow-hidden shrink-0 border border-hairline flex items-center justify-center">
+                        {thumb ? (
+                          <img
+                            src={thumb}
+                            alt=""
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          <FilmSlate className="size-3 text-subtle" />
+                        )}
+                      </span>
+                      <span className="truncate">{proj.title}</span>
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+          ) : null}
         </div>
 
         {/* Bottom Collapsed Theme Selector */}
@@ -365,12 +410,14 @@ export function HomePage() {
         </header>
 
         <main className="flex-1 min-w-0 overflow-y-auto px-6 sm:px-10 py-8">
-          <div className="max-w-6xl mx-auto flex flex-col gap-7">
+          <div className="max-w-6xl mx-auto flex flex-col gap-8">
             {/* Calm Gallery Header */}
             <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
               <div>
                 <h1 className="text-xl font-semibold tracking-tight text-ink">项目片场</h1>
-                <p className="mt-1 text-sm text-muted">管理你的分镜工程与成片交付</p>
+                <p className="mt-1 font-mono text-xs text-muted tabular-nums">
+                  {projects.length} 部工程 · {totalShots} 枚分镜
+                </p>
               </div>
 
               <div className="w-full sm:w-64 shrink-0">
@@ -442,61 +489,152 @@ export function HomePage() {
                 }
               />
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
-                {filteredProjects.map((proj: ProjectListItem) => {
-                  const cover = mediaUrl(proj.coverPath);
-                  const shotCount = typeof proj.shotCount === "number" ? proj.shotCount : 0;
-                  return (
-                    <article
-                      key={proj.id}
-                      role="link"
-                      tabIndex={0}
-                      onClick={() => navigate(`/projects/${proj.id}`)}
-                      onKeyDown={handleCardKeyDown(proj.id)}
-                      className="group relative rounded-lg border border-[var(--gray-a4)] bg-[var(--color-panel-solid)] shadow-[var(--shadow-2)] hover:border-[var(--accent-a7)] hover:shadow-[var(--shadow-4)] overflow-hidden cursor-pointer transition-all duration-150 ease-craft flex flex-col focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-a8)] focus-visible:ring-offset-1 focus-visible:ring-offset-ground"
-                    >
-                      <div className="aspect-video w-full bg-sunken relative overflow-hidden">
+              <div className="flex flex-col gap-8">
+                {featuredProject ? (
+                  (() => {
+                    const cover = mediaUrl(featuredProject.coverPath);
+                    const shotCount =
+                      typeof featuredProject.shotCount === "number"
+                        ? featuredProject.shotCount
+                        : 0;
+                    const showLogline =
+                      Boolean(featuredProject.logline) &&
+                      featuredProject.logline?.trim() !== featuredProject.title.trim();
+
+                    return (
+                      <article
+                        key={featuredProject.id}
+                        role="link"
+                        tabIndex={0}
+                        onClick={() => navigate(`/projects/${featuredProject.id}`)}
+                        onKeyDown={handleCardKeyDown(featuredProject.id)}
+                        className="group relative rounded-xl border border-hairline bg-surface overflow-hidden cursor-pointer transition-colors duration-200 hover:border-border-strong grid grid-cols-1 lg:grid-cols-12 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-a8)] focus-visible:ring-offset-1 focus-visible:ring-offset-ground"
+                      >
                         {cover ? (
                           <img
                             src={cover}
-                            alt={proj.title}
-                            className="w-full h-full object-cover select-none transition-transform duration-300 ease-craft group-hover:scale-[1.02]"
+                            alt=""
+                            aria-hidden="true"
+                            className="pointer-events-none absolute inset-0 w-full h-full object-cover opacity-[0.14] blur-3xl scale-125"
                           />
-                        ) : (
-                          <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-surface-elevated via-sunken to-ground transition-transform duration-300 ease-craft group-hover:scale-[1.02]">
-                            <FilmSlate className="size-6 text-muted/40" weight="duotone" />
+                        ) : null}
+
+                        <div className="lg:col-span-7 relative aspect-video bg-[var(--ks-stage)] overflow-hidden">
+                          {cover ? (
+                            <img
+                              src={cover}
+                              alt={featuredProject.title}
+                              className="w-full h-full object-cover select-none transition-transform duration-500 ease-craft group-hover:scale-[1.02]"
+                            />
+                          ) : (
+                            <div className="w-full h-full flex items-center justify-center">
+                              <FilmSlate className="size-8 text-muted/35" weight="duotone" />
+                            </div>
+                          )}
+
+                          <SimpleTooltip content="删除项目">
+                            <Button
+                              variant="glass"
+                              size="icon-sm"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                deleteProject.mutate(featuredProject.id);
+                              }}
+                              className="absolute top-3 right-3 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 hover:text-error transition-opacity duration-150 ease-craft"
+                              aria-label={`删除项目 ${featuredProject.title}`}
+                            >
+                              <Trash className="size-3.5" />
+                            </Button>
+                          </SimpleTooltip>
+                        </div>
+
+                        <div className="lg:col-span-5 relative p-6 flex flex-col justify-between gap-5">
+                          <div className="flex flex-col gap-2.5 min-w-0">
+                            <div className="flex items-center justify-between gap-2 text-xs text-muted font-mono tabular-nums">
+                              <span>最近编辑</span>
+                              <span>{formatRelativeTime(featuredProject.updatedAt)}</span>
+                            </div>
+                            <h2 className="text-xl font-semibold tracking-tight text-ink line-clamp-2">
+                              {featuredProject.title}
+                            </h2>
+                            {showLogline ? (
+                              <p className="text-sm text-muted line-clamp-2 leading-relaxed">
+                                {featuredProject.logline}
+                              </p>
+                            ) : null}
                           </div>
-                        )}
 
-                        <span className="absolute bottom-2.5 left-2.5 rounded-sm border border-white/15 bg-black/70 backdrop-blur-md px-2 py-0.5 font-mono text-xs text-white tabular-nums">
-                          {proj.aspectRatio} · {shotCount} 镜
-                        </span>
+                          <div className="flex items-center justify-between gap-3 pt-4 border-t border-hairline">
+                            <span className="font-mono text-xs text-muted tabular-nums">
+                              {featuredProject.aspectRatio} · {shotCount} 镜
+                            </span>
+                            <Button variant="primary" size="sm">
+                              <span>进入片场</span>
+                              <ArrowRight className="size-3.5" />
+                            </Button>
+                          </div>
+                        </div>
+                      </article>
+                    );
+                  })()
+                ) : null}
 
-                        <SimpleTooltip content="删除项目">
-                          <Button
-                            variant="glass"
-                            size="icon-sm"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              deleteProject.mutate(proj.id);
-                            }}
-                            className="absolute top-2.5 right-2.5 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 hover:text-error transition-opacity duration-150 ease-craft"
-                            aria-label={`删除项目 ${proj.title}`}
-                          >
-                            <Trash className="size-3.5" />
-                          </Button>
-                        </SimpleTooltip>
-                      </div>
+                {archiveProjects.length > 0 ? (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-x-6 gap-y-7">
+                    {archiveProjects.map((proj: ProjectListItem) => {
+                      const cover = mediaUrl(proj.coverPath);
+                      const shotCount = typeof proj.shotCount === "number" ? proj.shotCount : 0;
+                      return (
+                        <article
+                          key={proj.id}
+                          role="link"
+                          tabIndex={0}
+                          onClick={() => navigate(`/projects/${proj.id}`)}
+                          onKeyDown={handleCardKeyDown(proj.id)}
+                          className="group relative flex flex-col gap-2.5 cursor-pointer rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-a8)] focus-visible:ring-offset-2 focus-visible:ring-offset-ground"
+                        >
+                          <div className="aspect-video w-full rounded-xl border border-hairline bg-[var(--ks-stage)] relative overflow-hidden transition-colors duration-150 group-hover:border-border-strong">
+                            {cover ? (
+                              <img
+                                src={cover}
+                                alt={proj.title}
+                                className="w-full h-full object-cover select-none transition-transform duration-300 ease-craft group-hover:scale-[1.025]"
+                              />
+                            ) : (
+                              <div className="w-full h-full flex items-center justify-center">
+                                <FilmSlate className="size-6 text-muted/35" weight="duotone" />
+                              </div>
+                            )}
 
-                      <div className="px-4 py-3 flex items-center justify-between gap-3">
-                        <h2 className="text-sm font-medium text-ink truncate">{proj.title}</h2>
-                        <span className="text-xs text-muted tabular-nums shrink-0">
-                          {formatRelativeTime(proj.updatedAt)}
-                        </span>
-                      </div>
-                    </article>
-                  );
-                })}
+                            <SimpleTooltip content="删除项目">
+                              <Button
+                                variant="glass"
+                                size="icon-sm"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  deleteProject.mutate(proj.id);
+                                }}
+                                className="absolute top-2.5 right-2.5 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 hover:text-error transition-opacity duration-150 ease-craft"
+                                aria-label={`删除项目 ${proj.title}`}
+                              >
+                                <Trash className="size-3.5" />
+                              </Button>
+                            </SimpleTooltip>
+                          </div>
+
+                          <div className="px-0.5 flex items-baseline justify-between gap-3">
+                            <h2 className="text-sm font-medium text-ink truncate group-hover:text-ink">
+                              {proj.title}
+                            </h2>
+                            <span className="font-mono text-xs text-muted tabular-nums shrink-0">
+                              {shotCount} 镜 · {formatRelativeTime(proj.updatedAt)}
+                            </span>
+                          </div>
+                        </article>
+                      );
+                    })}
+                  </div>
+                ) : null}
               </div>
             )}
           </div>

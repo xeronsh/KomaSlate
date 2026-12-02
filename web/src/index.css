@@ -5,51 +5,59 @@
 
 :root,
 [data-theme="obsidian"] {
-  --ks-ground: #09090b;
-  --ks-surface: #111216;
-  --ks-surface-elevated: #181a20;
-  --ks-surface-hover: #1c1f26;
-  --ks-sunken: #0d0e12;
-  --ks-hairline: rgba(255, 255, 255, 0.08);
-  --ks-border-strong: rgba(255, 255, 255, 0.15);
-  --ks-specular: rgba(255, 255, 255, 0.06);
-  --ks-ink: #f4f4f5;
-  --ks-muted: #a1a1aa;
-  --ks-subtle: #71717a;
-  --ks-amber: #f59e0b;
-  --ks-amber-hover: #fbbf24;
+  --ks-ground: #08080a;
+  --ks-surface: #0f1014;
+  --ks-surface-elevated: #16171d;
+  --ks-surface-hover: #1b1d24;
+  --ks-sunken: #0b0c10;
+  --ks-stage: #050507;
+  --ks-hairline: rgba(255, 255, 255, 0.065);
+  --ks-border-strong: rgba(255, 255, 255, 0.13);
+  --ks-specular: rgba(255, 255, 255, 0.055);
+  --ks-ink: #f4f4f6;
+  --ks-muted: #9898a2;
+  --ks-subtle: #666670;
+  --ks-amber: #d6a354;
+  --ks-amber-hover: #e1b46a;
   --ks-amber-ink: #09090b;
-  --ks-amber-soft: rgba(245, 158, 11, 0.12);
-  --ks-dock-bg: rgba(17, 18, 22, 0.84);
-  --ks-info: #3b82f6;
-  --ks-success: #10b981;
-  --ks-error: #ef4444;
-  --ks-shadow-popover: 0 12px 32px -6px rgba(0, 0, 0, 0.65), 0 2px 8px -2px rgba(0, 0, 0, 0.45), inset 0 1px 0 var(--ks-specular);
-  --ks-shadow-modal: 0 24px 56px -12px rgba(0, 0, 0, 0.78), 0 8px 20px -4px rgba(0, 0, 0, 0.5), inset 0 1px 0 var(--ks-specular);
-  --ks-shadow-dock: 0 16px 40px -8px rgba(0, 0, 0, 0.55), 0 0 0 1px var(--ks-border-strong);
+  --ks-amber-soft: rgba(214, 163, 84, 0.12);
+  --ks-primary-bg: #f4f4f6;
+  --ks-primary-hover: #ffffff;
+  --ks-primary-ink: #0a0a0c;
+  --ks-dock-bg: rgba(15, 16, 20, 0.86);
+  --ks-info: #6b93d6;
+  --ks-success: #4ea87c;
+  --ks-error: #dc5b5b;
+  --ks-shadow-popover: 0 12px 32px -6px rgba(0, 0, 0, 0.68), 0 2px 8px -2px rgba(0, 0, 0, 0.45), inset 0 1px 0 var(--ks-specular);
+  --ks-shadow-modal: 0 24px 56px -12px rgba(0, 0, 0, 0.8), 0 8px 20px -4px rgba(0, 0, 0, 0.5), inset 0 1px 0 var(--ks-specular);
+  --ks-shadow-dock: 0 16px 40px -8px rgba(0, 0, 0, 0.58), 0 0 0 1px var(--ks-border-strong);
   color-scheme: dark;
 }
 
 [data-theme="velvet"] {
   --ks-ground: #0e0c0a;
-  --ks-surface: #171411;
-  --ks-surface-elevated: #201c18;
-  --ks-surface-hover: #26211c;
-  --ks-sunken: #120f0c;
-  --ks-hairline: rgba(243, 239, 233, 0.09);
-  --ks-border-strong: rgba(243, 239, 233, 0.16);
-  --ks-specular: rgba(243, 239, 233, 0.07);
+  --ks-surface: #161310;
+  --ks-surface-elevated: #1f1b17;
+  --ks-surface-hover: #25201b;
+  --ks-sunken: #110e0b;
+  --ks-stage: #080605;
+  --ks-hairline: rgba(243, 239, 233, 0.075);
+  --ks-border-strong: rgba(243, 239, 233, 0.145);
+  --ks-specular: rgba(243, 239, 233, 0.06);
   --ks-ink: #f3efe9;
-  --ks-muted: #a89f94;
-  --ks-subtle: #786f65;
-  --ks-amber: #d4a85f;
-  --ks-amber-hover: #e0b975;
+  --ks-muted: #a69d91;
+  --ks-subtle: #756c62;
+  --ks-amber: #c89d5b;
+  --ks-amber-hover: #d8ae6c;
   --ks-amber-ink: #0e0c0a;
-  --ks-amber-soft: rgba(212, 168, 95, 0.14);
-  --ks-dock-bg: rgba(23, 20, 17, 0.86);
-  --ks-info: #5b8def;
-  --ks-success: #2ea67a;
-  --ks-error: #e05a47;
+  --ks-amber-soft: rgba(200, 157, 91, 0.13);
+  --ks-primary-bg: #f3efe9;
+  --ks-primary-hover: #fcfaf6;
+  --ks-primary-ink: #0e0c0a;
+  --ks-dock-bg: rgba(22, 19, 16, 0.88);
+  --ks-info: #6d8fd1;
+  --ks-success: #4aa37d;
+  --ks-error: #d86557;
   --ks-shadow-popover: 0 12px 32px -6px rgba(8, 6, 4, 0.7), 0 2px 8px -2px rgba(8, 6, 4, 0.5), inset 0 1px 0 var(--ks-specular);
   --ks-shadow-modal: 0 24px 56px -12px rgba(8, 6, 4, 0.82), 0 8px 20px -4px rgba(8, 6, 4, 0.55), inset 0 1px 0 var(--ks-specular);
   --ks-shadow-dock: 0 16px 40px -8px rgba(8, 6, 4, 0.62), 0 0 0 1px var(--ks-border-strong);
@@ -61,17 +69,21 @@
   --ks-surface: #fcf9f4;
   --ks-surface-elevated: #ffffff;
   --ks-surface-hover: #efe9de;
-  --ks-sunken: #eae3d7;
-  --ks-hairline: rgba(28, 26, 23, 0.10);
-  --ks-border-strong: rgba(28, 26, 23, 0.18);
+  --ks-sunken: #ebe4d8;
+  --ks-stage: #e5ddd0;
+  --ks-hairline: rgba(28, 26, 23, 0.09);
+  --ks-border-strong: rgba(28, 26, 23, 0.16);
   --ks-specular: rgba(255, 255, 255, 0.85);
   --ks-ink: #1c1a17;
   --ks-muted: #6e665c;
   --ks-subtle: #92897d;
-  --ks-amber: #b84a2d;
-  --ks-amber-hover: #9c3b21;
+  --ks-amber: #a84a2f;
+  --ks-amber-hover: #8f3b23;
   --ks-amber-ink: #fcf9f4;
-  --ks-amber-soft: rgba(184, 74, 45, 0.10);
+  --ks-amber-soft: rgba(168, 74, 47, 0.10);
+  --ks-primary-bg: #1c1a17;
+  --ks-primary-hover: #2d2924;
+  --ks-primary-ink: #fcf9f4;
   --ks-dock-bg: rgba(252, 249, 244, 0.88);
   --ks-info: #2563eb;
   --ks-success: #0d7a55;
@@ -88,16 +100,20 @@
   --ks-surface-elevated: #ffffff;
   --ks-surface-hover: #eef0f4;
   --ks-sunken: #e2e4e9;
-  --ks-hairline: rgba(22, 23, 27, 0.10);
-  --ks-border-strong: rgba(22, 23, 27, 0.18);
+  --ks-stage: #d9dce3;
+  --ks-hairline: rgba(22, 23, 27, 0.09);
+  --ks-border-strong: rgba(22, 23, 27, 0.16);
   --ks-specular: rgba(255, 255, 255, 0.90);
   --ks-ink: #16171b;
   --ks-muted: #5e616c;
   --ks-subtle: #858995;
-  --ks-amber: #e5481f;
-  --ks-amber-hover: #c93b16;
+  --ks-amber: #cf4524;
+  --ks-amber-hover: #b6391b;
   --ks-amber-ink: #ffffff;
-  --ks-amber-soft: rgba(229, 72, 31, 0.10);
+  --ks-amber-soft: rgba(207, 69, 36, 0.10);
+  --ks-primary-bg: #16171b;
+  --ks-primary-hover: #272930;
+  --ks-primary-ink: #ffffff;
   --ks-dock-bg: rgba(248, 249, 251, 0.88);
   --ks-info: #2563eb;
   --ks-success: #059669;
@@ -132,6 +148,50 @@
 /* Prevent Radix ghost negative-margin overlaps inside inline button groups & toolbars */
 .radix-themes .rt-BaseButton.rt-variant-ghost {
   margin: 0;
+}
+
+/* Recessed matte studio inputs instead of harsh high-contrast boxy outlines */
+.radix-themes .rt-TextFieldRoot,
+.radix-themes .rt-TextAreaRoot,
+.radix-themes .rt-SelectTrigger {
+  background-color: var(--ks-sunken);
+  box-shadow: inset 0 0 0 1px var(--ks-hairline);
+  transition: box-shadow 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.radix-themes .rt-TextFieldRoot:hover,
+.radix-themes .rt-TextAreaRoot:hover,
+.radix-themes .rt-SelectTrigger:hover {
+  box-shadow: inset 0 0 0 1px var(--ks-border-strong);
+}
+
+.radix-themes .rt-TextFieldRoot:where(:has(input:focus)),
+.radix-themes .rt-TextAreaRoot:where(:has(textarea:focus)),
+.radix-themes .rt-SelectTrigger:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 1px var(--accent-8), 0 0 0 2px var(--accent-a3);
+}
+
+/* Tactile pro-app precision sliders & matte segmented control track */
+.radix-themes .rt-SliderTrack {
+  height: 3px;
+  background-color: var(--ks-border-strong);
+  box-shadow: none;
+}
+
+.radix-themes .rt-SliderRange {
+  background-color: var(--accent-9);
+}
+
+.radix-themes .rt-SliderThumb {
+  width: 12px;
+  height: 12px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5), 0 0 0 1px var(--ks-border-strong);
+}
+
+.radix-themes .rt-SegmentedControlRoot {
+  background-color: var(--ks-sunken);
+  box-shadow: inset 0 0 0 1px var(--ks-hairline);
 }
 
 /* Harmonize Radix focus rings & prevent browser default blue outlines */

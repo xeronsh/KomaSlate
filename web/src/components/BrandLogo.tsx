@@ -36,7 +36,7 @@ export function BrandLogo({
             isSm ? "text-lg" : "text-xl",
           )}
         >
-          Koma<span className="text-amber">Slate</span>
+          Koma<span className="text-muted">Slate</span>
         </span>
       ) : null}
     </span>

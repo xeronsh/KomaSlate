@@ -13,7 +13,7 @@ const RADIX_THEME_PRESETS: Record<
 > = {
   obsidian: {
     appearance: "dark",
-    accentColor: "amber",
+    accentColor: "gold",
     grayColor: "gray",
     panelBackground: "translucent",
     radius: "medium",

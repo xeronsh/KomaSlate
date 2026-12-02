@@ -194,13 +194,13 @@ export function FilmstripTrack({
           </Button>
         </div>
 
-        {/* 2px Production Progress Micro-Bar */}
+        {/* 1px Quiet Production Progress Hairline */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-0.5 bg-transparent overflow-hidden"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-transparent overflow-hidden"
         >
           <div
-            className="h-full bg-amber transition-all duration-300 ease-craft"
+            className="h-full bg-amber/75 transition-[width] duration-300 ease-craft"
             style={{ width: `${completionPct}%` }}
           />
         </div>
@@ -224,9 +224,9 @@ export function FilmstripTrack({
           const thumbSrc = mediaUrl(shot.thumbPath ?? shot.imagePath);
           const isActive = shot.id === activeShotId;
           const borderClass = isActive
-            ? "border-amber ring-1 ring-[var(--accent-a8)]"
+            ? "border-[var(--ks-ink)]/85 ring-1 ring-[var(--ks-ink)]/30"
             : shot.locked
-              ? "border-amber/50 hover:border-amber"
+              ? "border-amber/60 hover:border-amber"
               : "border-hairline hover:border-border-strong";
 
           return (
@@ -245,10 +245,10 @@ export function FilmstripTrack({
                   handleSelectFrame(shot);
                 }
               }}
-              className="w-[164px] shrink-0 flex flex-col gap-1 cursor-pointer group focus-visible:outline-none"
+              className="w-[164px] shrink-0 flex flex-col gap-1.5 cursor-pointer group focus-visible:outline-none"
             >
               <div
-                className={`relative w-full aspect-video rounded-sm border overflow-hidden bg-sunken transition-colors duration-150 ease-craft group-focus-visible:ring-2 group-focus-visible:ring-[var(--accent-a8)] ${borderClass}`}
+                className={`relative w-full aspect-video rounded-md border overflow-hidden bg-sunken transition-colors duration-150 ease-craft group-focus-visible:ring-2 group-focus-visible:ring-[var(--accent-a8)] ${borderClass}`}
               >
                 {thumbSrc ? (
                   <img
@@ -265,24 +265,22 @@ export function FilmstripTrack({
                   </div>
                 )}
 
-                {/* Glass Shot Code + Duration Tag */}
-                <div className="absolute top-1.5 left-1.5 inline-flex items-center gap-1 rounded-sm border border-white/15 bg-black/70 backdrop-blur-md px-1.5 py-0.5 font-mono text-xs font-medium text-white tabular-nums">
-                  <span>{formatShotCode(shot.shotNumber)}</span>
-                  <span className="text-white/45" aria-hidden="true">
-                    ·
+                {/* Soft bottom scrim with quiet mono shot code */}
+                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-7 bg-gradient-to-t from-black/75 via-black/30 to-transparent flex items-end justify-between px-2 pb-1">
+                  <span className="font-mono text-xs font-medium text-white/95 tabular-nums">
+                    {formatShotCode(shot.shotNumber)}
                   </span>
-                  <span className="text-white/80">{formatDuration(shot.durationSec)}</span>
                 </div>
 
-                {/* Top-right Lock / Media Indicators */}
+                {/* Top-right Minimal Lock / Media Indicators */}
                 <div className="absolute top-1.5 right-1.5 flex items-center gap-1">
                   {shot.videoPath ? (
-                    <span className="inline-flex h-4 items-center rounded-sm border border-white/15 bg-black/70 backdrop-blur-md px-1 text-emerald-400">
+                    <span className="inline-flex h-4 items-center rounded-sm bg-black/55 backdrop-blur-sm px-1 text-white/85">
                       <FilmStrip className="size-3" />
                     </span>
                   ) : null}
                   {shot.audioPath ? (
-                    <span className="inline-flex h-4 items-center rounded-sm border border-white/15 bg-black/70 backdrop-blur-md px-1 text-sky-400">
+                    <span className="inline-flex h-4 items-center rounded-sm bg-black/55 backdrop-blur-sm px-1 text-white/85">
                       <SpeakerHigh className="size-3" />
                     </span>
                   ) : null}
@@ -303,13 +301,18 @@ export function FilmstripTrack({
                 ) : null}
               </div>
 
-              <span
-                className={`truncate text-xs leading-4 ${
-                  isActive ? "font-medium text-ink" : "text-muted group-hover:text-ink"
-                }`}
-              >
-                {shot.title || shot.sceneDescription || "未命名镜头"}
-              </span>
+              <div className="flex items-baseline justify-between gap-2 px-0.5">
+                <span
+                  className={`truncate text-xs leading-4 ${
+                    isActive ? "font-medium text-ink" : "text-muted group-hover:text-ink"
+                  }`}
+                >
+                  {shot.title || shot.sceneDescription || "未命名镜头"}
+                </span>
+                <span className="font-mono text-xs text-subtle tabular-nums shrink-0">
+                  {formatDuration(shot.durationSec)}
+                </span>
+              </div>
             </article>
           );
         })}

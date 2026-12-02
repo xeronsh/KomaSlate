@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef } from "react";
 import {
+  ArrowClockwise,
   CornersOut,
   Crosshair,
   FilmSlate,
@@ -12,7 +13,6 @@ import {
   Plus,
   SkipBack,
   SkipForward,
-  Sparkle,
   SpeakerHigh,
 } from "@phosphor-icons/react";
 import type { AspectRatio, Shot } from "@komaslate/shared";
@@ -261,17 +261,72 @@ export function MonitorStage({
   return (
     <section
       aria-label="导演监视器"
-      className="flex-1 min-h-0 flex flex-col bg-ground overflow-hidden"
+      className="flex-1 min-h-0 flex flex-col bg-[var(--ks-stage)] overflow-hidden"
     >
+      {/* Quiet Matte Bezel Telemetry Bar (keeps 100% of frame pixels unobstructed) */}
+      {activeShot ? (
+        <div className="h-8 shrink-0 px-5 border-b border-hairline/70 bg-ground/70 flex items-center justify-between gap-3 select-none">
+          <div className="flex items-center gap-2 min-w-0 text-xs">
+            <span className="font-mono font-medium text-ink tabular-nums">
+              {formatShotCode(activeShot.shotNumber)}
+            </span>
+            <span className="text-subtle" aria-hidden="true">
+              ·
+            </span>
+            <span className="font-mono text-muted tabular-nums">
+              {formatDuration(activeShot.durationSec)}
+            </span>
+            {activeShot.title ? (
+              <>
+                <span className="text-subtle" aria-hidden="true">
+                  ·
+                </span>
+                <span className="truncate text-muted">{activeShot.title}</span>
+              </>
+            ) : null}
+          </div>
+
+          <div className="flex items-center gap-2.5 shrink-0 text-xs text-muted">
+            {activeShot.videoPath ? (
+              <span className="inline-flex items-center gap-1">
+                <FilmStrip className="size-3.5" />
+                <span className="hidden sm:inline">视频</span>
+              </span>
+            ) : null}
+            {activeShot.audioPath ? (
+              <span className="inline-flex items-center gap-1">
+                <SpeakerHigh className="size-3.5" />
+                <span className="hidden sm:inline">配音</span>
+              </span>
+            ) : null}
+            {activeShot.locked ? (
+              <span className="inline-flex items-center gap-1 text-amber font-medium">
+                <LockSimple className="size-3.5" weight="fill" />
+                <span>已锁镜</span>
+              </span>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
+
       {/* Cinema Monitor Viewport */}
-      <div className="flex-1 min-h-0 flex items-center justify-center p-4 sm:p-6 overflow-hidden relative">
+      <div className="flex-1 min-h-0 flex items-center justify-center p-4 sm:p-7 overflow-hidden relative">
+        {imageSrc ? (
+          <img
+            src={imageSrc}
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 w-full h-full object-cover opacity-[0.12] blur-3xl scale-125"
+          />
+        ) : null}
+
         {activeShot ? (
           <div
             className="w-full h-full flex items-center justify-center relative"
             style={{ containerType: "size" }}
           >
             <div
-              className="group relative max-h-full max-w-full shadow-dock rounded-md border border-hairline overflow-hidden bg-sunken flex items-center justify-center"
+              className="group relative max-h-full max-w-full rounded-md border border-hairline overflow-hidden bg-black shadow-[0_24px_64px_-16px_rgba(0,0,0,0.75)] flex items-center justify-center"
               style={ratioFrameStyle(aspectRatio)}
             >
               {videoSrc ? (
@@ -296,7 +351,7 @@ export function MonitorStage({
                   }`}
                 />
               ) : (
-                <div className="w-full h-full flex flex-col items-center justify-center gap-2.5 text-muted p-6">
+                <div className="w-full h-full flex flex-col items-center justify-center gap-2.5 text-muted p-6 bg-sunken">
                   <Image className="size-6 opacity-50" weight="duotone" />
                   <span className="text-xs font-mono">
                     {formatShotCode(activeShot.shotNumber)} · 待生成首帧
@@ -306,7 +361,7 @@ export function MonitorStage({
                     size="sm"
                     onClick={() => onRetakeKeyframe(activeShot)}
                   >
-                    <Sparkle className="size-3.5 text-amber" />
+                    <ArrowClockwise className="size-3.5" />
                     <span>生成首帧</span>
                   </Button>
                 </div>
@@ -315,53 +370,12 @@ export function MonitorStage({
               {/* Optical Viewfinder Guides */}
               {directorGuides ? <DirectorGuidesOverlay /> : null}
 
-              {/* Top-left Shot Glass Telemetry */}
-              <div className="pointer-events-none absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-sm border border-white/15 bg-black/70 backdrop-blur-md px-2 py-0.5 font-mono text-xs font-medium text-white tabular-nums">
-                <span>{formatShotCode(activeShot.shotNumber)}</span>
-                <span className="text-white/45" aria-hidden="true">
-                  ·
-                </span>
-                <span className="text-white/80">{formatDuration(activeShot.durationSec)}</span>
-                {activeShot.title ? (
-                  <>
-                    <span className="text-white/45" aria-hidden="true">
-                      ·
-                    </span>
-                    <span className="max-w-[200px] truncate text-white/90 font-sans">
-                      {activeShot.title}
-                    </span>
-                  </>
-                ) : null}
-              </div>
-
-              {/* Top-right Asset & Lock Badges */}
-              <div className="pointer-events-none absolute top-3 right-3 flex items-center gap-1.5">
-                {activeShot.videoPath ? (
-                  <span className="inline-flex h-6 items-center gap-1 rounded-sm border border-white/15 bg-black/70 backdrop-blur-md px-1.5 text-xs text-emerald-400">
-                    <FilmStrip className="size-3.5" />
-                    <span className="hidden sm:inline">视频</span>
-                  </span>
-                ) : null}
-                {activeShot.audioPath ? (
-                  <span className="inline-flex h-6 items-center gap-1 rounded-sm border border-white/15 bg-black/70 backdrop-blur-md px-1.5 text-xs text-sky-400">
-                    <SpeakerHigh className="size-3.5" />
-                    <span className="hidden sm:inline">配音</span>
-                  </span>
-                ) : null}
-                {activeShot.locked ? (
-                  <span className="inline-flex h-6 items-center gap-1 rounded-sm bg-amber px-2 text-xs font-medium text-amber-ink shadow-specular">
-                    <LockSimple className="size-3.5" weight="fill" />
-                    <span>已锁镜</span>
-                  </span>
-                ) : null}
-              </div>
-
               {/* Darkroom Exposure Shimmer */}
               {isGenerating ? (
                 <div className="absolute inset-0 bg-black/55 backdrop-blur-sm flex items-center justify-center">
                   <Skeleton className="absolute inset-0 rounded-none bg-sunken/40" />
                   <Badge
-                    variant="amber"
+                    variant="neutral"
                     className="relative bg-surface-elevated/95 px-3 py-1.5 gap-1.5 shadow-dock"
                   >
                     <Crosshair className="size-3.5 animate-spin" />
@@ -381,7 +395,7 @@ export function MonitorStage({
                 </div>
               ) : null}
 
-              {/* Sleek Bottom-Center Frosted Glass Hover Action Dock */}
+              {/* Monochrome Frosted Hover Action Dock */}
               <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-1 rounded-full bg-black/75 backdrop-blur-md border border-white/15 p-1 shadow-dock opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity duration-150 ease-craft">
                 <SimpleTooltip content="重绘首帧 (R)">
                   <Button
@@ -390,7 +404,7 @@ export function MonitorStage({
                     onClick={() => onRetakeKeyframe(activeShot)}
                     className="rounded-full border-transparent bg-transparent shadow-none hover:bg-white/15"
                   >
-                    <Sparkle className="size-3.5 text-amber" />
+                    <ArrowClockwise className="size-3.5" />
                     <span>重绘首帧</span>
                   </Button>
                 </SimpleTooltip>
@@ -402,7 +416,7 @@ export function MonitorStage({
                     onClick={() => onGenerateTts(activeShot)}
                     className="rounded-full border-transparent bg-transparent shadow-none hover:bg-white/15"
                   >
-                    <SpeakerHigh className="size-3.5 text-sky-400" />
+                    <SpeakerHigh className="size-3.5" />
                     <span>合成配音</span>
                   </Button>
                 </SimpleTooltip>
@@ -414,7 +428,7 @@ export function MonitorStage({
                     onClick={() => onGenerateVideo(activeShot)}
                     className="rounded-full border-transparent bg-transparent shadow-none hover:bg-white/15"
                   >
-                    <FilmStrip className="size-3.5 text-emerald-400" />
+                    <FilmStrip className="size-3.5" />
                     <span>生成视频</span>
                   </Button>
                 </SimpleTooltip>
@@ -453,7 +467,7 @@ export function MonitorStage({
           </div>
         ) : (
           <EmptyState
-            className="max-w-md"
+            className="max-w-md relative"
             icon={<FilmSlate className="size-5" weight="duotone" />}
             title="监视器暂无镜头"
             description="点击右上角「批量生成 → 生成分镜计划」，或新增第一个镜头。"
@@ -488,7 +502,7 @@ export function MonitorStage({
 
           <SimpleTooltip content="预演播放 / 暂停 (Space)">
             <Button
-              variant="accent"
+              variant="primary"
               size="icon-sm"
               onClick={() => toggleAnimaticPlay(orderedShots[0]?.id ?? null)}
               disabled={orderedShots.length === 0}
@@ -496,9 +510,9 @@ export function MonitorStage({
               aria-label={animatic.playing ? "暂停预演" : "播放预演"}
             >
               {animatic.playing ? (
-                <Pause className="size-4" weight="fill" />
+                <Pause className="size-3.5" weight="fill" />
               ) : (
-                <Play className="size-4" weight="fill" />
+                <Play className="size-3.5" weight="fill" />
               )}
             </Button>
           </SimpleTooltip>
@@ -521,8 +535,8 @@ export function MonitorStage({
           <Kbd className="hidden sm:inline-flex">Space</Kbd>
         </div>
 
-        {/* Center: Radix Slider Scrubber + Live Subtitle Snippet */}
-        <div className="flex-1 min-w-[100px] flex items-center gap-3">
+        {/* Center: Radix Slider Scrubber */}
+        <div className="flex-1 min-w-[100px] flex items-center">
           <Slider
             aria-label="时间线进度"
             min={0}
@@ -535,17 +549,6 @@ export function MonitorStage({
             disabled={orderedShots.length === 0}
             className="flex-1"
           />
-
-          {activeShot ? (
-            <div className="hidden xl:flex items-center gap-1.5 max-w-[220px] shrink-0 text-xs text-muted">
-              {activeShot.audioPath ? (
-                <SpeakerHigh className="size-3.5 text-info shrink-0" />
-              ) : null}
-              <span className="truncate">
-                {activeShot.dialogue || activeShot.sceneDescription || activeShot.title}
-              </span>
-            </div>
-          ) : null}
         </div>
 
         {/* Right: Mono Timecode + Theater Preview Button */}
