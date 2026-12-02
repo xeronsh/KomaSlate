@@ -17,6 +17,10 @@ import { formatShotCode } from "../lib/timecode";
 import {
   Badge,
   Button,
+  Callout,
+  CalloutIcon,
+  CalloutText,
+  Card,
   Dialog,
   DialogBody,
   DialogContent,
@@ -29,7 +33,6 @@ import {
   SelectContent,
   SelectItem,
   SelectTrigger,
-  SelectValue,
   Tabs,
   TabsContent,
   TabsList,
@@ -206,7 +209,7 @@ export function ContactSheetModal({
 
   return (
     <Dialog open={open} onOpenChange={(next) => { if (!next) onClose(); }}>
-      <DialogContent className="max-w-[680px]" aria-label="分镜网格与多镜直出工作流">
+      <DialogContent maxWidth="680px" aria-label="分镜网格与多镜直出工作流">
         <DialogHeader>
           <div className="flex items-center gap-2">
             <SquaresFour className="size-4 text-amber" />
@@ -222,8 +225,8 @@ export function ContactSheetModal({
           onValueChange={(v) => setTab(v as ContactSheetTab)}
           className="flex flex-1 min-h-0 flex-col"
         >
-          <div className="shrink-0 border-b border-hairline px-5 py-2.5">
-            <TabsList className="grid w-full grid-cols-2">
+          <div className="shrink-0 px-5">
+            <TabsList className="w-full">
               <TabsTrigger value="sheet">一图生分镜网格</TabsTrigger>
               <TabsTrigger value="multishot">多镜合批直出视频</TabsTrigger>
             </TabsList>
@@ -325,15 +328,19 @@ export function ContactSheetModal({
                 </label>
 
                 {activeSheetJob ? (
-                  <div className="rounded-md border border-info/30 bg-info/10 p-3 flex items-center gap-2.5 text-xs text-info">
-                    <CircleNotch className="size-4 animate-spin shrink-0" />
-                    <span className="flex-1 truncate">{activeSheetJob.message || "正在生成并切分网格…"}</span>
-                    <span className="font-mono tabular-nums">{Math.round(activeSheetJob.progress * 100)}%</span>
-                  </div>
+                  <Callout size="1" variant="soft" color="blue">
+                    <CalloutIcon>
+                      <CircleNotch className="size-4 animate-spin" />
+                    </CalloutIcon>
+                    <CalloutText className="flex w-full items-center justify-between gap-2">
+                      <span className="truncate">{activeSheetJob.message || "正在生成并切分网格…"}</span>
+                      <span className="font-mono tabular-nums shrink-0">{Math.round(activeSheetJob.progress * 100)}%</span>
+                    </CalloutText>
+                  </Callout>
                 ) : null}
 
                 {latestSheetUrl ? (
-                  <div className="rounded-md border border-hairline bg-sunken p-3 flex flex-col gap-2.5">
+                  <Card variant="surface" size="2" className="flex flex-col gap-2.5">
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
                         <Badge variant="success">最新联络表</Badge>
@@ -354,9 +361,9 @@ export function ContactSheetModal({
                     <img
                       src={latestSheetUrl}
                       alt="最新分镜联络表"
-                      className="w-full max-h-64 object-contain rounded border border-hairline bg-ground"
+                      className="w-full max-h-64 object-contain rounded border border-[var(--gray-a4)] bg-ground"
                     />
-                  </div>
+                  </Card>
                 ) : null}
 
                 <div className="flex justify-end pt-1">
@@ -416,9 +423,7 @@ export function ContactSheetModal({
                   <div className="flex flex-col gap-1.5">
                     <span className="text-sm font-medium text-ink">成片目标时长</span>
                     <Select value={multiDuration} onValueChange={setMultiDuration}>
-                      <SelectTrigger aria-label="直出视频时长">
-                        <SelectValue />
-                      </SelectTrigger>
+                      <SelectTrigger aria-label="直出视频时长" />
                       <SelectContent>
                         <SelectItem value="5">5 秒（紧凑快切）</SelectItem>
                         <SelectItem value="8">8 秒（标准多镜场）</SelectItem>
@@ -431,9 +436,7 @@ export function ContactSheetModal({
                   <div className="flex flex-col gap-1.5">
                     <span className="text-sm font-medium text-ink">参考底图策略</span>
                     <Select value={useContactSheetRef} onValueChange={setUseContactSheetRef}>
-                      <SelectTrigger aria-label="参考底图策略">
-                        <SelectValue />
-                      </SelectTrigger>
+                      <SelectTrigger aria-label="参考底图策略" />
                       <SelectContent>
                         <SelectItem value="first-last">首尾镜头关键帧衔接</SelectItem>
                         <SelectItem value="contact-sheet">使用最新联络表全局参考</SelectItem>
@@ -453,15 +456,19 @@ export function ContactSheetModal({
                 </label>
 
                 {activeMultiJob ? (
-                  <div className="rounded-md border border-info/30 bg-info/10 p-3 flex items-center gap-2.5 text-xs text-info">
-                    <CircleNotch className="size-4 animate-spin shrink-0" />
-                    <span className="flex-1 truncate">{activeMultiJob.message || "正在合成多镜直出视频…"}</span>
-                    <span className="font-mono tabular-nums">{Math.round(activeMultiJob.progress * 100)}%</span>
-                  </div>
+                  <Callout size="1" variant="soft" color="blue">
+                    <CalloutIcon>
+                      <CircleNotch className="size-4 animate-spin" />
+                    </CalloutIcon>
+                    <CalloutText className="flex w-full items-center justify-between gap-2">
+                      <span className="truncate">{activeMultiJob.message || "正在合成多镜直出视频…"}</span>
+                      <span className="font-mono tabular-nums shrink-0">{Math.round(activeMultiJob.progress * 100)}%</span>
+                    </CalloutText>
+                  </Callout>
                 ) : null}
 
                 {latestMultiUrl ? (
-                  <div className="rounded-md border border-hairline bg-sunken p-3 flex flex-col gap-2.5">
+                  <Card variant="surface" size="2" className="flex flex-col gap-2.5">
                     <div className="flex items-center justify-between gap-2">
                       <Badge variant="success">最新多镜直出成片</Badge>
                       <a
@@ -478,9 +485,9 @@ export function ContactSheetModal({
                       src={latestMultiUrl}
                       controls
                       playsInline
-                      className="w-full max-h-64 rounded border border-hairline bg-ground"
+                      className="w-full max-h-64 rounded border border-[var(--gray-a4)] bg-ground"
                     />
-                  </div>
+                  </Card>
                 ) : null}
 
                 <div className="flex justify-end pt-1">

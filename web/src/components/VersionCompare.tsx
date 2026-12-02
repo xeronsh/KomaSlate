@@ -20,7 +20,6 @@ import {
   SelectContent,
   SelectItem,
   SelectTrigger,
-  SelectValue,
   Separator,
   Slider,
   Tabs,
@@ -162,9 +161,7 @@ export function VersionCompare({
         <div className="flex flex-col gap-1.5">
           <span className="text-xs font-medium text-muted">A 版本（底层）</span>
           <Select value={versionA.id} onValueChange={setLeftId}>
-            <SelectTrigger size="sm" className="font-mono tabular-nums">
-              <SelectValue />
-            </SelectTrigger>
+            <SelectTrigger size="sm" aria-label="选择 A 版本" className="font-mono tabular-nums" />
             <SelectContent>
               {sorted.map((v) => (
                 <SelectItem key={v.id} value={v.id} className="font-mono text-xs tabular-nums">
@@ -179,9 +176,7 @@ export function VersionCompare({
         <div className="flex flex-col gap-1.5">
           <span className="text-xs font-medium text-muted">B 版本（顶层）</span>
           <Select value={versionB.id} onValueChange={setRightId}>
-            <SelectTrigger size="sm" className="font-mono tabular-nums">
-              <SelectValue />
-            </SelectTrigger>
+            <SelectTrigger size="sm" aria-label="选择 B 版本" className="font-mono tabular-nums" />
             <SelectContent>
               {sorted.map((v) => (
                 <SelectItem key={v.id} value={v.id} className="font-mono text-xs tabular-nums">
@@ -196,7 +191,7 @@ export function VersionCompare({
 
       {/* Interactive A/B Comparison Tabs */}
       <Tabs defaultValue="wipe">
-        <TabsList className="grid w-full grid-cols-2">
+        <TabsList className="w-full">
           <TabsTrigger value="wipe">滑动擦除</TabsTrigger>
           <TabsTrigger value="side-by-side">并排对比</TabsTrigger>
         </TabsList>

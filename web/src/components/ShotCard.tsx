@@ -91,7 +91,7 @@ export function ShotCard({
 
   const borderClass =
     shot.locked || isAnimaticActive
-      ? "border-amber ring-1 ring-amber/30"
+      ? "border-amber ring-1 ring-[var(--accent-a7)]"
       : selected
         ? "border-border-strong"
         : "border-hairline hover:border-border-strong";
@@ -107,7 +107,7 @@ export function ShotCard({
       onDrop={onDrop}
       onClick={onSelect}
       onDoubleClick={() => (onDoubleClick ? onDoubleClick() : onOpenTheater?.())}
-      className={`group relative flex flex-col rounded-md border bg-surface shadow-specular overflow-hidden cursor-pointer transition-colors duration-150 ease-craft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber/70 focus-visible:ring-offset-1 focus-visible:ring-offset-ground ${borderClass}`}
+      className={`group relative flex flex-col rounded-md border bg-surface shadow-specular overflow-hidden cursor-pointer transition-colors duration-150 ease-craft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-a8)] focus-visible:ring-offset-1 focus-visible:ring-offset-ground ${borderClass}`}
     >
       {/* Artwork Stage (>= 68% visual dominance, NEVER hidden even in 5-6 col zoom) */}
       <div

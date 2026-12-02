@@ -1,13 +1,19 @@
 export { Button, buttonVariants, type ButtonProps } from "./Button";
 export { Badge, badgeVariants, type BadgeProps } from "./Badge";
-export { Input, inputVariants, type InputProps } from "./Input";
+export { Card, type CardProps } from "./Card";
+export { Callout, CalloutIcon, CalloutText, type CalloutProps } from "./Callout";
+export {
+  SegmentedControl,
+  SegmentedControlItem,
+  type SegmentedControlProps,
+} from "./SegmentedControl";
+export { Input, InputSlot, inputVariants, type InputProps } from "./Input";
 export { Textarea, type TextareaProps } from "./Textarea";
 export { Slider, type SliderProps } from "./Slider";
 export { Switch, type SwitchProps } from "./Switch";
 export {
   Select,
   SelectGroup,
-  SelectValue,
   SelectTrigger,
   SelectContent,
   SelectLabel,
@@ -18,8 +24,6 @@ export {
 export { Tabs, TabsList, TabsTrigger, TabsContent } from "./Tabs";
 export {
   Dialog,
-  DialogPortal,
-  DialogOverlay,
   DialogClose,
   DialogTrigger,
   DialogContent,
@@ -63,13 +67,11 @@ export {
 export {
   TooltipProvider,
   Tooltip,
-  TooltipTrigger,
-  TooltipContent,
   SimpleTooltip,
   type SimpleTooltipProps,
 } from "./Tooltip";
 export { Separator, type SeparatorProps } from "./Separator";
-export { ScrollArea, ScrollBar } from "./ScrollArea";
+export { ScrollArea, type ScrollAreaProps } from "./ScrollArea";
 export { Kbd, type KbdProps } from "./Kbd";
 export { EmptyState, type EmptyStateProps } from "./EmptyState";
 export {

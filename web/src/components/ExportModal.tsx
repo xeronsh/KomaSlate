@@ -14,6 +14,7 @@ import { useStudioStore } from "../stores/studioStore";
 import {
   Badge,
   Button,
+  Card,
   Dialog,
   DialogBody,
   DialogContent,
@@ -74,7 +75,7 @@ export function ExportModal({ project }: ExportModalProps) {
 
   return (
     <Dialog open onOpenChange={(open) => { if (!open) closeDrawer(); }}>
-      <DialogContent className="max-w-[600px]" aria-label="导出成片与剪辑工程">
+      <DialogContent maxWidth="600px" aria-label="导出成片与剪辑工程">
         <DialogHeader>
           <DialogTitle className="text-md font-semibold">导出成片与剪辑包</DialogTitle>
           <DialogDescription className="text-xs text-muted">
@@ -84,7 +85,8 @@ export function ExportModal({ project }: ExportModalProps) {
 
         <DialogBody className="p-5 flex flex-col gap-4">
           {/* Track 1: MP4 Render */}
-          <section className="rounded-md border border-hairline bg-sunken p-4 shadow-specular flex flex-col gap-3.5">
+          <Card asChild variant="surface" size="2">
+            <section className="flex flex-col gap-3.5">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <FilmStrip className="size-4 text-amber" />
@@ -116,7 +118,7 @@ export function ExportModal({ project }: ExportModalProps) {
                 value={bgmPath}
                 onChange={(e) => setBgmPath(e.target.value)}
                 placeholder="例如：/path/to/bgm.mp3"
-                className="bg-surface font-mono text-xs"
+                className="font-mono text-xs"
               />
             </label>
 
@@ -149,13 +151,15 @@ export function ExportModal({ project }: ExportModalProps) {
               <video
                 src={activeMp4Url}
                 controls
-                className="w-full rounded-md border border-hairline bg-ground shadow-specular max-h-56"
+                className="w-full rounded-md border border-[var(--gray-a4)] bg-ground max-h-56"
               />
             ) : null}
-          </section>
+            </section>
+          </Card>
 
           {/* Track 2: Editorial Pack ZIP */}
-          <section className="rounded-md border border-hairline bg-sunken p-4 shadow-specular flex flex-col gap-3.5">
+          <Card asChild variant="surface" size="2">
+            <section className="flex flex-col gap-3.5">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Package className="size-4 text-info" />
@@ -204,7 +208,8 @@ export function ExportModal({ project }: ExportModalProps) {
                 </Button>
               ) : null}
             </div>
-          </section>
+            </section>
+          </Card>
         </DialogBody>
       </DialogContent>
     </Dialog>

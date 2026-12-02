@@ -1,30 +1,10 @@
 import * as React from "react";
+import { Tooltip as RTTooltip } from "@radix-ui/themes";
 import * as TooltipPrimitive from "@radix-ui/react-tooltip";
 import { cn } from "../../lib/cn";
 
 export const TooltipProvider = TooltipPrimitive.Provider;
-export const Tooltip = TooltipPrimitive.Root;
-export const TooltipTrigger = TooltipPrimitive.Trigger;
-
-/** Floating darkroom tooltip surface rendered in a portal at z-tooltip. */
-export const TooltipContent = React.forwardRef<
-  React.ComponentRef<typeof TooltipPrimitive.Content>,
-  React.ComponentPropsWithoutRef<typeof TooltipPrimitive.Content>
->(({ className, sideOffset = 6, ...props }, ref) => (
-  <TooltipPrimitive.Portal>
-    <TooltipPrimitive.Content
-      ref={ref}
-      sideOffset={sideOffset}
-      className={cn(
-        "z-tooltip max-w-xs overflow-hidden rounded-md border border-hairline bg-surface-elevated px-2.5 py-1.5 text-xs text-ink shadow-popover",
-        "ks-animate-fade-in",
-        className,
-      )}
-      {...props}
-    />
-  </TooltipPrimitive.Portal>
-));
-TooltipContent.displayName = TooltipPrimitive.Content.displayName;
+export const Tooltip = RTTooltip;
 
 export interface SimpleTooltipProps {
   content?: React.ReactNode;
@@ -35,7 +15,7 @@ export interface SimpleTooltipProps {
   children: React.ReactElement;
 }
 
-/** Convenience wrapper for single-trigger tooltips around buttons or icons. */
+/** Hover tooltip backed by official @radix-ui/themes Tooltip. */
 export function SimpleTooltip({
   content,
   side = "top",
@@ -49,11 +29,14 @@ export function SimpleTooltip({
   }
 
   return (
-    <Tooltip delayDuration={delayDuration}>
-      <TooltipTrigger asChild>{children}</TooltipTrigger>
-      <TooltipContent side={side} align={align}>
-        {content}
-      </TooltipContent>
-    </Tooltip>
+    <RTTooltip
+      content={content}
+      side={side}
+      align={align}
+      delayDuration={delayDuration}
+      className={cn("z-tooltip")}
+    >
+      {children}
+    </RTTooltip>
   );
 }

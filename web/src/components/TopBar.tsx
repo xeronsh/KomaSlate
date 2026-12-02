@@ -24,7 +24,7 @@ import {
 import type { Job, Project } from "@komaslate/shared";
 import { playClapperSnap } from "../lib/clapperAudio";
 import { cn } from "../lib/cn";
-import { STUDIO_THEMES, useStudioStore } from "../stores/studioStore";
+import { STUDIO_THEMES, useStudioStore, type StudioView } from "../stores/studioStore";
 import { BrandLogo } from "./BrandLogo";
 import {
   Button,
@@ -37,6 +37,8 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
   Kbd,
+  SegmentedControl,
+  SegmentedControlItem,
   Separator,
   SimpleTooltip,
 } from "./ui";
@@ -100,7 +102,7 @@ export function TopBar({
     Boolean(activeJob) && (activeJob?.status === "running" || activeJob?.status === "queued");
 
   return (
-    <header className="sticky top-0 z-topbar h-12 shrink-0 border-b border-hairline bg-ground/90 backdrop-blur-md px-4 flex items-center justify-between gap-3 select-none">
+    <header className="sticky top-0 z-topbar h-12 shrink-0 border-b border-[var(--gray-a4)] bg-[var(--color-panel-translucent)] backdrop-blur-xl px-4 flex items-center justify-between gap-3 select-none">
       {/* Cluster 1: Back + BrandLogo + Project Title & Aspect Ratio */}
       <div className="flex items-center gap-2 min-w-0">
         <SimpleTooltip content="返回项目库">
@@ -118,7 +120,7 @@ export function TopBar({
           to="/"
           onClick={handleBrandClick}
           aria-label="KomaSlate 首页"
-          className="flex items-center shrink-0 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber/70 focus-visible:ring-offset-1 focus-visible:ring-offset-ground"
+          className="flex items-center shrink-0 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-a8)] focus-visible:ring-offset-1 focus-visible:ring-offset-ground"
         >
           <BrandLogo size="sm" />
         </Link>
@@ -137,40 +139,25 @@ export function TopBar({
 
       {/* Cluster 2: 2-Segment Mode Switcher + Live Job Pill (only when active) */}
       <div className="flex items-center gap-2.5 shrink-0">
-        <div
-          role="group"
+        <SegmentedControl
+          size="1"
+          value={studioView}
+          onValueChange={(v) => setStudioView(v as StudioView)}
           aria-label="工作区视图模式"
-          className="inline-flex items-center rounded-md border border-hairline bg-sunken p-0.5"
         >
-          <Button
-            type="button"
-            variant={studioView === "monitor" ? "secondary" : "ghost"}
-            size="sm"
-            aria-pressed={studioView === "monitor"}
-            onClick={() => setStudioView("monitor")}
-            className={cn(
-              "h-6 px-2.5 gap-1.5",
-              studioView === "monitor" ? "text-ink" : "text-muted hover:text-ink",
-            )}
-          >
-            <MonitorPlay className="size-3.5" />
-            <span className="hidden sm:inline">监视器</span>
-          </Button>
-          <Button
-            type="button"
-            variant={studioView === "grid" ? "secondary" : "ghost"}
-            size="sm"
-            aria-pressed={studioView === "grid"}
-            onClick={() => setStudioView("grid")}
-            className={cn(
-              "h-6 px-2.5 gap-1.5",
-              studioView === "grid" ? "text-ink" : "text-muted hover:text-ink",
-            )}
-          >
-            <SquaresFour className="size-3.5" />
-            <span className="hidden sm:inline">全景灯箱</span>
-          </Button>
-        </div>
+          <SegmentedControlItem value="monitor">
+            <span className="inline-flex items-center gap-1.5">
+              <MonitorPlay className="size-3.5" />
+              <span className="hidden sm:inline">监视器</span>
+            </span>
+          </SegmentedControlItem>
+          <SegmentedControlItem value="grid">
+            <span className="inline-flex items-center gap-1.5">
+              <SquaresFour className="size-3.5" />
+              <span className="hidden sm:inline">全景灯箱</span>
+            </span>
+          </SegmentedControlItem>
+        </SegmentedControl>
 
         {isJobActive && activeJob ? (
           <SimpleTooltip content={activeJob.message ?? "后台任务执行中"}>
@@ -208,7 +195,7 @@ export function TopBar({
         </Button>
 
         <DropdownMenu>
-          <DropdownMenuTrigger asChild>
+          <DropdownMenuTrigger>
             <Button variant="outline" size="sm">
               <MagicWand className="size-3.5 text-muted" />
               <span className="hidden sm:inline">批量生成</span>
@@ -262,7 +249,7 @@ export function TopBar({
 
         <DropdownMenu>
           <SimpleTooltip content="更多工具与主题">
-            <DropdownMenuTrigger asChild>
+            <DropdownMenuTrigger>
               <Button variant="ghost" size="icon-sm" aria-label="工作室菜单">
                 <DotsThree className="size-[18px]" />
               </Button>

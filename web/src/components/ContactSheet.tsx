@@ -143,7 +143,7 @@ export function ContactSheet({
         <div className="flex items-center gap-3 min-w-0">
           {/* Segmented Smart Filter Pills */}
           <div
-            className="inline-flex items-center rounded-md border border-hairline bg-sunken p-0.5"
+            className="inline-flex items-center gap-1 rounded-md border border-hairline bg-sunken p-0.5"
             role="group"
             aria-label="镜头筛选"
           >

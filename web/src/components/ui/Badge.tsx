@@ -1,18 +1,21 @@
 import * as React from "react";
-import { cva, type VariantProps } from "class-variance-authority";
+import { Badge as RTBadge } from "@radix-ui/themes";
+import { cva } from "class-variance-authority";
 import { cn } from "../../lib/cn";
 
+export type BadgeVariant = "neutral" | "amber" | "info" | "success" | "error" | "outline";
+
 export const badgeVariants = cva(
-  "inline-flex items-center gap-1 whitespace-nowrap rounded-sm border px-1.5 py-0.5 text-xs font-medium leading-4",
+  "inline-flex items-center gap-1 whitespace-nowrap rounded-sm font-medium",
   {
     variants: {
       variant: {
-        neutral: "border-hairline bg-surface-elevated text-muted shadow-specular",
-        amber: "border-amber/30 bg-amber-soft text-amber shadow-specular",
-        info: "border-info/30 bg-info/15 text-info shadow-specular",
-        success: "border-success/30 bg-success/15 text-success shadow-specular",
-        error: "border-error/30 bg-error/15 text-error shadow-specular",
-        outline: "border-hairline bg-transparent text-muted",
+        neutral: "text-muted",
+        amber: "text-amber",
+        info: "text-info",
+        success: "text-success",
+        error: "text-error",
+        outline: "text-muted",
       },
     },
     defaultVariants: {
@@ -21,14 +24,45 @@ export const badgeVariants = cva(
   },
 );
 
-export interface BadgeProps
-  extends React.HTMLAttributes<HTMLSpanElement>,
-    VariantProps<typeof badgeVariants> {}
+export interface BadgeProps extends Omit<React.HTMLAttributes<HTMLSpanElement>, "color"> {
+  variant?: BadgeVariant;
+}
 
-/** Compact 12px status pill and metadata tag. */
+function mapBadgeProps(variant: BadgeVariant): {
+  rtVariant: "soft" | "surface" | "outline";
+  color: "gray" | "amber" | "blue" | "jade" | "red";
+} {
+  switch (variant) {
+    case "amber":
+      return { rtVariant: "soft", color: "amber" };
+    case "info":
+      return { rtVariant: "soft", color: "blue" };
+    case "success":
+      return { rtVariant: "soft", color: "jade" };
+    case "error":
+      return { rtVariant: "soft", color: "red" };
+    case "outline":
+      return { rtVariant: "outline", color: "gray" };
+    case "neutral":
+    default:
+      return { rtVariant: "surface", color: "gray" };
+  }
+}
+
+/** Compact 12px status pill backed by official @radix-ui/themes Badge. */
 export const Badge = React.forwardRef<HTMLSpanElement, BadgeProps>(
-  ({ className, variant, ...props }, ref) => (
-    <span ref={ref} className={cn(badgeVariants({ variant }), className)} {...props} />
-  ),
+  ({ className, variant = "neutral", ...props }, ref) => {
+    const mapped = mapBadgeProps(variant);
+    return (
+      <RTBadge
+        ref={ref}
+        size="1"
+        variant={mapped.rtVariant}
+        color={mapped.color}
+        className={cn("font-medium whitespace-nowrap", className)}
+        {...props}
+      />
+    );
+  },
 );
 Badge.displayName = "Badge";

@@ -33,6 +33,7 @@ import {
   DropdownMenuTrigger,
   EmptyState,
   Input,
+  InputSlot,
   Kbd,
   ProjectCardSkeleton,
   SimpleTooltip,
@@ -190,13 +191,13 @@ export function HomePage() {
       {/* Left Slim Studio Rail */}
       <aside
         aria-label="工作室侧栏"
-        className="w-[228px] shrink-0 border-r border-hairline bg-surface/60 hidden md:flex flex-col justify-between p-4 select-none"
+        className="w-[228px] shrink-0 border-r border-[var(--gray-a4)] bg-[var(--color-panel-translucent)] backdrop-blur-xl hidden md:flex flex-col justify-between p-4 select-none"
       >
         <div className="flex flex-col gap-5">
           <Link
             to="/"
             onClick={handleBrandClick}
-            className="inline-flex items-center px-1 py-0.5 rounded-md w-fit focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber/70 focus-visible:ring-offset-1 focus-visible:ring-offset-ground"
+            className="inline-flex items-center px-1 py-0.5 rounded-md w-fit focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-a8)] focus-visible:ring-offset-1 focus-visible:ring-offset-ground"
           >
             <BrandLogo size="md" />
           </Link>
@@ -260,7 +261,7 @@ export function HomePage() {
         {/* Bottom Collapsed Theme Selector */}
         <div className="pt-3 border-t border-hairline">
           <DropdownMenu>
-            <DropdownMenuTrigger asChild>
+            <DropdownMenuTrigger>
               <Button
                 type="button"
                 variant="ghost"
@@ -338,7 +339,7 @@ export function HomePage() {
           <Link
             to="/"
             onClick={handleBrandClick}
-            className="flex items-center shrink-0 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber/70 focus-visible:ring-offset-1 focus-visible:ring-offset-ground"
+            className="flex items-center shrink-0 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-a8)] focus-visible:ring-offset-1 focus-visible:ring-offset-ground"
           >
             <BrandLogo size="sm" />
           </Link>
@@ -372,8 +373,7 @@ export function HomePage() {
                 <p className="mt-1 text-sm text-muted">管理你的分镜工程与成片交付</p>
               </div>
 
-              <div className="relative w-full sm:w-64 shrink-0">
-                <MagnifyingGlass className="size-4 text-muted pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2" />
+              <div className="w-full sm:w-64 shrink-0">
                 <Input
                   type="text"
                   size="md"
@@ -381,20 +381,25 @@ export function HomePage() {
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="搜索项目片名或故事…"
                   aria-label="搜索项目"
-                  className="pl-8 pr-8 bg-surface"
-                />
-                {searchQuery ? (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    onClick={() => setSearchQuery("")}
-                    aria-label="清除搜索"
-                    className="absolute right-0.5 top-1/2 -translate-y-1/2 h-7 w-7 text-muted hover:text-ink"
-                  >
-                    <X className="size-3.5" />
-                  </Button>
-                ) : null}
+                >
+                  <InputSlot side="left">
+                    <MagnifyingGlass className="size-4 text-muted" />
+                  </InputSlot>
+                  {searchQuery ? (
+                    <InputSlot side="right">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        onClick={() => setSearchQuery("")}
+                        aria-label="清空搜索"
+                        className="h-6 w-6 text-muted hover:text-ink"
+                      >
+                        <X className="size-3.5" />
+                      </Button>
+                    </InputSlot>
+                  ) : null}
+                </Input>
               </div>
             </header>
 
@@ -448,7 +453,7 @@ export function HomePage() {
                       tabIndex={0}
                       onClick={() => navigate(`/projects/${proj.id}`)}
                       onKeyDown={handleCardKeyDown(proj.id)}
-                      className="group relative rounded-lg border border-hairline bg-surface shadow-specular hover:border-border-strong overflow-hidden cursor-pointer transition-colors duration-150 ease-craft flex flex-col focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber/70 focus-visible:ring-offset-1 focus-visible:ring-offset-ground"
+                      className="group relative rounded-lg border border-[var(--gray-a4)] bg-[var(--color-panel-solid)] shadow-[var(--shadow-2)] hover:border-[var(--accent-a7)] hover:shadow-[var(--shadow-4)] overflow-hidden cursor-pointer transition-all duration-150 ease-craft flex flex-col focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-a8)] focus-visible:ring-offset-1 focus-visible:ring-offset-ground"
                     >
                       <div className="aspect-video w-full bg-sunken relative overflow-hidden">
                         {cover ? (

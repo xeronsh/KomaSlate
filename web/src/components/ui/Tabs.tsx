@@ -1,58 +1,37 @@
 import * as React from "react";
-import * as TabsPrimitive from "@radix-ui/react-tabs";
+import { Tabs as RTTabs } from "@radix-ui/themes";
 import { cn } from "../../lib/cn";
 
-export const Tabs = TabsPrimitive.Root;
+export const Tabs = RTTabs.Root;
 
-/** Segmented tab strip container. */
+/** Sleek underline tab strip backed by official @radix-ui/themes Tabs.List. */
 export const TabsList = React.forwardRef<
-  React.ComponentRef<typeof TabsPrimitive.List>,
-  React.ComponentPropsWithoutRef<typeof TabsPrimitive.List>
->(({ className, ...props }, ref) => (
-  <TabsPrimitive.List
+  HTMLDivElement,
+  React.ComponentPropsWithoutRef<typeof RTTabs.List>
+>(({ className, size = "2", ...props }, ref) => (
+  <RTTabs.List
     ref={ref}
-    className={cn(
-      "inline-flex h-8 items-center gap-1 rounded-md border border-hairline bg-sunken p-0.5 text-muted",
-      className,
-    )}
+    size={size}
+    className={cn("[&>.rt-TabsTrigger]:flex-1", className)}
     {...props}
   />
 ));
-TabsList.displayName = TabsPrimitive.List.displayName;
+TabsList.displayName = "TabsList";
 
-/** Individual selectable tab trigger button. */
+/** Individual tab trigger backed by official @radix-ui/themes Tabs.Trigger. */
 export const TabsTrigger = React.forwardRef<
-  React.ComponentRef<typeof TabsPrimitive.Trigger>,
-  React.ComponentPropsWithoutRef<typeof TabsPrimitive.Trigger>
+  HTMLButtonElement,
+  React.ComponentPropsWithoutRef<typeof RTTabs.Trigger>
 >(({ className, ...props }, ref) => (
-  <TabsPrimitive.Trigger
-    ref={ref}
-    className={cn(
-      "inline-flex h-full items-center justify-center gap-1.5 whitespace-nowrap rounded-sm border border-transparent px-2.5 text-xs font-medium text-muted",
-      "transition-colors duration-150 ease-craft",
-      "hover:text-ink",
-      "data-[state=active]:border-hairline data-[state=active]:bg-surface data-[state=active]:text-ink",
-      "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber/70 focus-visible:ring-offset-1 focus-visible:ring-offset-ground",
-      "disabled:pointer-events-none disabled:opacity-50",
-      className,
-    )}
-    {...props}
-  />
+  <RTTabs.Trigger ref={ref} className={cn("cursor-pointer", className)} {...props} />
 ));
-TabsTrigger.displayName = TabsPrimitive.Trigger.displayName;
+TabsTrigger.displayName = "TabsTrigger";
 
-/** Content panel associated with an active tab. */
+/** Content panel backed by official @radix-ui/themes Tabs.Content. */
 export const TabsContent = React.forwardRef<
-  React.ComponentRef<typeof TabsPrimitive.Content>,
-  React.ComponentPropsWithoutRef<typeof TabsPrimitive.Content>
+  HTMLDivElement,
+  React.ComponentPropsWithoutRef<typeof RTTabs.Content>
 >(({ className, ...props }, ref) => (
-  <TabsPrimitive.Content
-    ref={ref}
-    className={cn(
-      "mt-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber/70 focus-visible:ring-offset-1 focus-visible:ring-offset-ground",
-      className,
-    )}
-    {...props}
-  />
+  <RTTabs.Content ref={ref} className={cn("focus-visible:outline-none", className)} {...props} />
 ));
-TabsContent.displayName = TabsPrimitive.Content.displayName;
+TabsContent.displayName = "TabsContent";

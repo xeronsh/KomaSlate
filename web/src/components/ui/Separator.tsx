@@ -1,24 +1,12 @@
 import * as React from "react";
-import * as SeparatorPrimitive from "@radix-ui/react-separator";
-import { cn } from "../../lib/cn";
+import { Separator as RTSeparator } from "@radix-ui/themes";
 
-export type SeparatorProps = React.ComponentPropsWithoutRef<typeof SeparatorPrimitive.Root>;
+export type SeparatorProps = React.ComponentPropsWithoutRef<typeof RTSeparator>;
 
-/** Hairline structural divider built on @radix-ui/react-separator. */
-export const Separator = React.forwardRef<
-  React.ComponentRef<typeof SeparatorPrimitive.Root>,
-  SeparatorProps
->(({ className, orientation = "horizontal", decorative = true, ...props }, ref) => (
-  <SeparatorPrimitive.Root
-    ref={ref}
-    decorative={decorative}
-    orientation={orientation}
-    className={cn(
-      "shrink-0 bg-hairline",
-      orientation === "horizontal" ? "h-px w-full" : "h-full w-px",
-      className,
-    )}
-    {...props}
-  />
-));
-Separator.displayName = SeparatorPrimitive.Root.displayName;
+/** Hairline structural divider backed by official @radix-ui/themes Separator. */
+export const Separator = React.forwardRef<HTMLSpanElement, SeparatorProps>(
+  ({ orientation = "horizontal", size = "4", ...props }, ref) => (
+    <RTSeparator ref={ref} orientation={orientation} size={size} {...props} />
+  ),
+);
+Separator.displayName = "Separator";

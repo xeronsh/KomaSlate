@@ -14,6 +14,9 @@ import { useStudioStore } from "../stores/studioStore";
 import {
   Badge,
   Button,
+  Callout,
+  CalloutText,
+  Card,
   EmptyState,
   Input,
   Kbd,
@@ -144,7 +147,7 @@ export function CopilotDrawer({ projectId }: CopilotDrawerProps) {
                   ) : null}
 
                   {conf ? (
-                    <div className="w-full rounded-md border border-hairline bg-sunken p-4 shadow-specular flex flex-col gap-3">
+                    <Card variant="surface" size="2" className="w-full flex flex-col gap-3">
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-mono text-xs font-medium text-ink">
                           {conf.toolName}
@@ -171,13 +174,13 @@ export function CopilotDrawer({ projectId }: CopilotDrawerProps) {
                       </p>
 
                       {conf.error ? (
-                        <p className="rounded-md border border-error/30 bg-error/10 px-2.5 py-1.5 text-xs text-error break-all">
-                          {conf.error}
-                        </p>
+                        <Callout size="1" variant="soft" color="red">
+                          <CalloutText className="break-all">{conf.error}</CalloutText>
+                        </Callout>
                       ) : null}
 
                       {Object.keys(conf.args).length > 0 ? (
-                        <pre className="rounded-md border border-hairline bg-surface p-2.5 font-mono text-xs text-muted overflow-x-auto shadow-specular">
+                        <pre className="rounded-md border border-[var(--gray-a4)] bg-sunken p-2.5 font-mono text-xs text-muted overflow-x-auto">
                           {JSON.stringify(conf.args, null, 2)}
                         </pre>
                       ) : null}
@@ -209,7 +212,7 @@ export function CopilotDrawer({ projectId }: CopilotDrawerProps) {
                           </Button>
                         </div>
                       ) : null}
-                    </div>
+                    </Card>
                   ) : null}
                 </div>
               );

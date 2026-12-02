@@ -1,6 +1,7 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss/base";
+@import "@radix-ui/themes/styles.css";
+@import "tailwindcss/components";
+@import "tailwindcss/utilities";
 
 :root,
 [data-theme="obsidian"] {
@@ -105,6 +106,41 @@
   --ks-shadow-modal: 0 24px 48px -12px rgba(22, 23, 27, 0.16), 0 8px 20px -4px rgba(22, 23, 27, 0.08), inset 0 1px 0 var(--ks-specular);
   --ks-shadow-dock: 0 16px 36px -8px rgba(22, 23, 27, 0.14), 0 0 0 1px var(--ks-border-strong);
   color-scheme: light;
+}
+
+/* Bind Geist Variable & CJK stack into official @radix-ui/themes tokens */
+.radix-themes {
+  --default-font-family: "Geist Variable", "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Microsoft YaHei", system-ui, sans-serif;
+  --heading-font-family: "Geist Variable", "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Microsoft YaHei", system-ui, sans-serif;
+  --code-font-family: "Geist Mono Variable", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --color-background: var(--ks-ground);
+  --color-surface: var(--ks-surface);
+  --color-panel-solid: var(--ks-surface-elevated);
+  --color-panel-translucent: var(--ks-dock-bg);
+  --cursor-button: pointer;
+  --cursor-menu-item: pointer;
+  --cursor-switch: pointer;
+  --cursor-slider-thumb: grab;
+  --cursor-slider-thumb-active: grabbing;
+  color: var(--ks-ink);
+}
+
+.radix-themes[data-is-root-theme="true"] {
+  background-color: var(--ks-ground);
+}
+
+/* Prevent Radix ghost negative-margin overlaps inside inline button groups & toolbars */
+.radix-themes .rt-BaseButton.rt-variant-ghost {
+  margin: 0;
+}
+
+/* Harmonize Radix focus rings & prevent browser default blue outlines */
+.radix-themes :focus:not(:focus-visible) {
+  outline: none;
+}
+
+.radix-themes :focus-visible {
+  outline-color: var(--accent-9);
 }
 
 html,

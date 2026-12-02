@@ -356,8 +356,8 @@ export function InspectorDrawer({
           onValueChange={(v) => setInspectorTab(v as "edit" | "versions")}
           className="flex flex-1 min-h-0 flex-col"
         >
-          <div className="shrink-0 border-b border-hairline px-5 py-2.5">
-            <TabsList className="grid w-full grid-cols-2">
+          <div className="shrink-0 px-5">
+            <TabsList className="w-full">
               <TabsTrigger value="edit">属性编辑</TabsTrigger>
               <TabsTrigger value="versions">版本对比</TabsTrigger>
             </TabsList>

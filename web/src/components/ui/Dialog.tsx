@@ -1,53 +1,35 @@
 import * as React from "react";
-import * as DialogPrimitive from "@radix-ui/react-dialog";
+import { Dialog as RTDialog } from "@radix-ui/themes";
 import { X } from "@phosphor-icons/react";
 import { cn } from "../../lib/cn";
 import { Button } from "./Button";
 
-export const Dialog = DialogPrimitive.Root;
-export const DialogTrigger = DialogPrimitive.Trigger;
-export const DialogPortal = DialogPrimitive.Portal;
-export const DialogClose = DialogPrimitive.Close;
-
-/** Dimmed darkroom backdrop beneath modal dialogs. */
-export const DialogOverlay = React.forwardRef<
-  React.ComponentRef<typeof DialogPrimitive.Overlay>,
-  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Overlay>
->(({ className, ...props }, ref) => (
-  <DialogPrimitive.Overlay
-    ref={ref}
-    className={cn("fixed inset-0 z-modal bg-black/70 ks-animate-fade-in", className)}
-    {...props}
-  />
-));
-DialogOverlay.displayName = DialogPrimitive.Overlay.displayName;
+export const Dialog = RTDialog.Root;
+export const DialogTrigger = RTDialog.Trigger;
+export const DialogClose = RTDialog.Close;
 
 export interface DialogContentProps
-  extends React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> {
+  extends React.ComponentPropsWithoutRef<typeof RTDialog.Content> {
   /** Show top-right close button (defaults to true). */
   showCloseButton?: boolean;
 }
 
-/** Centered modal dialog container (defaults to max-w-lg; override with max-w-[600px] for ExportModal). */
-export const DialogContent = React.forwardRef<
-  React.ComponentRef<typeof DialogPrimitive.Content>,
-  DialogContentProps
->(({ className, children, showCloseButton = true, ...props }, ref) => (
-  <DialogPortal>
-    <DialogOverlay />
-    <DialogPrimitive.Content
+/** Centered modal dialog container backed by official @radix-ui/themes Dialog.Content. */
+export const DialogContent = React.forwardRef<HTMLDivElement, DialogContentProps>(
+  ({ className, children, showCloseButton = true, maxWidth = "560px", style, ...props }, ref) => (
+    <RTDialog.Content
       ref={ref}
+      maxWidth={maxWidth}
+      style={{ padding: 0, ...style }}
       className={cn(
-        "fixed left-1/2 top-1/2 z-modal flex max-h-[88vh] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 flex-col",
-        "overflow-hidden rounded-lg border border-hairline bg-surface-elevated text-ink shadow-modal ks-animate-dialog",
-        "focus:outline-none",
+        "relative z-modal flex max-h-[88vh] flex-col overflow-hidden",
         className,
       )}
       {...props}
     >
       {children}
       {showCloseButton && (
-        <DialogPrimitive.Close asChild>
+        <RTDialog.Close>
           <Button
             variant="ghost"
             size="icon-sm"
@@ -56,12 +38,12 @@ export const DialogContent = React.forwardRef<
           >
             <X className="size-4" />
           </Button>
-        </DialogPrimitive.Close>
+        </RTDialog.Close>
       )}
-    </DialogPrimitive.Content>
-  </DialogPortal>
-));
-DialogContent.displayName = DialogPrimitive.Content.displayName;
+    </RTDialog.Content>
+  ),
+);
+DialogContent.displayName = "DialogContent";
 
 /** Dialog header bar with bottom hairline divider. */
 export function DialogHeader({
@@ -70,37 +52,43 @@ export function DialogHeader({
 }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={cn("flex shrink-0 flex-col gap-1 border-b border-hairline px-5 py-4 pr-12", className)}
+      className={cn(
+        "flex shrink-0 flex-col gap-1 border-b border-[var(--gray-a4)] px-5 py-4 pr-12",
+        className,
+      )}
       {...props}
     />
   );
 }
 
-/** Accessible dialog heading. */
+/** Accessible dialog heading backed by @radix-ui/themes Dialog.Title. */
 export const DialogTitle = React.forwardRef<
-  React.ComponentRef<typeof DialogPrimitive.Title>,
-  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Title>
->(({ className, ...props }, ref) => (
-  <DialogPrimitive.Title
+  HTMLHeadingElement,
+  React.ComponentPropsWithoutRef<typeof RTDialog.Title>
+>(({ className, size = "4", ...props }, ref) => (
+  <RTDialog.Title
     ref={ref}
-    className={cn("text-lg font-semibold text-ink", className)}
+    size={size}
+    className={cn("font-semibold text-ink", className)}
     {...props}
   />
 ));
-DialogTitle.displayName = DialogPrimitive.Title.displayName;
+DialogTitle.displayName = "DialogTitle";
 
-/** Accessible dialog subtitle/description. */
+/** Accessible dialog subtitle backed by @radix-ui/themes Dialog.Description. */
 export const DialogDescription = React.forwardRef<
-  React.ComponentRef<typeof DialogPrimitive.Description>,
-  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Description>
->(({ className, ...props }, ref) => (
-  <DialogPrimitive.Description
+  HTMLParagraphElement,
+  React.ComponentPropsWithoutRef<typeof RTDialog.Description>
+>(({ className, size = "2", color = "gray", ...props }, ref) => (
+  <RTDialog.Description
     ref={ref}
-    className={cn("text-sm text-muted", className)}
+    size={size}
+    color={color}
+    className={cn("text-muted", className)}
     {...props}
   />
 ));
-DialogDescription.displayName = DialogPrimitive.Description.displayName;
+DialogDescription.displayName = "DialogDescription";
 
 /** Scrollable dialog body container. */
 export function DialogBody({
@@ -118,7 +106,7 @@ export function DialogFooter({
   return (
     <div
       className={cn(
-        "flex shrink-0 items-center justify-end gap-2 border-t border-hairline px-5 py-3",
+        "flex shrink-0 items-center justify-end gap-2 border-t border-[var(--gray-a4)] px-5 py-3",
         className,
       )}
       {...props}

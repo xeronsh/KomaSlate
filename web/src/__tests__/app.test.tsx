@@ -2,15 +2,14 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
-import { IconContext } from "@phosphor-icons/react";
 import type { Character, Shot } from "@komaslate/shared";
 import { PROVIDER_PRESETS, createDefaultProviderSettings } from "@komaslate/shared";
 import {
   ProjectCardSkeleton,
   StudioSkeleton,
-  TooltipProvider,
   Slider,
 } from "../components/ui";
+import { StudioThemeProvider } from "../components/StudioThemeProvider";
 import { CommandPalette } from "../components/CommandPalette";
 import { ContactSheet } from "../components/ContactSheet";
 import { ContactSheetModal } from "../components/ContactSheetModal";
@@ -110,11 +109,9 @@ describe("HomePage", () => {
     render(
       <QueryClientProvider client={queryClient}>
         <MemoryRouter>
-          <TooltipProvider>
-            <IconContext.Provider value={{ weight: "regular", size: 16 }}>
-              <HomePage />
-            </IconContext.Provider>
-          </TooltipProvider>
+          <StudioThemeProvider>
+            <HomePage />
+          </StudioThemeProvider>
         </MemoryRouter>
       </QueryClientProvider>,
     );
@@ -211,11 +208,9 @@ describe("HomePage", () => {
     render(
       <QueryClientProvider client={queryClient}>
         <MemoryRouter>
-          <TooltipProvider>
-            <IconContext.Provider value={{ weight: "regular", size: 16 }}>
-              <HomePage />
-            </IconContext.Provider>
-          </TooltipProvider>
+          <StudioThemeProvider>
+            <HomePage />
+          </StudioThemeProvider>
         </MemoryRouter>
       </QueryClientProvider>,
     );
@@ -242,24 +237,22 @@ describe("ShotCard", () => {
   it("renders clean S01 · 4.0s glass badge (no [DRY-RUN] stamp), locked state, and hides secondary text in compact zoom while keeping thumbnail", () => {
     const noop = () => {};
     const { container, rerender } = render(
-      <TooltipProvider>
-        <IconContext.Provider value={{ weight: "regular", size: 16 }}>
-          <ShotCard
-            shot={SAMPLE_SHOT}
-            aspectRatio="16:9"
-            characters={[SAMPLE_CHARACTER]}
-            compact={false}
-            selected={false}
-            isAnimaticActive={false}
-            onSelect={noop}
-            onOpenTheater={noop}
-            onRetakeKeyframe={noop}
-            onGenerateVideo={noop}
-            onToggleLock={noop}
-            onOpenCompare={noop}
-          />
-        </IconContext.Provider>
-      </TooltipProvider>,
+      <StudioThemeProvider>
+        <ShotCard
+          shot={SAMPLE_SHOT}
+          aspectRatio="16:9"
+          characters={[SAMPLE_CHARACTER]}
+          compact={false}
+          selected={false}
+          isAnimaticActive={false}
+          onSelect={noop}
+          onOpenTheater={noop}
+          onRetakeKeyframe={noop}
+          onGenerateVideo={noop}
+          onToggleLock={noop}
+          onOpenCompare={noop}
+        />
+      </StudioThemeProvider>,
     );
 
     const codeBadge = screen.getByText("S01").parentElement;
@@ -272,24 +265,22 @@ describe("ShotCard", () => {
 
     // Locked + 5-6 col compact mode: secondary text hidden, thumbnail ALWAYS visible, amber lock shown
     rerender(
-      <TooltipProvider>
-        <IconContext.Provider value={{ weight: "regular", size: 16 }}>
-          <ShotCard
-            shot={{ ...SAMPLE_SHOT, locked: true }}
-            aspectRatio="16:9"
-            characters={[SAMPLE_CHARACTER]}
-            compact={true}
-            selected={false}
-            isAnimaticActive={false}
-            onSelect={noop}
-            onOpenTheater={noop}
-            onRetakeKeyframe={noop}
-            onGenerateVideo={noop}
-            onToggleLock={noop}
-            onOpenCompare={noop}
-          />
-        </IconContext.Provider>
-      </TooltipProvider>,
+      <StudioThemeProvider>
+        <ShotCard
+          shot={{ ...SAMPLE_SHOT, locked: true }}
+          aspectRatio="16:9"
+          characters={[SAMPLE_CHARACTER]}
+          compact={true}
+          selected={false}
+          isAnimaticActive={false}
+          onSelect={noop}
+          onOpenTheater={noop}
+          onRetakeKeyframe={noop}
+          onGenerateVideo={noop}
+          onToggleLock={noop}
+          onOpenCompare={noop}
+        />
+      </StudioThemeProvider>,
     );
 
     const cardEl = container.querySelector("article[data-shot-id='shot-1']");
@@ -311,24 +302,22 @@ describe("ShotCard", () => {
     const onOpenCompare = vi.fn();
 
     render(
-      <TooltipProvider>
-        <IconContext.Provider value={{ weight: "regular", size: 16 }}>
-          <ShotCard
-            shot={SAMPLE_SHOT}
-            aspectRatio="16:9"
-            characters={[SAMPLE_CHARACTER]}
-            compact={false}
-            selected={false}
-            isAnimaticActive={false}
-            onSelect={onSelect}
-            onOpenTheater={onOpenTheater}
-            onRetakeKeyframe={onRetakeKeyframe}
-            onGenerateVideo={onGenerateVideo}
-            onToggleLock={onToggleLock}
-            onOpenCompare={onOpenCompare}
-          />
-        </IconContext.Provider>
-      </TooltipProvider>,
+      <StudioThemeProvider>
+        <ShotCard
+          shot={SAMPLE_SHOT}
+          aspectRatio="16:9"
+          characters={[SAMPLE_CHARACTER]}
+          compact={false}
+          selected={false}
+          isAnimaticActive={false}
+          onSelect={onSelect}
+          onOpenTheater={onOpenTheater}
+          onRetakeKeyframe={onRetakeKeyframe}
+          onGenerateVideo={onGenerateVideo}
+          onToggleLock={onToggleLock}
+          onOpenCompare={onOpenCompare}
+        />
+      </StudioThemeProvider>,
     );
 
     const retakeBtn = screen.getByRole("button", { name: "重绘首帧" });
@@ -367,19 +356,17 @@ describe("CommandPalette", () => {
     const onAction = vi.fn();
 
     render(
-      <TooltipProvider>
-        <IconContext.Provider value={{ weight: "regular", size: 16 }}>
-          <CommandPalette
-            open
-            onOpenChange={onOpenChange}
-            shots={[SAMPLE_SHOT]}
-            characters={[SAMPLE_CHARACTER]}
-            onSelectShot={onSelectShot}
-            onOpenCast={onOpenCast}
-            onAction={onAction}
-          />
-        </IconContext.Provider>
-      </TooltipProvider>,
+      <StudioThemeProvider>
+        <CommandPalette
+          open
+          onOpenChange={onOpenChange}
+          shots={[SAMPLE_SHOT]}
+          characters={[SAMPLE_CHARACTER]}
+          onSelectShot={onSelectShot}
+          onOpenCast={onOpenCast}
+          onAction={onAction}
+        />
+      </StudioThemeProvider>,
     );
 
     expect(screen.getByPlaceholderText(/输入命令、镜头编号/)).toBeTruthy();
@@ -409,14 +396,16 @@ describe("Radix Slider primitive & ContactSheet density control", () => {
   it("renders Radix Slider primitive and updates ContactSheet density columns cleanly", () => {
     const onValueChange = vi.fn();
     const { rerender } = render(
-      <Slider
-        aria-label="测试滑块"
-        min={0}
-        max={10}
-        step={1}
-        value={[4]}
-        onValueChange={onValueChange}
-      />,
+      <StudioThemeProvider>
+        <Slider
+          aria-label="测试滑块"
+          min={0}
+          max={10}
+          step={1}
+          value={[4]}
+          onValueChange={onValueChange}
+        />
+      </StudioThemeProvider>,
     );
 
     const standaloneSlider = screen.getByRole("slider");
@@ -428,20 +417,18 @@ describe("Radix Slider primitive & ContactSheet density control", () => {
 
     const noop = () => {};
     rerender(
-      <TooltipProvider>
-        <IconContext.Provider value={{ weight: "regular", size: 16 }}>
-          <ContactSheet
-            aspectRatio="16:9"
-            shots={[SAMPLE_SHOT]}
-            characters={[SAMPLE_CHARACTER]}
-            onAddShot={noop}
-            onReorderShots={noop}
-            onRetakeKeyframe={noop}
-            onGenerateVideo={noop}
-            onToggleLock={noop}
-          />
-        </IconContext.Provider>
-      </TooltipProvider>,
+      <StudioThemeProvider>
+        <ContactSheet
+          aspectRatio="16:9"
+          shots={[SAMPLE_SHOT]}
+          characters={[SAMPLE_CHARACTER]}
+          onAddShot={noop}
+          onReorderShots={noop}
+          onRetakeKeyframe={noop}
+          onGenerateVideo={noop}
+          onToggleLock={noop}
+        />
+      </StudioThemeProvider>,
     );
 
     const densitySlider = screen.getByRole("slider");
@@ -529,22 +516,18 @@ describe("Studio keyboard shortcut input-focus guard", () => {
 describe("Skeleton loaders", () => {
   it("renders ProjectCardSkeleton and StudioSkeleton cleanly inside TooltipProvider and IconContext.Provider", () => {
     const { container, rerender } = render(
-      <TooltipProvider>
-        <IconContext.Provider value={{ weight: "regular", size: 16 }}>
-          <ProjectCardSkeleton />
-        </IconContext.Provider>
-      </TooltipProvider>,
+      <StudioThemeProvider>
+        <ProjectCardSkeleton />
+      </StudioThemeProvider>,
     );
 
     expect(container.querySelector(".ks-shimmer")).toBeTruthy();
     expect(container.querySelector(".aspect-video")).toBeTruthy();
 
     rerender(
-      <TooltipProvider>
-        <IconContext.Provider value={{ weight: "regular", size: 16 }}>
-          <StudioSkeleton />
-        </IconContext.Provider>
-      </TooltipProvider>,
+      <StudioThemeProvider>
+        <StudioSkeleton />
+      </StudioThemeProvider>,
     );
 
     expect(screen.getByLabelText("正在加载摄影暗房")).toBeTruthy();
@@ -646,20 +629,18 @@ describe("MonitorStage and DockedInspector", () => {
     const onOpenTheater = vi.fn();
 
     render(
-      <TooltipProvider>
-        <IconContext.Provider value={{ weight: "regular", size: 16 }}>
-          <MonitorStage
-            aspectRatio="16:9"
-            shots={[SAMPLE_SHOT]}
-            onAddShot={onAddShot}
-            onRetakeKeyframe={onRetakeKeyframe}
-            onGenerateTts={onGenerateTts}
-            onGenerateVideo={onGenerateVideo}
-            onToggleLock={onToggleLock}
-            onOpenTheater={onOpenTheater}
-          />
-        </IconContext.Provider>
-      </TooltipProvider>,
+      <StudioThemeProvider>
+        <MonitorStage
+          aspectRatio="16:9"
+          shots={[SAMPLE_SHOT]}
+          onAddShot={onAddShot}
+          onRetakeKeyframe={onRetakeKeyframe}
+          onGenerateTts={onGenerateTts}
+          onGenerateVideo={onGenerateVideo}
+          onToggleLock={onToggleLock}
+          onOpenTheater={onOpenTheater}
+        />
+      </StudioThemeProvider>,
     );
 
     expect(screen.getByLabelText("导演监视器")).toBeTruthy();
@@ -696,23 +677,21 @@ describe("MonitorStage and DockedInspector", () => {
 
     const { rerender } = render(
       <QueryClientProvider client={queryClient}>
-        <TooltipProvider>
-          <IconContext.Provider value={{ weight: "regular", size: 16 }}>
-            <DockedInspector
-              projectId="proj-1"
-              aspectRatio="16:9"
-              shot={SAMPLE_SHOT}
-              characters={[SAMPLE_CHARACTER]}
-            />
-          </IconContext.Provider>
-        </TooltipProvider>
+        <StudioThemeProvider>
+          <DockedInspector
+            projectId="proj-1"
+            aspectRatio="16:9"
+            shot={SAMPLE_SHOT}
+            characters={[SAMPLE_CHARACTER]}
+          />
+        </StudioThemeProvider>
       </QueryClientProvider>,
     );
 
     expect(screen.getByLabelText("镜头检查器")).toBeTruthy();
     expect(screen.getByText("S01")).toBeTruthy();
     expect(screen.getByText("已自动保存")).toBeTruthy();
-    expect(screen.getByRole("tab", { name: "镜头参数" })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: /镜头参数/ })).toBeTruthy();
     expect(screen.getByRole("tab", { name: /版本对比/ })).toBeTruthy();
     expect((screen.getByPlaceholderText("例如：雨巷开场") as HTMLInputElement).value).toBe("雨巷开场");
     expect(screen.getByRole("button", { name: "阿林" }).getAttribute("aria-pressed")).toBe("true");
@@ -720,16 +699,14 @@ describe("MonitorStage and DockedInspector", () => {
     useStudioStore.getState().toggleInspectorDocked();
     rerender(
       <QueryClientProvider client={queryClient}>
-        <TooltipProvider>
-          <IconContext.Provider value={{ weight: "regular", size: 16 }}>
-            <DockedInspector
-              projectId="proj-1"
-              aspectRatio="16:9"
-              shot={SAMPLE_SHOT}
-              characters={[SAMPLE_CHARACTER]}
-            />
-          </IconContext.Provider>
-        </TooltipProvider>
+        <StudioThemeProvider>
+          <DockedInspector
+            projectId="proj-1"
+            aspectRatio="16:9"
+            shot={SAMPLE_SHOT}
+            characters={[SAMPLE_CHARACTER]}
+          />
+        </StudioThemeProvider>
       </QueryClientProvider>,
     );
 
@@ -764,11 +741,9 @@ describe("Provider presets & SettingsDrawer", () => {
 
     render(
       <QueryClientProvider client={queryClient}>
-        <TooltipProvider>
-          <IconContext.Provider value={{ weight: "regular", size: 16 }}>
-            <SettingsDrawer />
-          </IconContext.Provider>
-        </TooltipProvider>
+        <StudioThemeProvider>
+          <SettingsDrawer />
+        </StudioThemeProvider>
       </QueryClientProvider>,
     );
 
@@ -837,11 +812,9 @@ describe("Provider presets & SettingsDrawer", () => {
 
     render(
       <QueryClientProvider client={queryClient}>
-        <TooltipProvider>
-          <IconContext.Provider value={{ weight: "regular", size: 16 }}>
-            <CopilotDrawer projectId="proj-1" />
-          </IconContext.Provider>
-        </TooltipProvider>
+        <StudioThemeProvider>
+          <CopilotDrawer projectId="proj-1" />
+        </StudioThemeProvider>
       </QueryClientProvider>,
     );
 
@@ -859,19 +832,17 @@ describe("ContactSheetModal", () => {
 
     const { rerender } = render(
       <QueryClientProvider client={new QueryClient()}>
-        <TooltipProvider>
-          <IconContext.Provider value={{ weight: "regular", size: 16 }}>
-            <ContactSheetModal
-              open
-              initialTab="sheet"
-              projectId="proj-1"
-              aspectRatio="16:9"
-              shots={[unlockedShot, lockedShot, shot3]}
-              jobs={[]}
-              onClose={() => {}}
-            />
-          </IconContext.Provider>
-        </TooltipProvider>
+        <StudioThemeProvider>
+          <ContactSheetModal
+            open
+            initialTab="sheet"
+            projectId="proj-1"
+            aspectRatio="16:9"
+            shots={[unlockedShot, lockedShot, shot3]}
+            jobs={[]}
+            onClose={() => {}}
+          />
+        </StudioThemeProvider>
       </QueryClientProvider>,
     );
 
@@ -885,19 +856,17 @@ describe("ContactSheetModal", () => {
 
     rerender(
       <QueryClientProvider client={new QueryClient()}>
-        <TooltipProvider>
-          <IconContext.Provider value={{ weight: "regular", size: 16 }}>
-            <ContactSheetModal
-              open
-              initialTab="multishot"
-              projectId="proj-1"
-              aspectRatio="16:9"
-              shots={[unlockedShot, lockedShot, shot3]}
-              jobs={[]}
-              onClose={() => {}}
-            />
-          </IconContext.Provider>
-        </TooltipProvider>
+        <StudioThemeProvider>
+          <ContactSheetModal
+            open
+            initialTab="multishot"
+            projectId="proj-1"
+            aspectRatio="16:9"
+            shots={[unlockedShot, lockedShot, shot3]}
+            jobs={[]}
+            onClose={() => {}}
+          />
+        </StudioThemeProvider>
       </QueryClientProvider>,
     );
 

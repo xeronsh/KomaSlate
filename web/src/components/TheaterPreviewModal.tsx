@@ -250,7 +250,8 @@ export function TheaterPreviewModal({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         showCloseButton={false}
-        className="max-w-5xl bg-ground border-hairline p-0 overflow-hidden gap-0 shadow-dock"
+        maxWidth="1040px"
+        className="bg-ground p-0 overflow-hidden gap-0 shadow-dock"
       >
         <DialogTitle className="sr-only">影院预演播放器</DialogTitle>
         <DialogDescription className="sr-only">
@@ -320,7 +321,7 @@ export function TheaterPreviewModal({
               </>
             ) : null}
 
-            <DialogClose asChild>
+            <DialogClose>
               <Button variant="ghost" size="icon-sm" aria-label="退出影院预演">
                 <X className="size-4" />
               </Button>
@@ -486,7 +487,7 @@ export function TheaterPreviewModal({
                   onClick={() => selectIndex(idx)}
                   className={`relative h-14 w-24 shrink-0 p-0 overflow-hidden bg-sunken ${
                     isActive
-                      ? "border-amber ring-1 ring-amber/40"
+                      ? "border-amber ring-1 ring-[var(--accent-a8)]"
                       : "border-hairline opacity-75 hover:opacity-100"
                   }`}
                   aria-label={`跳转 ${formatShotCode(shot.shotNumber)}`}

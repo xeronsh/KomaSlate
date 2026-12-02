@@ -304,7 +304,7 @@ function CharacterCard({
             );
           })}
 
-          <Input
+          <input
             ref={fileInputRef}
             type="file"
             accept="image/*"

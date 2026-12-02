@@ -1,21 +1,17 @@
 import * as React from "react";
+import { TextArea as RTTextArea } from "@radix-ui/themes";
 import { cn } from "../../lib/cn";
 
-export type TextareaProps = React.TextareaHTMLAttributes<HTMLTextAreaElement>;
+export type TextareaProps = React.ComponentPropsWithoutRef<typeof RTTextArea>;
 
-/** Multi-line prompt and dialogue editor input. */
+/** Multi-line prompt and dialogue editor backed by official @radix-ui/themes TextArea. */
 export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
   ({ className, ...props }, ref) => (
-    <textarea
+    <RTTextArea
       ref={ref}
-      className={cn(
-        "w-full rounded-md border border-hairline bg-sunken px-3 py-2 text-sm leading-5 text-ink placeholder:text-subtle shadow-specular",
-        "transition-colors duration-150 ease-craft",
-        "hover:border-border-strong",
-        "focus-visible:border-amber/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber/70 focus-visible:ring-offset-1 focus-visible:ring-offset-ground",
-        "disabled:cursor-not-allowed disabled:opacity-50",
-        className,
-      )}
+      variant="surface"
+      size="2"
+      className={cn("w-full", className)}
       {...props}
     />
   ),

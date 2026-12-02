@@ -128,7 +128,7 @@ export function FilmstripTrack({
       <div className="relative h-8 shrink-0 px-4 flex items-center justify-between border-b border-hairline">
         <div className="flex items-center gap-2 min-w-0">
           <div
-            className="inline-flex items-center rounded-md border border-hairline bg-sunken p-0.5"
+            className="inline-flex items-center gap-1 rounded-md border border-hairline bg-sunken p-0.5"
             role="group"
             aria-label="胶片轨筛选"
           >
@@ -224,7 +224,7 @@ export function FilmstripTrack({
           const thumbSrc = mediaUrl(shot.thumbPath ?? shot.imagePath);
           const isActive = shot.id === activeShotId;
           const borderClass = isActive
-            ? "border-amber ring-1 ring-amber/40"
+            ? "border-amber ring-1 ring-[var(--accent-a8)]"
             : shot.locked
               ? "border-amber/50 hover:border-amber"
               : "border-hairline hover:border-border-strong";
@@ -248,7 +248,7 @@ export function FilmstripTrack({
               className="w-[164px] shrink-0 flex flex-col gap-1 cursor-pointer group focus-visible:outline-none"
             >
               <div
-                className={`relative w-full aspect-video rounded-sm border overflow-hidden bg-sunken transition-colors duration-150 ease-craft group-focus-visible:ring-2 group-focus-visible:ring-amber/70 ${borderClass}`}
+                className={`relative w-full aspect-video rounded-sm border overflow-hidden bg-sunken transition-colors duration-150 ease-craft group-focus-visible:ring-2 group-focus-visible:ring-[var(--accent-a8)] ${borderClass}`}
               >
                 {thumbSrc ? (
                   <img

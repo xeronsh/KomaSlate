@@ -440,8 +440,8 @@ function InspectorBody({
         onValueChange={(v) => setInspectorTab(v as "edit" | "versions")}
         className="flex flex-1 min-h-0 flex-col"
       >
-        <div className="shrink-0 border-b border-hairline px-4 py-2">
-          <TabsList className="grid w-full grid-cols-2">
+        <div className="shrink-0 px-4">
+          <TabsList className="w-full">
             <TabsTrigger value="edit">镜头参数</TabsTrigger>
             <TabsTrigger value="versions" className="tabular-nums">
               版本对比 ({versions.length})

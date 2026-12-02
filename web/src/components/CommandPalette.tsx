@@ -192,7 +192,8 @@ export function CommandPalette({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         showCloseButton={false}
-        className="max-w-[540px] gap-0 bg-surface-elevated p-0 shadow-dock"
+        maxWidth="540px"
+        className="gap-0 p-0 shadow-dock"
       >
         <DialogTitle className="sr-only">全局命令面板</DialogTitle>
         <DialogDescription className="sr-only">

@@ -242,7 +242,7 @@ export function CreateProjectDialog({ open, onOpenChange }: CreateProjectDialogP
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-xl">
+      <DialogContent maxWidth="600px">
         <DialogHeader>
           <DialogTitle>新建分镜项目</DialogTitle>
           <DialogDescription>
@@ -318,8 +318,8 @@ export function CreateProjectDialog({ open, onOpenChange }: CreateProjectDialogP
                       className={cn(
                         "h-auto p-1.5 flex-col items-stretch gap-1.5 whitespace-normal rounded-md",
                         active
-                          ? "border-amber ring-2 ring-amber/40 bg-amber-soft/50 text-ink hover:bg-amber-soft/60 hover:border-amber"
-                          : "border-hairline bg-sunken/60 text-muted hover:text-ink",
+                          ? "ring-2 ring-[var(--accent-9)] bg-[var(--accent-a3)] text-ink hover:bg-[var(--accent-a4)]"
+                          : "bg-sunken/60 text-muted hover:text-ink",
                       )}
                     >
                       <div className="aspect-video w-full overflow-hidden rounded-sm bg-sunken">
@@ -340,7 +340,7 @@ export function CreateProjectDialog({ open, onOpenChange }: CreateProjectDialogP
             <div className="flex flex-col gap-2.5 pt-1 border-t border-hairline">
               <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5">
                 <div
-                  className="inline-flex items-center rounded-md border border-hairline bg-sunken p-0.5"
+                  className="inline-flex items-center gap-1 rounded-md border border-hairline bg-sunken p-0.5"
                   role="group"
                   aria-label="画幅比例"
                 >

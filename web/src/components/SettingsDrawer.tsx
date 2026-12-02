@@ -37,7 +37,12 @@ import { useStudioStore } from "../stores/studioStore";
 import {
   Badge,
   Button,
+  Callout,
+  CalloutIcon,
+  CalloutText,
+  Card,
   Input,
+  InputSlot,
   ScrollArea,
   Select,
   SelectContent,
@@ -46,7 +51,6 @@ import {
   SelectLabel,
   SelectSeparator,
   SelectTrigger,
-  SelectValue,
   Separator,
   Sheet,
   SheetContent,
@@ -362,8 +366,8 @@ export function SettingsDrawer() {
           onValueChange={(v) => setActiveTab(v as ProviderCapability)}
           className="flex flex-1 min-h-0 flex-col"
         >
-          <div className="shrink-0 border-b border-hairline px-5 py-2">
-            <TabsList className="grid w-full grid-cols-4">
+          <div className="shrink-0 px-5">
+            <TabsList className="w-full">
               {TABS.map((tab) => (
                 <TabsTrigger key={tab.key} value={tab.key}>
                   {tab.label}
@@ -383,7 +387,7 @@ export function SettingsDrawer() {
                       href={currentPreset.docsUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center gap-1 text-xs font-medium text-amber hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber/70 rounded"
+                      className="inline-flex items-center gap-1 text-xs font-medium text-amber hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-a8)] rounded"
                     >
                       <span>查看官方文档</span>
                       <ArrowSquareOut className="size-3.5" />
@@ -392,9 +396,7 @@ export function SettingsDrawer() {
                 </div>
 
                 <Select value={currentConfig.presetId} onValueChange={handlePresetChange}>
-                  <SelectTrigger aria-label="服务商预设">
-                    <SelectValue placeholder="选择服务商预设" />
-                  </SelectTrigger>
+                  <SelectTrigger aria-label="服务商预设" placeholder="选择服务商预设" />
                   <SelectContent>
                     {REGION_GROUPS.map((group, idx) => {
                       const items = presets.filter((p) => (p.region ?? "local") === group.key);
@@ -415,7 +417,7 @@ export function SettingsDrawer() {
                 </Select>
 
                 {currentPreset ? (
-                  <div className="rounded-md border border-hairline bg-surface-elevated/50 px-3 py-2.5 flex flex-col gap-1.5">
+                  <Card variant="surface" size="1" className="flex flex-col gap-2">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <Badge variant="neutral" className="font-mono">
                         {currentPreset.protocol}
@@ -427,12 +429,14 @@ export function SettingsDrawer() {
                       <span className="text-xs text-muted">{currentPreset.description}</span>
                     </div>
                     {currentPreset.authNote ? (
-                      <div className="flex items-start gap-1.5 text-xs text-subtle">
-                        <Info className="size-3.5 shrink-0 mt-0.5 text-info" />
-                        <span>{currentPreset.authNote}</span>
-                      </div>
+                      <Callout size="1" variant="soft" color="blue">
+                        <CalloutIcon>
+                          <Info className="size-3.5" />
+                        </CalloutIcon>
+                        <CalloutText>{currentPreset.authNote}</CalloutText>
+                      </Callout>
                     ) : null}
-                  </div>
+                  </Card>
                 ) : null}
               </div>
 
@@ -477,43 +481,44 @@ export function SettingsDrawer() {
                         : "留空或保持掩码表示不修改"}
                     </span>
                   </div>
-                  <div className="relative flex items-center">
-                    <Input
-                      type={showKey ? "text" : "password"}
-                      value={currentConfig.apiKey}
-                      onChange={(e) => {
-                        const val = e.target.value;
-                        const isRealInput =
-                          val.trim().length > 0 &&
-                          !val.includes("••") &&
-                          !val.includes("****");
-                        updateCurrent({
-                          apiKey: val,
-                          ...(isRealInput ? { dryRun: false } : {}),
-                        });
-                      }}
-                      placeholder={
-                        currentPreset?.requiresApiKey === false
-                          ? "无需密钥（可直接留空）"
-                          : "输入或粘贴 API Key…"
-                      }
-                      className="pr-9 font-mono text-xs"
-                    />
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-sm"
-                      onClick={() => setShowKey((v) => !v)}
-                      aria-label={showKey ? "隐藏密钥" : "显示密钥"}
-                      className="absolute right-1 text-muted hover:text-ink"
-                    >
-                      {showKey ? (
-                        <EyeSlash className="size-4" />
-                      ) : (
-                        <Eye className="size-4" />
-                      )}
-                    </Button>
-                  </div>
+                  <Input
+                    type={showKey ? "text" : "password"}
+                    value={currentConfig.apiKey}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      const isRealInput =
+                        val.trim().length > 0 &&
+                        !val.includes("••") &&
+                        !val.includes("****");
+                      updateCurrent({
+                        apiKey: val,
+                        ...(isRealInput ? { dryRun: false } : {}),
+                      });
+                    }}
+                    placeholder={
+                      currentPreset?.requiresApiKey === false
+                        ? "无需密钥（可直接留空）"
+                        : "输入或粘贴 API Key…"
+                    }
+                    className="font-mono text-xs"
+                  >
+                    <InputSlot side="right">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        onClick={() => setShowKey((v) => !v)}
+                        aria-label={showKey ? "隐藏密钥" : "显示密钥"}
+                        className="h-6 w-6 text-muted hover:text-ink"
+                      >
+                        {showKey ? (
+                          <EyeSlash className="size-4" />
+                        ) : (
+                          <Eye className="size-4" />
+                        )}
+                      </Button>
+                    </InputSlot>
+                  </Input>
                 </label>
 
                 <div className="flex flex-col gap-2">
@@ -555,10 +560,11 @@ export function SettingsDrawer() {
               <Separator />
 
               {/* Capability-Specific Detailed Parameter Tuning */}
-              <section
-                className="rounded-md border border-hairline bg-sunken/70 p-4 flex flex-col gap-4"
-                aria-label="高级参数调优"
-              >
+              <Card asChild variant="surface" size="2">
+                <section
+                  className="flex flex-col gap-4"
+                  aria-label="高级参数调优"
+                >
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <SlidersHorizontal className="size-4 text-amber" />
@@ -621,9 +627,7 @@ export function SettingsDrawer() {
                           value={imageQuality}
                           onValueChange={(v) => updateExtra({ quality: v })}
                         >
-                          <SelectTrigger aria-label="出图品质">
-                            <SelectValue />
-                          </SelectTrigger>
+                          <SelectTrigger aria-label="出图品质" />
                           <SelectContent>
                             <SelectItem value="auto">auto (由服务商自动决定)</SelectItem>
                             <SelectItem value="standard">standard (标准出图)</SelectItem>
@@ -677,9 +681,7 @@ export function SettingsDrawer() {
                         value={videoDurationValue}
                         onValueChange={(v) => updateExtra({ defaultDurationSec: Number(v) })}
                       >
-                        <SelectTrigger aria-label="默认单镜时长">
-                          <SelectValue />
-                        </SelectTrigger>
+                        <SelectTrigger aria-label="默认单镜时长" />
                         <SelectContent>
                           <SelectItem value="4">4 秒（快节奏短镜）</SelectItem>
                           <SelectItem value="5">5 秒（标准电影镜）</SelectItem>
@@ -736,9 +738,7 @@ export function SettingsDrawer() {
                             if (v !== "__custom__") updateExtra({ voiceId: v });
                           }}
                         >
-                          <SelectTrigger aria-label="默认音色">
-                            <SelectValue placeholder="选择预设音色" />
-                          </SelectTrigger>
+                          <SelectTrigger aria-label="默认音色" placeholder="选择预设音色" />
                           <SelectContent>
                             {currentPreset.voices.map((voice) => (
                               <SelectItem key={voice.id} value={voice.id}>
@@ -792,9 +792,7 @@ export function SettingsDrawer() {
                           value={ttsFormat}
                           onValueChange={(v) => updateExtra({ format: v })}
                         >
-                          <SelectTrigger aria-label="音频格式">
-                            <SelectValue />
-                          </SelectTrigger>
+                          <SelectTrigger aria-label="音频格式" />
                           <SelectContent>
                             <SelectItem value="mp3">MP3 (通用轻量)</SelectItem>
                             <SelectItem value="wav">WAV (无损母带)</SelectItem>
@@ -819,7 +817,8 @@ export function SettingsDrawer() {
                     ) : null}
                   </div>
                 ) : null}
-              </section>
+                </section>
+              </Card>
 
               <Separator />
 
@@ -842,19 +841,20 @@ export function SettingsDrawer() {
                 </Button>
 
                 {tabResult ? (
-                  <div
-                    className={`rounded-md border p-3.5 shadow-specular flex items-start gap-2.5 text-xs ${
-                      tabResult.ok
-                        ? "border-hairline bg-success/10 text-success"
-                        : "border-hairline bg-error/10 text-error"
-                    }`}
+                  <Callout
+                    size="2"
+                    variant="soft"
+                    color={tabResult.ok ? "jade" : "red"}
+                    className="items-start"
                   >
-                    {tabResult.ok ? (
-                      <CheckCircle className="size-4 shrink-0 mt-0.5" />
-                    ) : (
-                      <XCircle className="size-4 shrink-0 mt-0.5" />
-                    )}
-                    <div className="min-w-0 flex-1">
+                    <CalloutIcon className="mt-0.5">
+                      {tabResult.ok ? (
+                        <CheckCircle className="size-4" />
+                      ) : (
+                        <XCircle className="size-4" />
+                      )}
+                    </CalloutIcon>
+                    <CalloutText className="w-full">
                       <div className="font-medium flex items-center justify-between gap-2">
                         <span className="text-sm font-medium">
                           {tabResult.ok ? "连接成功" : "连接失败"}
@@ -871,9 +871,9 @@ export function SettingsDrawer() {
                           </Badge>
                         </div>
                       </div>
-                      <p className="mt-1 break-all text-muted">{tabResult.message}</p>
-                    </div>
-                  </div>
+                      <p className="mt-1 break-all text-xs opacity-90">{tabResult.message}</p>
+                    </CalloutText>
+                  </Callout>
                 ) : null}
               </div>
 
@@ -936,9 +936,7 @@ export function SettingsDrawer() {
                           }
                           onValueChange={(v) => updateExtra({ wireApi: v })}
                         >
-                          <SelectTrigger aria-label="文本接口协议">
-                            <SelectValue />
-                          </SelectTrigger>
+                          <SelectTrigger aria-label="文本接口协议" />
                           <SelectContent>
                             <SelectItem value="openai-completions">
                               openai-completions (/chat/completions)

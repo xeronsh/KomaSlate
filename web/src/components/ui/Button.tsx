@@ -1,29 +1,32 @@
 import * as React from "react";
-import { Slot } from "@radix-ui/react-slot";
-import { cva, type VariantProps } from "class-variance-authority";
+import { Button as RTButton, IconButton as RTIconButton } from "@radix-ui/themes";
+import { cva } from "class-variance-authority";
 import { cn } from "../../lib/cn";
 
+export type ButtonVariant =
+  | "primary"
+  | "accent"
+  | "secondary"
+  | "outline"
+  | "ghost"
+  | "glass"
+  | "danger";
+
+export type ButtonSize = "sm" | "md" | "lg" | "icon" | "icon-sm";
+
+/** Utility class recipe kept for compatibility with non-Button elements styled like buttons. */
 export const buttonVariants = cva(
-  [
-    "inline-flex items-center justify-center whitespace-nowrap font-medium",
-    "transition-colors duration-150 ease-craft select-none",
-    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber/70 focus-visible:ring-offset-1 focus-visible:ring-offset-ground",
-    "disabled:pointer-events-none disabled:opacity-50",
-    "[&_svg]:pointer-events-none [&_svg]:shrink-0",
-  ],
+  "inline-flex items-center justify-center whitespace-nowrap font-medium transition-colors duration-150 ease-craft select-none",
   {
     variants: {
       variant: {
-        primary: "border border-transparent bg-ink text-ground shadow-specular hover:bg-ink/90",
-        accent: "border border-transparent bg-amber text-amber-ink shadow-specular hover:bg-amber-hover",
-        secondary:
-          "border border-hairline bg-surface-elevated text-ink shadow-specular hover:bg-surface-hover hover:border-border-strong",
-        ghost: "border border-transparent bg-transparent text-muted hover:bg-surface-hover hover:text-ink",
-        outline:
-          "border border-hairline bg-transparent text-ink hover:bg-surface-hover hover:border-border-strong",
-        glass:
-          "border border-white/15 bg-black/75 text-white backdrop-blur-md shadow-specular hover:bg-black/90",
-        danger: "border border-error/40 bg-error/15 text-error hover:bg-error/25",
+        primary: "bg-amber text-amber-ink hover:bg-amber-hover",
+        accent: "bg-amber text-amber-ink hover:bg-amber-hover",
+        secondary: "bg-surface-elevated text-ink hover:bg-surface-hover",
+        outline: "border border-hairline bg-transparent text-ink hover:bg-surface-hover",
+        ghost: "bg-transparent text-muted hover:bg-surface-hover hover:text-ink",
+        glass: "border border-white/15 bg-black/75 text-white backdrop-blur-md hover:bg-black/90",
+        danger: "bg-error/15 text-error hover:bg-error/25",
       },
       size: {
         sm: "h-7 px-2.5 gap-1.5 rounded-md text-xs",
@@ -40,22 +43,75 @@ export const buttonVariants = cva(
   },
 );
 
-export interface ButtonProps
-  extends React.ButtonHTMLAttributes<HTMLButtonElement>,
-    VariantProps<typeof buttonVariants> {
-  /** Render the child element directly with button styles via Radix Slot. */
+export interface ButtonProps extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "color"> {
+  variant?: ButtonVariant;
+  size?: ButtonSize;
   asChild?: boolean;
 }
 
-/** Primary action and workbench trigger button adhering to the 28/32/36px control scale. */
+function mapRtVariant(variant: ButtonVariant): {
+  rtVariant: "solid" | "soft" | "surface" | "ghost";
+  color?: "amber" | "gray" | "red";
+  extraClass?: string;
+} {
+  switch (variant) {
+    case "primary":
+      return { rtVariant: "solid" };
+    case "accent":
+      return { rtVariant: "solid", extraClass: "bg-amber text-amber-ink hover:bg-amber-hover" };
+    case "secondary":
+      return { rtVariant: "soft", color: "gray" };
+    case "outline":
+      return { rtVariant: "surface", color: "gray" };
+    case "ghost":
+      return { rtVariant: "ghost", color: "gray" };
+    case "danger":
+      return { rtVariant: "soft", color: "red" };
+    case "glass":
+      return {
+        rtVariant: "surface",
+        color: "gray",
+        extraClass:
+          "border border-white/15 bg-black/75 text-white backdrop-blur-md hover:bg-black/90 shadow-none",
+      };
+  }
+}
+
+/** Studio button backed by official @radix-ui/themes Button & IconButton. */
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant, size, asChild = false, type, ...props }, ref) => {
-    const Comp = asChild ? Slot : "button";
+  ({ className, variant = "secondary", size = "md", asChild = false, type, ...props }, ref) => {
+    const mapped = mapRtVariant(variant);
+    const isIcon = size === "icon" || size === "icon-sm";
+
+    if (isIcon) {
+      return (
+        <RTIconButton
+          ref={ref}
+          asChild={asChild}
+          {...(!asChild ? { type: type ?? "button" } : {})}
+          variant={mapped.rtVariant}
+          color={mapped.color}
+          size={size === "icon-sm" ? "1" : "2"}
+          className={cn(
+            size === "icon-sm" ? "h-7 w-7" : "h-8 w-8",
+            mapped.extraClass,
+            className,
+          )}
+          {...props}
+        />
+      );
+    }
+
+    const rtSize = size === "sm" ? "1" : size === "lg" ? "3" : "2";
     return (
-      <Comp
+      <RTButton
         ref={ref}
+        asChild={asChild}
         {...(!asChild ? { type: type ?? "button" } : {})}
-        className={cn(buttonVariants({ variant, size }), className)}
+        variant={mapped.rtVariant}
+        color={mapped.color}
+        size={rtSize}
+        className={cn("font-medium", mapped.extraClass, className)}
         {...props}
       />
     );
