@@ -136,7 +136,7 @@ export function ContactSheet({
   return (
     <section
       aria-label="分镜台"
-      className="flex-1 min-h-0 flex flex-col bg-ground"
+      className="flex-1 min-h-0 flex flex-col bg-[var(--ks-stage)]"
     >
       {/* Quiet Sub-Toolbar (44px / h-11) */}
       <div className="relative h-11 shrink-0 px-5 border-b border-hairline bg-ground flex items-center justify-between gap-3">
@@ -205,7 +205,7 @@ export function ContactSheet({
               }}
               className={
                 directorGuides
-                  ? "bg-amber-soft text-amber hover:bg-amber-soft hover:text-amber"
+                  ? "bg-[var(--gray-a3)] text-ink"
                   : undefined
               }
               aria-label="导演构图线"
@@ -232,13 +232,13 @@ export function ContactSheet({
           </Button>
         </div>
 
-        {/* 2px Production Progress Micro-Bar */}
+        {/* 1px Quiet Production Progress Hairline */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-0.5 bg-transparent overflow-hidden"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-transparent overflow-hidden"
         >
           <div
-            className="h-full bg-amber transition-all duration-300 ease-craft"
+            className="h-full bg-amber transition-[width] duration-300 ease-craft"
             style={{ width: `${completionPct}%` }}
           />
         </div>

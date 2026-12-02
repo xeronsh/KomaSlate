@@ -6,7 +6,6 @@ import {
   CircleNotch,
   FilmStrip,
   LockSimple,
-  Sparkle,
   SquaresFour,
 } from "@phosphor-icons/react";
 import { toast } from "sonner";
@@ -250,13 +249,15 @@ export function ContactSheetModal({
                         <Button
                           key={opt.value}
                           type="button"
-                          variant={active ? "outline" : "secondary"}
+                          variant="outline"
                           size="md"
                           aria-pressed={active}
                           onClick={() => setLayout(opt.value)}
                           className={cn(
-                            "h-auto py-2.5 px-3 flex flex-col items-start gap-0.5 text-left",
-                            active && "border-amber/60 bg-amber-soft text-ink",
+                            "h-auto py-2.5 px-3 flex flex-col items-start gap-0.5 text-left rounded-lg",
+                            active
+                              ? "!shadow-[inset_0_0_0_2px_var(--ks-amber)] bg-amber-soft text-ink hover:bg-amber-soft"
+                              : "bg-sunken/60 text-muted hover:text-ink",
                           )}
                         >
                           <span className="text-sm font-medium">{opt.label}</span>
@@ -288,15 +289,12 @@ export function ContactSheetModal({
                           <Button
                             key={s.id}
                             type="button"
-                            variant={checked ? "outline" : "secondary"}
+                            variant={checked ? "primary" : "secondary"}
                             size="sm"
                             disabled={s.locked}
                             aria-pressed={checked}
                             onClick={() => toggleSheetShot(s.id)}
-                            className={cn(
-                              "gap-1.5",
-                              checked && "border-amber/60 bg-amber-soft text-amber",
-                            )}
+                            className="gap-1.5"
                           >
                             {s.locked ? (
                               <LockSimple className="size-3.5 text-subtle" />
@@ -328,13 +326,13 @@ export function ContactSheetModal({
                 </label>
 
                 {activeSheetJob ? (
-                  <Callout size="1" variant="soft" color="blue">
+                  <Callout size="1" variant="surface" color="gray">
                     <CalloutIcon>
-                      <CircleNotch className="size-4 animate-spin" />
+                      <CircleNotch className="size-4 animate-spin text-muted" />
                     </CalloutIcon>
-                    <CalloutText className="flex w-full items-center justify-between gap-2">
+                    <CalloutText className="flex w-full items-center justify-between gap-2 text-ink">
                       <span className="truncate">{activeSheetJob.message || "正在生成并切分网格…"}</span>
-                      <span className="font-mono tabular-nums shrink-0">{Math.round(activeSheetJob.progress * 100)}%</span>
+                      <span className="font-mono tabular-nums text-muted shrink-0">{Math.round(activeSheetJob.progress * 100)}%</span>
                     </CalloutText>
                   </Callout>
                 ) : null}
@@ -352,7 +350,7 @@ export function ContactSheetModal({
                         href={latestSheetUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1 text-xs font-medium text-amber hover:underline"
+                        className="inline-flex items-center gap-1 text-xs font-medium text-muted hover:text-ink"
                       >
                         <span>新窗口看原图</span>
                         <ArrowSquareOut className="size-3.5" />
@@ -361,7 +359,7 @@ export function ContactSheetModal({
                     <img
                       src={latestSheetUrl}
                       alt="最新分镜联络表"
-                      className="w-full max-h-64 object-contain rounded border border-[var(--gray-a4)] bg-ground"
+                      className="w-full max-h-64 object-contain rounded-md border border-hairline bg-[var(--ks-stage)]"
                     />
                   </Card>
                 ) : null}
@@ -377,7 +375,7 @@ export function ContactSheetModal({
                     {sheetMutation.isPending ? (
                       <CircleNotch className="size-4 animate-spin" />
                     ) : (
-                      <Sparkle className="size-4" weight="duotone" />
+                      <SquaresFour className="size-4" />
                     )}
                     <span>
                       生成分镜网格并自动切分（1 次生图 · 写入 {sheetShotIds.length} 镜）
@@ -401,14 +399,11 @@ export function ContactSheetModal({
                         <Button
                           key={s.id}
                           type="button"
-                          variant={checked ? "outline" : "secondary"}
+                          variant={checked ? "primary" : "secondary"}
                           size="sm"
                           aria-pressed={checked}
                           onClick={() => toggleMultiShot(s.id)}
-                          className={cn(
-                            "gap-1.5",
-                            checked && "border-amber/60 bg-amber-soft text-amber",
-                          )}
+                          className="gap-1.5"
                         >
                           {checked ? <Check className="size-3.5" /> : null}
                           <span className="font-mono">{formatShotCode(s.shotNumber)}</span>
@@ -456,13 +451,13 @@ export function ContactSheetModal({
                 </label>
 
                 {activeMultiJob ? (
-                  <Callout size="1" variant="soft" color="blue">
+                  <Callout size="1" variant="surface" color="gray">
                     <CalloutIcon>
-                      <CircleNotch className="size-4 animate-spin" />
+                      <CircleNotch className="size-4 animate-spin text-muted" />
                     </CalloutIcon>
-                    <CalloutText className="flex w-full items-center justify-between gap-2">
+                    <CalloutText className="flex w-full items-center justify-between gap-2 text-ink">
                       <span className="truncate">{activeMultiJob.message || "正在合成多镜直出视频…"}</span>
-                      <span className="font-mono tabular-nums shrink-0">{Math.round(activeMultiJob.progress * 100)}%</span>
+                      <span className="font-mono tabular-nums text-muted shrink-0">{Math.round(activeMultiJob.progress * 100)}%</span>
                     </CalloutText>
                   </Callout>
                 ) : null}
@@ -475,7 +470,7 @@ export function ContactSheetModal({
                         href={latestMultiUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1 text-xs font-medium text-amber hover:underline"
+                        className="inline-flex items-center gap-1 text-xs font-medium text-muted hover:text-ink"
                       >
                         <span>下载 / 全屏播放</span>
                         <ArrowSquareOut className="size-3.5" />
@@ -485,7 +480,7 @@ export function ContactSheetModal({
                       src={latestMultiUrl}
                       controls
                       playsInline
-                      className="w-full max-h-64 rounded border border-[var(--gray-a4)] bg-ground"
+                      className="w-full max-h-64 rounded-md border border-hairline bg-[var(--ks-stage)]"
                     />
                   </Card>
                 ) : null}

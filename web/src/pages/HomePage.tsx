@@ -464,8 +464,8 @@ export function HomePage() {
                 description="从一句故事灵感开始，拆解角色圣经、生成关键帧画面并导出动态预演。"
                 action={
                   <Button
-                    variant="accent"
-                    size="lg"
+                    variant="primary"
+                    size="md"
                     onClick={() => setCreateOpen(true)}
                   >
                     <Plus className="size-4" />

@@ -1,13 +1,13 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  ArrowClockwise,
   Crosshair,
   FilmStrip,
   FloppyDisk,
   Image,
   LockSimple,
   LockSimpleOpen,
-  Sparkle,
   SpeakerHigh,
   Trash,
   X,
@@ -277,10 +277,10 @@ export function InspectorDrawer({
           ) : null}
 
           {/* Tight 3-Action Strip + Lock Toggle */}
-          <div className="flex items-center gap-1.5 border-t border-hairline bg-surface px-5 py-2.5">
+          <div className="flex items-center gap-1.5 border-t border-hairline bg-ground/40 px-5 py-2.5">
             <div className="grid flex-1 grid-cols-3 gap-1.5">
               <Button
-                variant="secondary"
+                variant="outline"
                 size="sm"
                 onClick={() =>
                   handleAction(
@@ -289,12 +289,12 @@ export function InspectorDrawer({
                   )
                 }
               >
-                <Sparkle className="size-3.5 text-amber" weight="duotone" />
+                <ArrowClockwise className="size-3.5 text-muted" />
                 <span>生成首帧</span>
               </Button>
 
               <Button
-                variant="secondary"
+                variant="outline"
                 size="sm"
                 onClick={() =>
                   handleAction(
@@ -303,12 +303,12 @@ export function InspectorDrawer({
                   )
                 }
               >
-                <SpeakerHigh className="size-3.5 text-info" />
+                <SpeakerHigh className="size-3.5 text-muted" />
                 <span>合成配音</span>
               </Button>
 
               <Button
-                variant="secondary"
+                variant="outline"
                 size="sm"
                 onClick={() =>
                   handleAction(
@@ -317,7 +317,7 @@ export function InspectorDrawer({
                   )
                 }
               >
-                <FilmStrip className="size-3.5 text-success" />
+                <FilmStrip className="size-3.5 text-muted" />
                 <span>生成视频</span>
               </Button>
             </div>
@@ -335,7 +335,7 @@ export function InspectorDrawer({
                 }
                 className={
                   shot.locked
-                    ? "shrink-0 border-amber/50 bg-amber-soft text-amber shadow-specular hover:bg-amber-soft"
+                    ? "shrink-0 border-[var(--ks-amber)] bg-amber-soft text-amber hover:bg-amber-soft"
                     : "shrink-0"
                 }
               >
@@ -516,13 +516,13 @@ export function InspectorDrawer({
                         return (
                           <Button
                             key={char.id}
-                            variant={active ? "outline" : "secondary"}
+                            variant={active ? "primary" : "secondary"}
                             size="sm"
                             aria-pressed={active}
                             onClick={() => toggleCast(char.id)}
                             className={
                               active
-                                ? "rounded-full border-amber/50 bg-amber-soft text-amber hover:bg-amber-soft"
+                                ? "rounded-full"
                                 : "rounded-full text-muted hover:text-ink"
                             }
                           >

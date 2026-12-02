@@ -227,12 +227,12 @@ export function VersionCompare({
               />
             ) : null}
 
-            {/* Tactile Amber Vertical Divider + Wipe Handle */}
+            {/* Precision Optical Wipe Divider + Handle */}
             <div
-              className="absolute inset-y-0 w-0.5 bg-amber pointer-events-none"
+              className="absolute inset-y-0 w-px bg-white/90 shadow-[0_0_8px_rgba(0,0,0,0.85)] pointer-events-none"
               style={{ left: `${wipePercent}%` }}
             >
-              <div className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 inline-flex h-7 w-7 items-center justify-center rounded-full border border-amber-ink/20 bg-amber text-amber-ink shadow-dock">
+              <div className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 inline-flex h-7 w-7 items-center justify-center rounded-full border border-black/20 bg-white text-black shadow-dock">
                 <ArrowsLeftRight className="size-3.5" />
               </div>
             </div>

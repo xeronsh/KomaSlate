@@ -2,6 +2,7 @@ import * as React from "react";
 import { Command } from "cmdk";
 import type { Character, Shot } from "@komaslate/shared";
 import {
+  ChatCircleText,
   Check,
   Crosshair,
   DownloadSimple,
@@ -13,7 +14,6 @@ import {
   MagnifyingGlass,
   Palette,
   Plus,
-  Sparkle,
   SpeakerHigh,
   Sun,
   User,
@@ -75,13 +75,13 @@ const ACTION_ENTRIES: ActionEntry[] = [
     action: "contact-sheet",
     label: "一图生分镜网格并自动切分",
     keywords: "contact sheet grid 网格 九宫格 四宫格 切图",
-    icon: <Image className="size-4 text-amber" />,
+    icon: <Image className="size-4 text-muted" />,
   },
   {
     action: "multi-shot-video",
     label: "多镜合批直出视频",
     keywords: "multi shot video kling seedance 多镜 直出",
-    icon: <FilmStrip className="size-4 text-amber" />,
+    icon: <FilmStrip className="size-4 text-muted" />,
   },
   {
     action: "batch-keyframes",
@@ -112,7 +112,7 @@ const ACTION_ENTRIES: ActionEntry[] = [
     action: "copilot",
     label: "打开 AI 导演助手",
     keywords: "copilot ai director 导演 助手",
-    icon: <Sparkle className="size-4 text-muted" weight="duotone" />,
+    icon: <ChatCircleText className="size-4 text-muted" />,
   },
   {
     action: "export",
@@ -410,16 +410,22 @@ export function CommandPalette({
             ) : null}
           </Command.List>
 
-          <div className="flex items-center justify-between border-t border-hairline bg-surface px-3.5 py-2 text-xs text-muted">
+          <div className="flex items-center justify-between border-t border-hairline bg-surface-elevated/50 px-3.5 py-2 text-xs text-muted">
             <span className="flex items-center gap-2">
               <Kbd>↑</Kbd>
               <Kbd>↓</Kbd>
               <span>选择</span>
             </span>
-            <span className="flex items-center gap-2">
-              <Kbd>↵</Kbd>
-              <span>执行</span>
-            </span>
+            <div className="flex items-center gap-3">
+              <span className="flex items-center gap-1.5">
+                <Kbd>↵</Kbd>
+                <span>执行</span>
+              </span>
+              <span className="flex items-center gap-1.5">
+                <Kbd>Esc</Kbd>
+                <span>关闭</span>
+              </span>
+            </div>
           </div>
         </Command>
       </DialogContent>

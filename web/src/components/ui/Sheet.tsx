@@ -50,7 +50,7 @@ export const SheetContent = React.forwardRef<
         }}
         className={cn(
           "fixed inset-y-0 right-0 z-drawer flex w-full flex-col overscroll-contain",
-          "border-l border-[var(--gray-a5)] bg-[var(--color-panel-solid)] text-ink backdrop-blur-xl shadow-[var(--shadow-6)]",
+          "border-l border-hairline bg-surface text-ink backdrop-blur-xl shadow-modal",
           "ks-animate-sheet focus:outline-none",
           size === "lg" ? "max-w-[560px]" : "max-w-[440px]",
           className,

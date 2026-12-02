@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  ChatCircleText,
   Check,
   CircleNotch,
   PaperPlaneTilt,
-  Sparkle,
   XCircle,
 } from "@phosphor-icons/react";
 import { toast } from "sonner";
@@ -27,6 +27,134 @@ import {
   SheetHeader,
   SheetTitle,
 } from "./ui";
+
+function renderInlineMarkdown(text: string): React.ReactNode[] {
+  const parts = text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
+  return parts.map((part, idx) => {
+    if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
+      return (
+        <strong key={idx} className="font-semibold text-ink">
+          {part.slice(2, -2)}
+        </strong>
+      );
+    }
+    if (part.startsWith("`") && part.endsWith("`") && part.length > 2) {
+      return (
+        <code
+          key={idx}
+          className="rounded-sm bg-sunken px-1 py-0.5 font-mono text-xs text-ink"
+        >
+          {part.slice(1, -1)}
+        </code>
+      );
+    }
+    return <span key={idx}>{part}</span>;
+  });
+}
+
+function isTableSeparatorLine(line: string): boolean {
+  return /^\|?[\s:|-]+\|[\s:|-]*$/.test(line.trim());
+}
+
+function splitTableRow(line: string): string[] {
+  const trimmed = line.trim().replace(/^\|/, "").replace(/\|$/, "");
+  return trimmed.split("|").map((cell) => cell.trim());
+}
+
+/** Lightweight, zero-dependency markdown renderer for Copilot responses (headings, lists, code, tables). */
+function CopilotMarkdown({ content }: { content: string }) {
+  const lines = content.replace(/\r\n/g, "\n").split("\n");
+  const blocks: React.ReactNode[] = [];
+  let i = 0;
+
+  while (i < lines.length) {
+    const line = lines[i]!;
+    const trimmed = line.trim();
+
+    if (!trimmed) {
+      i += 1;
+      continue;
+    }
+
+    // Markdown table block
+    if (trimmed.includes("|") && i + 1 < lines.length && isTableSeparatorLine(lines[i + 1]!)) {
+      const headers = splitTableRow(trimmed);
+      i += 2;
+      const rows: string[][] = [];
+      while (i < lines.length && lines[i]!.trim().includes("|")) {
+        rows.push(splitTableRow(lines[i]!.trim()));
+        i += 1;
+      }
+      blocks.push(
+        <div key={`tbl-${i}`} className="w-full overflow-x-auto rounded-md border border-hairline bg-sunken/70 my-1">
+          <table className="w-full border-collapse text-left text-xs">
+            <thead>
+              <tr className="border-b border-hairline text-muted">
+                {headers.map((h, hi) => (
+                  <th key={hi} className="px-2.5 py-1.5 font-medium whitespace-nowrap">
+                    {renderInlineMarkdown(h)}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-hairline">
+              {rows.map((row, ri) => (
+                <tr key={ri}>
+                  {row.map((cell, ci) => (
+                    <td key={ci} className="px-2.5 py-1.5 text-ink align-top">
+                      {renderInlineMarkdown(cell)}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>,
+      );
+      continue;
+    }
+
+    // Heading lines
+    const headingMatch = /^(#{1,3})\s+(.+)$/.exec(trimmed);
+    if (headingMatch) {
+      blocks.push(
+        <div key={`h-${i}`} className="text-sm font-semibold text-ink pt-1">
+          {renderInlineMarkdown(headingMatch[2]!)}
+        </div>,
+      );
+      i += 1;
+      continue;
+    }
+
+    // Bullet / numbered lists
+    if (/^([-*]|\d+\.)\s+/.test(trimmed)) {
+      const items: string[] = [];
+      while (i < lines.length && /^([-*]|\d+\.)\s+/.test(lines[i]!.trim())) {
+        items.push(lines[i]!.trim().replace(/^([-*]|\d+\.)\s+/, ""));
+        i += 1;
+      }
+      blocks.push(
+        <ul key={`ul-${i}`} className="flex flex-col gap-1 pl-4 list-disc text-sm text-ink">
+          {items.map((item, idx) => (
+            <li key={idx} className="leading-relaxed break-words">
+              {renderInlineMarkdown(item)}
+            </li>
+          ))}
+        </ul>,
+      );
+      continue;
+    }
+
+    blocks.push(
+      <p key={`p-${i}`} className="text-sm leading-relaxed text-ink break-words">
+        {renderInlineMarkdown(trimmed)}
+      </p>,
+    );
+    i += 1;
+  }
+
+  return <div className="flex flex-col gap-1.5 min-w-0 break-words">{blocks}</div>;
+}
 
 interface CopilotDrawerProps {
   projectId: string;
@@ -85,7 +213,7 @@ export function CopilotDrawer({ projectId }: CopilotDrawerProps) {
       <SheetContent size="md" aria-label="项目助手">
         <SheetHeader>
           <div className="flex items-center gap-2">
-            <Sparkle className="size-4 text-amber" weight="duotone" />
+            <ChatCircleText className="size-4 text-muted" />
             <SheetTitle className="text-md font-semibold">项目助手</SheetTitle>
           </div>
           <SheetDescription className="text-xs text-muted">
@@ -94,13 +222,13 @@ export function CopilotDrawer({ projectId }: CopilotDrawerProps) {
         </SheetHeader>
 
         {/* Message Stream */}
-        <ScrollArea className="flex-1 min-h-0">
-          <div className="p-5 flex flex-col gap-4">
+        <ScrollArea className="flex-1 min-h-0" scrollbars="vertical">
+          <div className="p-5 flex flex-col gap-4 w-full min-w-0">
             {isLoading ? (
               <div className="py-10 text-center text-xs text-muted">正在加载对话…</div>
             ) : messages.length === 0 && !streamingMessage ? (
               <EmptyState
-                icon={<Sparkle className="size-5 text-amber" weight="duotone" />}
+                icon={<ChatCircleText className="size-5 text-muted" />}
                 title="项目导演助手"
                 description="你可以直接让我检查当前分镜、修改指定镜头提示词，或触发补画首帧/转视频操作。涉及修改或生图的操作会先请求你的确认。"
                 action={
@@ -132,22 +260,22 @@ export function CopilotDrawer({ projectId }: CopilotDrawerProps) {
               return (
                 <div
                   key={msg.id}
-                  className={`flex flex-col gap-2.5 ${isUser ? "items-end" : "items-start"}`}
+                  className={`w-full min-w-0 flex flex-col gap-2.5 ${isUser ? "items-end" : "items-start"}`}
                 >
                   {msg.content && !(msg.role === "tool" && conf) ? (
                     <div
-                      className={`max-w-[90%] rounded-md px-3.5 py-2.5 text-sm leading-relaxed whitespace-pre-wrap shadow-specular ${
+                      className={`max-w-[92%] min-w-0 rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed overflow-hidden ${
                         isUser
-                          ? "bg-ink text-ground font-medium"
-                          : "border border-hairline bg-sunken text-ink"
+                          ? "bg-[var(--ks-primary-bg)] text-[var(--ks-primary-ink)] font-medium whitespace-pre-wrap break-words"
+                          : "border border-hairline bg-surface-elevated/70 text-ink"
                       }`}
                     >
-                      {msg.content}
+                      {isUser ? msg.content : <CopilotMarkdown content={msg.content} />}
                     </div>
                   ) : null}
 
                   {conf ? (
-                    <Card variant="surface" size="2" className="w-full flex flex-col gap-3">
+                    <Card variant="surface" size="2" className="w-full min-w-0 overflow-hidden flex flex-col gap-3">
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-mono text-xs font-medium text-ink">
                           {conf.toolName}
@@ -180,7 +308,7 @@ export function CopilotDrawer({ projectId }: CopilotDrawerProps) {
                       ) : null}
 
                       {Object.keys(conf.args).length > 0 ? (
-                        <pre className="rounded-md border border-[var(--gray-a4)] bg-sunken p-2.5 font-mono text-xs text-muted overflow-x-auto">
+                        <pre className="w-full max-w-full rounded-md border border-hairline bg-sunken p-2.5 font-mono text-xs text-muted whitespace-pre-wrap break-all overflow-x-auto">
                           {JSON.stringify(conf.args, null, 2)}
                         </pre>
                       ) : null}
@@ -220,9 +348,9 @@ export function CopilotDrawer({ projectId }: CopilotDrawerProps) {
 
             {streamingMessage ? (
               <div className="flex flex-col items-start">
-                <div className="max-w-[90%] rounded-md border border-hairline bg-sunken px-3.5 py-2.5 text-sm leading-relaxed text-ink shadow-specular whitespace-pre-wrap">
+                <div className="max-w-[90%] rounded-2xl border border-hairline bg-surface-elevated/70 px-3.5 py-2.5 text-sm leading-relaxed text-ink whitespace-pre-wrap">
                   {streamingMessage.content}
-                  <span className="inline-block w-1.5 h-3.5 ml-1 bg-amber animate-pulse align-middle" />
+                  <span className="inline-block w-1.5 h-3.5 ml-1 bg-muted animate-pulse align-middle" />
                 </div>
               </div>
             ) : null}

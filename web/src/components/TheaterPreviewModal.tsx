@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
+  ArrowClockwise,
   Image,
   LockSimple,
   LockSimpleOpen,
@@ -7,7 +8,6 @@ import {
   Play,
   SkipBack,
   SkipForward,
-  Sparkle,
   SpeakerHigh,
   X,
 } from "@phosphor-icons/react";
@@ -263,7 +263,7 @@ export function TheaterPreviewModal({
           <div className="flex items-center gap-2.5 min-w-0">
             {activeShot ? (
               <>
-                <Badge variant="amber" className="font-mono tabular-nums shrink-0">
+                <Badge variant="neutral" className="font-mono tabular-nums shrink-0">
                   {formatShotCode(activeShot.shotNumber)}
                 </Badge>
                 <span className="text-sm font-medium text-ink truncate">
@@ -273,7 +273,7 @@ export function TheaterPreviewModal({
                   {formatDuration(activeDuration)}
                 </span>
                 {activeShot.locked ? (
-                  <Badge variant="neutral" className="shrink-0 text-amber border-amber/30">
+                  <Badge variant="amber" className="shrink-0">
                     <LockSimple className="size-3.5" weight="fill" />
                     <span>已锁镜</span>
                   </Badge>
@@ -297,23 +297,20 @@ export function TheaterPreviewModal({
                   size="sm"
                   onClick={() => onRetakeKeyframe(activeShot)}
                 >
-                  <Sparkle className="size-3.5 text-amber" />
+                  <ArrowClockwise className="size-3.5 text-muted" />
                   <span>重绘首帧</span>
                   <Kbd className="hidden sm:inline-flex">R</Kbd>
                 </Button>
 
                 <Button
-                  variant={activeShot.locked ? "secondary" : "outline"}
+                  variant={activeShot.locked ? "primary" : "outline"}
                   size="sm"
                   onClick={() => onToggleLock(activeShot)}
-                  className={
-                    activeShot.locked ? "border-amber/40 bg-amber-soft text-amber" : undefined
-                  }
                 >
                   {activeShot.locked ? (
                     <LockSimple className="size-3.5" weight="fill" />
                   ) : (
-                    <LockSimpleOpen className="size-3.5" />
+                    <LockSimpleOpen className="size-3.5 text-muted" />
                   )}
                   <span>{activeShot.locked ? "已锁镜" : "锁镜"}</span>
                   <Kbd className="hidden sm:inline-flex">L</Kbd>
@@ -331,9 +328,17 @@ export function TheaterPreviewModal({
 
         {/* Full-Stage Darkroom Viewport */}
         <div
-          className="relative bg-black flex items-center justify-center min-h-[320px] h-[54vh] overflow-hidden"
+          className="relative bg-[#040406] flex items-center justify-center min-h-[320px] h-[54vh] overflow-hidden"
           style={{ containerType: "size" }}
         >
+          {imageSrc ? (
+            <img
+              src={imageSrc}
+              alt=""
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 w-full h-full object-cover opacity-[0.12] blur-3xl scale-125"
+            />
+          ) : null}
           {activeShot ? (
             <>
               <div
@@ -422,7 +427,7 @@ export function TheaterPreviewModal({
 
               <SimpleTooltip content="播放 / 暂停 (Space)">
                 <Button
-                  variant="accent"
+                  variant="primary"
                   size="icon-sm"
                   onClick={() => setPlaying((v) => !v)}
                   disabled={!activeShot}
@@ -430,9 +435,9 @@ export function TheaterPreviewModal({
                   aria-label={playing ? "暂停" : "播放"}
                 >
                   {playing ? (
-                    <Pause className="size-4" weight="fill" />
+                    <Pause className="size-3.5" weight="fill" />
                   ) : (
-                    <Play className="size-4" weight="fill" />
+                    <Play className="size-3.5" weight="fill" />
                   )}
                 </Button>
               </SimpleTooltip>
@@ -451,7 +456,7 @@ export function TheaterPreviewModal({
             </div>
 
             {activeShot?.audioPath ? (
-              <SpeakerHigh className="size-4 text-info shrink-0" />
+              <SpeakerHigh className="size-4 text-muted shrink-0" />
             ) : null}
 
             <div className="flex-1 min-w-0">
@@ -485,10 +490,10 @@ export function TheaterPreviewModal({
                   variant="outline"
                   size="sm"
                   onClick={() => selectIndex(idx)}
-                  className={`relative h-14 w-24 shrink-0 p-0 overflow-hidden bg-sunken ${
+                  className={`relative h-14 w-24 shrink-0 p-0 overflow-hidden bg-sunken rounded-md ${
                     isActive
-                      ? "border-amber ring-1 ring-[var(--accent-a8)]"
-                      : "border-hairline opacity-75 hover:opacity-100"
+                      ? "!shadow-[inset_0_0_0_2px_var(--ks-ink)]"
+                      : "opacity-65 hover:opacity-100"
                   }`}
                   aria-label={`跳转 ${formatShotCode(shot.shotNumber)}`}
                 >

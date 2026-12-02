@@ -25,19 +25,12 @@ export function ProjectCardSkeleton({ className }: ProjectCardSkeletonProps) {
   return (
     <div
       aria-hidden="true"
-      className={cn(
-        "rounded-lg border border-hairline bg-surface shadow-specular overflow-hidden flex flex-col",
-        className,
-      )}
+      className={cn("flex flex-col gap-2.5", className)}
     >
-      <Skeleton className="aspect-video w-full rounded-none" />
-      <div className="p-3.5 flex flex-col gap-2">
+      <Skeleton className="aspect-video w-full rounded-xl border border-hairline" />
+      <div className="px-0.5 flex items-center justify-between gap-3">
         <Skeleton className="h-4 w-3/5 rounded-sm" />
-        <div className="flex items-center gap-2">
-          <Skeleton className="h-3 w-14 rounded-sm" />
-          <Skeleton className="h-3 w-10 rounded-sm" />
-          <Skeleton className="h-3 w-10 rounded-sm" />
-        </div>
+        <Skeleton className="h-3.5 w-16 rounded-sm" />
       </div>
     </div>
   );

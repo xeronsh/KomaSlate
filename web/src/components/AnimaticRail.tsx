@@ -177,7 +177,7 @@ export function AnimaticRail({ shots, theaterOpen = false, onOpenTheater }: Anim
 
         <SimpleTooltip content="预演播放 / 暂停 (Space)">
           <Button
-            variant="accent"
+            variant="primary"
             size="icon-sm"
             onClick={() => toggleAnimaticPlay(orderedShots[0]?.id ?? null)}
             disabled={orderedShots.length === 0}
@@ -185,9 +185,9 @@ export function AnimaticRail({ shots, theaterOpen = false, onOpenTheater }: Anim
             aria-label={animatic.playing ? "暂停预演" : "播放预演"}
           >
             {animatic.playing ? (
-              <Pause className="size-4" weight="fill" />
+              <Pause className="size-3.5" weight="fill" />
             ) : (
-              <Play className="size-4" weight="fill" />
+              <Play className="size-3.5" weight="fill" />
             )}
           </Button>
         </SimpleTooltip>
@@ -210,11 +210,11 @@ export function AnimaticRail({ shots, theaterOpen = false, onOpenTheater }: Anim
       <div className="hidden sm:flex items-center gap-2 min-w-0 max-w-[200px]">
         {currentShot ? (
           <>
-            <span className="font-mono text-xs font-medium text-amber tabular-nums shrink-0">
+            <span className="font-mono text-xs font-medium text-ink tabular-nums shrink-0">
               {formatShotCode(currentShot.shotNumber)}
             </span>
             {currentShot.audioPath ? (
-              <SpeakerHigh className="size-3.5 text-info shrink-0" />
+              <SpeakerHigh className="size-3.5 text-muted shrink-0" />
             ) : null}
             <span className="truncate text-xs text-ink">
               {currentShot.dialogue || currentShot.sceneDescription || currentShot.title}

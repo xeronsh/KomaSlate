@@ -39,9 +39,13 @@ export function App() {
           position="bottom-right"
           toastOptions={{
             style: {
-              background: "var(--color-panel-solid)",
+              background: "var(--ks-dock-bg)",
               color: "var(--ks-ink)",
-              border: "1px solid var(--gray-a5)",
+              border: "1px solid var(--ks-border-strong)",
+              backdropFilter: "blur(12px)",
+              boxShadow: "var(--ks-shadow-popover)",
+              borderRadius: "10px",
+              fontSize: "13px",
             },
           }}
         />

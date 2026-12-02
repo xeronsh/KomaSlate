@@ -22,7 +22,7 @@ export const DialogContent = React.forwardRef<HTMLDivElement, DialogContentProps
       maxWidth={maxWidth}
       style={{ padding: 0, ...style }}
       className={cn(
-        "relative z-modal flex max-h-[88vh] flex-col overflow-hidden",
+        "relative z-modal flex max-h-[88vh] flex-col overflow-hidden rounded-xl border border-hairline bg-surface shadow-modal",
         className,
       )}
       {...props}

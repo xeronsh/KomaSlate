@@ -8,12 +8,12 @@ const CLAPPER_AUTO_CLOSE_MS = 750;
 
 const CHEVRON_TOP_STYLE = {
   backgroundImage:
-    "repeating-linear-gradient(-45deg, var(--ks-amber) 0 14px, #09090b 14px 28px)",
+    "repeating-linear-gradient(-45deg, #f4f4f6 0 14px, #09090b 14px 28px)",
 };
 
 const CHEVRON_BASE_STYLE = {
   backgroundImage:
-    "repeating-linear-gradient(45deg, var(--ks-amber) 0 14px, #09090b 14px 28px)",
+    "repeating-linear-gradient(45deg, #f4f4f6 0 14px, #09090b 14px 28px)",
 };
 
 /**
@@ -79,7 +79,7 @@ export function ClapperOverlay() {
           <div className="p-5 flex flex-col gap-3">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
-                <FilmSlate className="size-4 text-amber shrink-0" weight="duotone" />
+                <FilmSlate className="size-4 text-muted shrink-0" />
                 <span className="font-mono text-xs tracking-wider text-muted truncate">
                   KOMASLATE · PRODUCTION SLATE
                 </span>

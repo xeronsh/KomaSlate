@@ -5,29 +5,29 @@ export default {
   theme: {
     extend: {
       colors: {
-        ground: "var(--ks-ground)",
+        ground: "rgb(var(--ks-ground-rgb) / <alpha-value>)",
         surface: {
-          DEFAULT: "var(--ks-surface)",
-          elevated: "var(--ks-surface-elevated)",
-          hover: "var(--ks-surface-hover)",
+          DEFAULT: "rgb(var(--ks-surface-rgb) / <alpha-value>)",
+          elevated: "rgb(var(--ks-surface-elevated-rgb) / <alpha-value>)",
+          hover: "rgb(var(--ks-surface-hover-rgb) / <alpha-value>)",
         },
         "dock-bg": "var(--ks-dock-bg)",
-        sunken: "var(--ks-sunken)",
+        sunken: "rgb(var(--ks-sunken-rgb) / <alpha-value>)",
         hairline: "var(--ks-hairline)",
         "border-strong": "var(--ks-border-strong)",
         specular: "var(--ks-specular)",
-        ink: "var(--ks-ink)",
-        muted: "var(--ks-muted)",
-        subtle: "var(--ks-subtle)",
+        ink: "rgb(var(--ks-ink-rgb) / <alpha-value>)",
+        muted: "rgb(var(--ks-muted-rgb) / <alpha-value>)",
+        subtle: "rgb(var(--ks-subtle-rgb) / <alpha-value>)",
         amber: {
-          DEFAULT: "var(--ks-amber)",
-          hover: "var(--ks-amber-hover)",
-          ink: "var(--ks-amber-ink)",
+          DEFAULT: "rgb(var(--ks-amber-rgb) / <alpha-value>)",
+          hover: "rgb(var(--ks-amber-hover-rgb) / <alpha-value>)",
+          ink: "rgb(var(--ks-amber-ink-rgb) / <alpha-value>)",
           soft: "var(--ks-amber-soft)",
         },
-        info: "var(--ks-info)",
-        success: "var(--ks-success)",
-        error: "var(--ks-error)",
+        info: "rgb(var(--ks-info-rgb) / <alpha-value>)",
+        success: "rgb(var(--ks-success-rgb) / <alpha-value>)",
+        error: "rgb(var(--ks-error-rgb) / <alpha-value>)",
       },
       fontFamily: {
         sans: [

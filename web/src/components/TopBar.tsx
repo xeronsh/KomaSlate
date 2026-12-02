@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import {
   ArrowLeft,
   CaretDown,
+  ChatCircleText,
   Check,
   CircleNotch,
   Crosshair,
@@ -16,7 +17,6 @@ import {
   MonitorPlay,
   Palette,
   SidebarSimple,
-  Sparkle,
   SpeakerHigh,
   SquaresFour,
   UsersThree,
@@ -164,7 +164,7 @@ export function TopBar({
               variant="outline"
               size="sm"
               onClick={onOpenCommandPalette}
-              className="hidden lg:inline-flex h-7 rounded-full border-info/30 bg-info/10 text-info hover:bg-info/15 hover:border-info/40 px-2.5 gap-1.5 max-w-[200px]"
+              className="hidden lg:inline-flex h-7 rounded-full border-hairline bg-surface-elevated text-ink hover:bg-surface-hover px-2.5 gap-1.5 max-w-[200px]"
             >
               <CircleNotch className="size-3.5 animate-spin shrink-0" />
               <span className="truncate text-xs">{activeJob.message || "生成中…"}</span>
@@ -184,7 +184,7 @@ export function TopBar({
           onClick={() => openDrawer(activeDrawer === "cast" ? "none" : "cast")}
           className={
             activeDrawer === "cast"
-              ? "bg-amber-soft text-amber hover:bg-amber-soft hover:text-amber"
+              ? "bg-[var(--gray-a3)] text-ink"
               : undefined
           }
         >
@@ -203,7 +203,7 @@ export function TopBar({
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-56">
             <DropdownMenuItem onSelect={() => onPlan?.()}>
-              <Sparkle className="size-4 text-muted" />
+              <FilmSlate className="size-4 text-muted" />
               <span>生成分镜计划</span>
             </DropdownMenuItem>
             <DropdownMenuItem onSelect={() => onOpenContactSheet?.("sheet")}>
@@ -271,7 +271,7 @@ export function TopBar({
               className="justify-between"
             >
               <span className="flex items-center gap-2">
-                <Sparkle className="size-4 text-muted" />
+                <ChatCircleText className="size-4 text-muted" />
                 <span>导演助手</span>
               </span>
               <Kbd>⌘J</Kbd>

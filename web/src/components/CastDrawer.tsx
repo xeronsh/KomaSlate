@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  ArrowClockwise,
   ArrowCounterClockwise,
   Crosshair,
   FloppyDisk,
@@ -8,7 +9,6 @@ import {
   LockSimple,
   LockSimpleOpen,
   Plus,
-  Sparkle,
   Trash,
   User,
   X,
@@ -148,13 +148,13 @@ function CharacterCard({
 
   return (
     <div
-      className={`rounded-md border bg-sunken p-4 shadow-specular flex flex-col gap-3.5 ${
-        character.locked ? "border-amber/60" : "border-hairline"
+      className={`rounded-xl border bg-surface-elevated/50 p-4 flex flex-col gap-3.5 ${
+        character.locked ? "border-[var(--ks-amber)]" : "border-hairline"
       }`}
     >
-      {/* Avatar Preview + Identity Header */}
+      {/* Portrait Preview + Identity Header */}
       <div className="flex items-start gap-3">
-        <div className="relative size-16 rounded-full border border-hairline bg-surface shrink-0 overflow-hidden shadow-specular flex items-center justify-center">
+        <div className="relative size-16 rounded-lg border border-hairline bg-sunken shrink-0 overflow-hidden flex items-center justify-center">
           {portraitUrl ? (
             <img
               src={portraitUrl}
@@ -165,9 +165,9 @@ function CharacterCard({
             <User className="size-5 text-muted" weight="duotone" />
           )}
           {isGenerating ? (
-            <div className="absolute inset-0 bg-black/45 backdrop-blur-sm flex items-center justify-center">
-              <Skeleton className="absolute inset-0 rounded-full bg-sunken/50" />
-              <Crosshair className="relative size-4 text-amber animate-spin" />
+            <div className="absolute inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center">
+              <Skeleton className="absolute inset-0 rounded-lg bg-sunken/50" />
+              <Crosshair className="relative size-4 text-ink animate-spin" />
             </div>
           ) : null}
         </div>
@@ -178,10 +178,10 @@ function CharacterCard({
               size="sm"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="flex-1 min-w-0 bg-surface font-medium"
+              className="flex-1 min-w-0 font-medium"
             />
             {isGenerating ? (
-              <Badge variant="amber" className="shrink-0">
+              <Badge variant="neutral" className="shrink-0">
                 <Crosshair className="size-3.5 animate-spin" />
                 <span>立绘生成中…</span>
               </Badge>
@@ -201,8 +201,8 @@ function CharacterCard({
                 aria-label={character.locked ? "解锁角色" : "锁定角色"}
                 className={
                   character.locked
-                    ? "border-amber/50 bg-amber-soft text-amber hover:bg-amber-soft"
-                    : "bg-surface"
+                    ? "border-[var(--ks-amber)] bg-amber-soft text-amber hover:bg-amber-soft"
+                    : undefined
                 }
               >
                 {character.locked ? (
@@ -231,7 +231,6 @@ function CharacterCard({
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="角色定位与性格简述"
-            className="bg-surface"
           />
 
           <Input
@@ -239,7 +238,7 @@ function CharacterCard({
             value={voiceId}
             onChange={(e) => setVoiceId(e.target.value)}
             placeholder="配音音色 ID（如 zh-CN-XiaoxiaoNeural）"
-            className="bg-surface font-mono"
+            className="font-mono"
           />
         </div>
       </div>
@@ -253,7 +252,7 @@ function CharacterCard({
           rows={2}
           value={visualPrompt}
           onChange={(e) => setVisualPrompt(e.target.value)}
-          className="bg-surface font-mono text-xs resize-y"
+          className="font-mono text-xs resize-y"
         />
       </label>
 
@@ -357,7 +356,7 @@ function CharacterCard({
           size="sm"
           onClick={retakePortrait}
         >
-          <Sparkle className="size-3.5" weight="duotone" />
+          <ArrowClockwise className="size-3.5" />
           <span>生成立绘</span>
         </Button>
       </div>
@@ -367,7 +366,7 @@ function CharacterCard({
           {versions.map((v) => (
             <div
               key={v.id}
-              className="flex items-center justify-between rounded-md border border-hairline bg-surface px-2.5 py-1.5 text-xs shadow-specular"
+              className="flex items-center justify-between rounded-md border border-hairline bg-sunken px-2.5 py-1.5 text-xs"
             >
               <span className="font-mono tabular-nums text-muted">
                 v{v.versionNumber} · {v.label || "立绘快照"}
@@ -376,7 +375,7 @@ function CharacterCard({
                 variant="ghost"
                 size="sm"
                 onClick={() => restoreVersion(v.id)}
-                className="text-amber hover:text-amber"
+                className="text-muted hover:text-ink"
               >
                 <ArrowCounterClockwise className="size-3.5" />
                 <span>恢复</span>

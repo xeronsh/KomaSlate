@@ -14,7 +14,7 @@ export function EmptyState({ icon, title, description, action, className }: Empt
   return (
     <div
       className={cn(
-        "flex flex-col items-center justify-center rounded-lg border border-dashed border-hairline bg-surface px-6 py-10 text-center",
+        "flex flex-col items-center justify-center rounded-xl border border-dashed border-hairline bg-surface/60 px-6 py-10 text-center",
         className,
       )}
     >
@@ -24,7 +24,7 @@ export function EmptyState({ icon, title, description, action, className }: Empt
         </div>
       )}
       <p className="text-md font-medium text-ink">{title}</p>
-      {description && <p className="mt-1 max-w-sm text-sm text-muted">{description}</p>}
+      {description && <p className="mt-1 max-w-sm text-sm text-muted leading-relaxed">{description}</p>}
       {action && <div className="mt-4 flex items-center gap-2">{action}</div>}
     </div>
   );

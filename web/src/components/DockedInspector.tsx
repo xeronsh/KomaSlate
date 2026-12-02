@@ -321,7 +321,7 @@ function InspectorBody({
       {/* Inspector Header */}
       <div className="shrink-0 h-12 px-4 border-b border-hairline flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
-          <Badge variant="amber" className="font-mono tabular-nums shrink-0">
+          <Badge variant="neutral" className="font-mono tabular-nums shrink-0">
             {formatShotCode(shot.shotNumber)}
           </Badge>
 
@@ -339,7 +339,7 @@ function InspectorBody({
               }
               className={
                 shot.locked
-                  ? "border-amber/50 bg-amber-soft text-amber hover:bg-amber-soft"
+                  ? "border-[var(--ks-amber)] bg-amber-soft text-amber hover:bg-amber-soft"
                   : "text-muted hover:text-ink"
               }
             >
@@ -356,7 +356,7 @@ function InspectorBody({
               saveStatus === "unsaved"
                 ? "text-amber"
                 : saveStatus === "saving"
-                  ? "text-info"
+                  ? "text-ink"
                   : "text-muted"
             }`}
           >

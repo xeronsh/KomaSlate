@@ -224,7 +224,7 @@ export function FilmstripTrack({
           const thumbSrc = mediaUrl(shot.thumbPath ?? shot.imagePath);
           const isActive = shot.id === activeShotId;
           const borderClass = isActive
-            ? "border-[var(--ks-ink)]/85 ring-1 ring-[var(--ks-ink)]/30"
+            ? "border-amber ring-1 ring-amber/35"
             : shot.locked
               ? "border-amber/60 hover:border-amber"
               : "border-hairline hover:border-border-strong";

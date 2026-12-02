@@ -1,5 +1,6 @@
 import type { DragEvent } from "react";
 import {
+  ArrowClockwise,
   ArrowsLeftRight,
   CornersOut,
   Crosshair,
@@ -7,7 +8,6 @@ import {
   Image,
   LockSimple,
   LockSimpleOpen,
-  Sparkle,
   SpeakerHigh,
 } from "@phosphor-icons/react";
 import type { AspectRatio, Character, Shot } from "@komaslate/shared";
@@ -162,7 +162,7 @@ export function ShotCard({
 
           {shot.videoPath ? (
             <SimpleTooltip content="动态视频已就绪">
-              <span className="inline-flex h-5 items-center rounded-sm border border-white/15 bg-black/70 backdrop-blur-md px-1 text-emerald-400">
+              <span className="inline-flex h-5 items-center rounded-sm border border-white/15 bg-black/65 backdrop-blur-md px-1 text-white/85">
                 <FilmStrip className="size-3.5" />
               </span>
             </SimpleTooltip>
@@ -170,7 +170,7 @@ export function ShotCard({
 
           {shot.audioPath ? (
             <SimpleTooltip content="配音已就绪">
-              <span className="inline-flex h-5 items-center rounded-sm border border-white/15 bg-black/70 backdrop-blur-md px-1 text-sky-400">
+              <span className="inline-flex h-5 items-center rounded-sm border border-white/15 bg-black/65 backdrop-blur-md px-1 text-white/85">
                 <SpeakerHigh className="size-3.5" />
               </span>
             </SimpleTooltip>
@@ -216,7 +216,7 @@ export function ShotCard({
               className="rounded-full border-transparent bg-transparent shadow-none hover:bg-white/15"
               aria-label="重绘首帧"
             >
-              <Sparkle className="size-3.5" />
+              <ArrowClockwise className="size-3.5" />
             </Button>
           </SimpleTooltip>
 
@@ -297,9 +297,8 @@ export function ShotCard({
                 {boundCharacters.slice(0, 3).map((char) => (
                   <span
                     key={char.id}
-                    className="inline-flex items-center gap-1.5 max-w-[96px] text-xs text-muted"
+                    className="inline-flex items-center gap-1 max-w-[96px] text-xs text-muted"
                   >
-                    <span className="size-1.5 rounded-full bg-amber/80 shrink-0" />
                     <span className="truncate">{char.name}</span>
                   </span>
                 ))}

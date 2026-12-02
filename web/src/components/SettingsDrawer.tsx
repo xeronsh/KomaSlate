@@ -339,7 +339,7 @@ export function SettingsDrawer() {
                 className={cn(
                   "h-auto py-1.5 px-2.5 flex flex-col items-start gap-1 rounded-md border text-left",
                   selected
-                    ? "border-amber/50 bg-surface-elevated text-ink shadow-specular"
+                    ? "!shadow-[inset_0_0_0_1px_var(--ks-amber)] border-transparent bg-surface-elevated text-ink"
                     : "border-hairline bg-surface/60 text-muted hover:text-ink hover:bg-surface-hover",
                 )}
               >
@@ -540,12 +540,12 @@ export function SettingsDrawer() {
                         <Button
                           key={m}
                           type="button"
-                          variant={currentConfig.model === m ? "outline" : "secondary"}
+                          variant={currentConfig.model === m ? "primary" : "secondary"}
                           size="sm"
                           onClick={() => updateCurrent({ model: m })}
                           className={
                             currentConfig.model === m
-                              ? "border-amber/50 bg-amber-soft text-amber font-mono"
+                              ? "font-mono"
                               : "font-mono text-muted hover:text-ink"
                           }
                         >
@@ -833,9 +833,9 @@ export function SettingsDrawer() {
                   className="w-full"
                 >
                   {testMutation.isPending ? (
-                    <CircleNotch className="size-4 animate-spin text-info" />
+                    <CircleNotch className="size-4 animate-spin text-muted" />
                   ) : (
-                    <Pulse className="size-4 text-info" />
+                    <Pulse className="size-4 text-muted" />
                   )}
                   <span>测试连接</span>
                 </Button>
