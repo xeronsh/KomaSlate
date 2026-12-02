@@ -5,6 +5,8 @@ import {
   Check,
   CircleNotch,
   PaperPlaneTilt,
+  Stop,
+  Trash,
   XCircle,
 } from "@phosphor-icons/react";
 import { toast } from "sonner";
@@ -26,6 +28,7 @@ import {
   SheetDescription,
   SheetHeader,
   SheetTitle,
+  SimpleTooltip,
 } from "./ui";
 
 function renderInlineMarkdown(text: string): React.ReactNode[] {
@@ -164,6 +167,8 @@ export function CopilotDrawer({ projectId }: CopilotDrawerProps) {
   const queryClient = useQueryClient();
   const closeDrawer = useStudioStore((s) => s.closeDrawer);
   const streamingMessage = useStudioStore((s) => s.streamingMessage);
+  const copilotStatus = useStudioStore((s) => s.copilotStatus);
+  const setCopilotStatus = useStudioStore((s) => s.setCopilotStatus);
 
   const [input, setInput] = useState("");
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -188,6 +193,37 @@ export function CopilotDrawer({ projectId }: CopilotDrawerProps) {
     },
   });
 
+  const abortMutation = useMutation({
+    mutationFn: () => api.abortCopilot(projectId),
+    onSuccess: () => {
+      setCopilotStatus({ phase: "idle" });
+      toast.success("已停止助手生成");
+    },
+    onError: (err) => {
+      toast.error(err instanceof Error ? err.message : "中断失败");
+    },
+  });
+
+  const clearMutation = useMutation({
+    mutationFn: () => api.clearCopilotMessages(projectId),
+    onSuccess: () => {
+      queryClient.setQueryData(["copilot", projectId], []);
+      toast.success("已清空当前项目对话记录");
+    },
+    onError: (err) => {
+      toast.error(err instanceof Error ? err.message : "清空对话失败");
+    },
+  });
+
+  const isBusy = sendMutation.isPending || copilotStatus.phase !== "idle";
+
+  const statusText =
+    copilotStatus.phase === "tool"
+      ? copilotStatus.label || `正在调用 ${copilotStatus.toolName || "工作室工具"}…`
+      : copilotStatus.phase === "streaming"
+        ? "正在生成回复…"
+        : "正在思考与编排…";
+
   const confirmMutation = useMutation({
     mutationFn: ({ id, approved }: { id: string; approved: boolean }) =>
       api.confirmCopilotAction(id, approved),
@@ -204,7 +240,7 @@ export function CopilotDrawer({ projectId }: CopilotDrawerProps) {
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
     const trimmed = input.trim();
-    if (!trimmed || sendMutation.isPending) return;
+    if (!trimmed || isBusy) return;
     sendMutation.mutate(trimmed);
   };
 
@@ -212,9 +248,24 @@ export function CopilotDrawer({ projectId }: CopilotDrawerProps) {
     <Sheet open onOpenChange={(open) => { if (!open) closeDrawer(); }}>
       <SheetContent size="md" aria-label="项目助手">
         <SheetHeader>
-          <div className="flex items-center gap-2">
-            <ChatCircleText className="size-4 text-muted" />
-            <SheetTitle className="text-md font-semibold">项目助手</SheetTitle>
+          <div className="flex items-center justify-between gap-2 pr-8">
+            <div className="flex items-center gap-2">
+              <ChatCircleText className="size-4 text-muted" />
+              <SheetTitle className="text-md font-semibold">项目助手</SheetTitle>
+            </div>
+            <SimpleTooltip content="清空对话历史">
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                onClick={() => clearMutation.mutate()}
+                disabled={isBusy || clearMutation.isPending}
+                aria-label="清空对话"
+                className="text-muted hover:text-ink"
+              >
+                <Trash className="size-4" />
+              </Button>
+            </SimpleTooltip>
           </div>
           <SheetDescription className="text-xs text-muted">
             对话调整分镜、提示词与批量生成任务
@@ -364,6 +415,26 @@ export function CopilotDrawer({ projectId }: CopilotDrawerProps) {
           onSubmit={handleSubmit}
           className="shrink-0 border-t border-hairline bg-surface p-4 flex flex-col gap-2.5"
         >
+          {isBusy ? (
+            <div className="flex items-center justify-between gap-2 rounded-lg border border-hairline bg-sunken/80 px-3 py-1.5 text-xs">
+              <span className="flex items-center gap-2 text-muted min-w-0">
+                <CircleNotch className="size-3.5 animate-spin text-amber shrink-0" />
+                <span className="truncate">{statusText}</span>
+              </span>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => abortMutation.mutate()}
+                disabled={abortMutation.isPending}
+                className="h-6 px-2 text-xs text-muted hover:text-error shrink-0"
+              >
+                <Stop className="size-3.5" weight="fill" />
+                <span>停止</span>
+              </Button>
+            </div>
+          ) : null}
+
           <div className="flex items-center gap-2">
             <Input
               value={input}
@@ -375,10 +446,10 @@ export function CopilotDrawer({ projectId }: CopilotDrawerProps) {
               type="submit"
               variant="primary"
               size="icon"
-              disabled={sendMutation.isPending || !input.trim()}
+              disabled={isBusy || !input.trim()}
               aria-label="发送"
             >
-              {sendMutation.isPending ? (
+              {isBusy ? (
                 <CircleNotch className="size-4 animate-spin" />
               ) : (
                 <PaperPlaneTilt className="size-4" />

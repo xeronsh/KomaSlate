@@ -1105,6 +1105,50 @@ export class KomaDb {
     return row ? this.mapChatRow(row) : null;
   }
 
+  clearChatMessages(projectId: string): number {
+    const info = this.sqlite
+      .prepare(`DELETE FROM chat_messages WHERE project_id = ?`)
+      .run(projectId);
+    return info.changes;
+  }
+
+  failStaleJobs(): number {
+    const now = nowIso();
+    const info = this.sqlite
+      .prepare(
+        `UPDATE jobs
+         SET status = 'failed',
+             error = '服务重启中断',
+             message = '服务重启中断',
+             finished_at = ?,
+             updated_at = ?
+         WHERE status IN ('queued', 'running')`,
+      )
+      .run(now, now);
+
+    this.sqlite
+      .prepare(`UPDATE projects SET status = 'draft', updated_at = ? WHERE status = 'generating'`)
+      .run(now);
+    this.sqlite
+      .prepare(
+        `UPDATE characters
+         SET status = CASE WHEN image_path IS NOT NULL THEN 'ready' ELSE 'draft' END,
+             updated_at = ?
+         WHERE status = 'generating'`,
+      )
+      .run(now);
+    this.sqlite
+      .prepare(
+        `UPDATE shots
+         SET status = CASE WHEN image_path IS NOT NULL OR video_path IS NOT NULL THEN 'ready' ELSE 'draft' END,
+             updated_at = ?
+         WHERE status = 'generating'`,
+      )
+      .run(now);
+
+    return info.changes;
+  }
+
   // ---- Jobs ----
 
   private mapJobRow(row: Record<string, unknown>): Job {

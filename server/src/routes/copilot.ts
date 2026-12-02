@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { z } from "zod";
 import type { KomaDb } from "../db/index.js";
-import type { CopilotService } from "../copilot/agent.js";
+import { ConflictError, type CopilotService } from "../copilot/agent.js";
 
 const ChatSchema = z.object({
   content: z.string().min(1).max(8000).optional(),
@@ -22,6 +22,20 @@ export function createCopilotRoutes(deps: { db: KomaDb; copilot: CopilotService 
     return c.json(db.listChatMessages(projectId));
   });
 
+  app.delete("/copilot/:projectId/messages", (c) => {
+    const projectId = c.req.param("projectId");
+    if (!db.getProject(projectId)) return c.json({ error: "Project not found" }, 404);
+    const deleted = copilot.clearHistory(projectId);
+    return c.json({ ok: true, deleted });
+  });
+
+  app.post("/copilot/:projectId/abort", (c) => {
+    const projectId = c.req.param("projectId");
+    if (!db.getProject(projectId)) return c.json({ error: "Project not found" }, 404);
+    const aborted = copilot.abort(projectId);
+    return c.json({ ok: true, aborted });
+  });
+
   app.post("/copilot/:projectId/chat", async (c) => {
     const projectId = c.req.param("projectId");
     if (!db.getProject(projectId)) return c.json({ error: "Project not found" }, 404);
@@ -33,8 +47,15 @@ export function createCopilotRoutes(deps: { db: KomaDb; copilot: CopilotService 
     const text = (parsed.data.content ?? parsed.data.message ?? "").trim();
     if (!text) return c.json({ error: "Empty chat content" }, 400);
 
-    const messages = await copilot.chat(projectId, text);
-    return c.json({ messages });
+    try {
+      const messages = await copilot.chat(projectId, text);
+      return c.json({ messages });
+    } catch (err) {
+      if (err instanceof ConflictError) {
+        return c.json({ error: err.message }, 409);
+      }
+      throw err;
+    }
   });
 
   app.post("/copilot/confirm/:id", async (c) => {

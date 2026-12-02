@@ -10,6 +10,10 @@ const DATA_DIR = resolve(process.env.DATA_DIR || "./data");
 const DB_PATH = resolve(DATA_DIR, "komaslate.db");
 
 const db = new KomaDb(DB_PATH);
+const staleJobs = db.failStaleJobs();
+if (staleJobs > 0) {
+  console.log(`[KomaSlate] Marked ${staleJobs} interrupted job(s) as failed on startup`);
+}
 const media = createMediaFacade(DATA_DIR);
 const { app, wsHub, queue, injectWebSocket } = createApp({ db, media });
 

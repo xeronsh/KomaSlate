@@ -14,13 +14,24 @@ import { streamSimple as streamOpenAi } from "@earendil-works/pi-ai/api/openai-c
 import { streamSimple as streamOpenAiResponses } from "@earendil-works/pi-ai/api/openai-responses";
 import {
   getPresetById,
+  type Character,
   type ChatMessage,
   type ProviderConfig,
+  type Shot,
   type ToolConfirmation,
 } from "@komaslate/shared";
 import { newId, nowIso, type KomaDb } from "../db/index.js";
-import type { StudioActions } from "../jobs/actions.js";
+import type { ContactSheetLayout, StudioActions } from "../jobs/actions.js";
 import type { WsHub } from "../ws.js";
+
+const MAX_HISTORY_MESSAGES = 24;
+
+export class ConflictError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "ConflictError";
+  }
+}
 
 function zeroUsage() {
   return {
@@ -31,6 +42,19 @@ function zeroUsage() {
     totalTokens: 0,
     cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
   };
+}
+
+function withProviderTemperature(baseStreamFn: StreamFn, config: ProviderConfig): StreamFn {
+  const temp = config.extra?.temperature;
+  if (typeof temp !== "number" || !Number.isFinite(temp)) {
+    return baseStreamFn;
+  }
+  const clamped = Math.max(0, Math.min(2, temp));
+  return (model, context, options) =>
+    baseStreamFn(model, context, {
+      ...options,
+      temperature: clamped,
+    });
 }
 
 function buildModelFromConfig(config: ProviderConfig): { model: Model<any>; streamFn: StreamFn } {
@@ -54,7 +78,10 @@ function buildModelFromConfig(config: ProviderConfig): { model: Model<any>; stre
       contextWindow: 200000,
       maxTokens,
     };
-    return { model, streamFn: streamAnthropic as unknown as StreamFn };
+    return {
+      model,
+      streamFn: withProviderTemperature(streamAnthropic as unknown as StreamFn, config),
+    };
   }
 
   if (protocol === "gemini") {
@@ -70,7 +97,10 @@ function buildModelFromConfig(config: ProviderConfig): { model: Model<any>; stre
       contextWindow: 200000,
       maxTokens,
     };
-    return { model, streamFn: streamGoogle as unknown as StreamFn };
+    return {
+      model,
+      streamFn: withProviderTemperature(streamGoogle as unknown as StreamFn, config),
+    };
   }
 
   if (config.extra?.wireApi === "openai-responses") {
@@ -86,7 +116,10 @@ function buildModelFromConfig(config: ProviderConfig): { model: Model<any>; stre
       contextWindow: 128000,
       maxTokens,
     };
-    return { model, streamFn: streamOpenAiResponses as unknown as StreamFn };
+    return {
+      model,
+      streamFn: withProviderTemperature(streamOpenAiResponses as unknown as StreamFn, config),
+    };
   }
 
   const model: Model<"openai-completions"> = {
@@ -101,7 +134,10 @@ function buildModelFromConfig(config: ProviderConfig): { model: Model<any>; stre
     contextWindow: 128000,
     maxTokens,
   };
-  return { model, streamFn: streamOpenAi as unknown as StreamFn };
+  return {
+    model,
+    streamFn: withProviderTemperature(streamOpenAi as unknown as StreamFn, config),
+  };
 }
 
 function createDryRunStreamFn(projectId: string, db: KomaDb): StreamFn {
@@ -126,20 +162,17 @@ function createDryRunStreamFn(projectId: string, db: KomaDb): StreamFn {
       const shots = db.listShots(projectId);
       const characters = db.listCharacters(projectId);
 
-      // If previous message was a toolResult, summarize it concisely
       if (lastMsg?.role === "toolResult") {
         const resultText = lastMsg.content
           .filter((b): b is TextContent => b.type === "text")
           .map((b) => b.text)
           .join("\n");
-        const reply = `[模拟助手] 已查询项目状态：\n${resultText.slice(0, 600)}\n\n如需调整分镜提示词、重绘首帧或生成视频，请直接告诉我镜头编号（如 S01）。`;
+        const reply = `[模拟助手] 已查询项目状态：\n${resultText.slice(0, 600)}\n\n如需调整分镜提示词、锁镜、重绘首帧、合成配音或生成视频，请直接告诉我镜头编号（如 S01）。`;
         emitTextResponse(stream, model, reply);
         return;
       }
 
       const lower = userText.toLowerCase();
-
-      // Match shot reference like S01 / 镜头1 / 第1镜
       const shotMatch = userText.match(/(?:s0*|镜头\s*|第\s*)(\d+)/i);
       const shotIdx = shotMatch ? Number(shotMatch[1]) - 1 : 0;
       const targetShot = shots[shotIdx] ?? shots[0];
@@ -153,6 +186,16 @@ function createDryRunStreamFn(projectId: string, db: KomaDb): StreamFn {
           id: newId("tc"),
           name: "regenerate_shot_keyframe",
           arguments: { shotId: targetShot.id, note: userText },
+        });
+        return;
+      }
+
+      if ((lower.includes("配音") || lower.includes("tts")) && targetShot) {
+        emitToolCallResponse(stream, model, {
+          type: "toolCall",
+          id: newId("tc"),
+          name: "generate_shot_tts",
+          arguments: { shotId: targetShot.id },
         });
         return;
       }
@@ -209,7 +252,7 @@ function createDryRunStreamFn(projectId: string, db: KomaDb): StreamFn {
         return;
       }
 
-      const summary = `[模拟助手] 当前项目「${project?.title ?? projectId}」共有 ${characters.length} 位角色、${shots.length} 个镜头（画幅 ${project?.aspectRatio ?? "16:9"}）。\n我可以帮你：\n1. 查看角色与分镜详情\n2. 修改指定镜头提示词（如「修改 S01 提示词」）\n3. 发起重绘首帧 / 生成视频 / 重新策划分镜（均需你点击确认后执行）。`;
+      const summary = `[模拟助手] 当前项目「${project?.title ?? projectId}」共有 ${characters.length} 位角色、${shots.length} 个镜头（画幅 ${project?.aspectRatio ?? "16:9"}）。\n我可以帮你：\n1. 查看角色圣经与全部分镜详情\n2. 修改指定镜头提示词、新增分镜或切换锁镜状态\n3. 发起重绘首帧 / 合成配音 / 联络表生图 / 多镜直出视频（均需你点击确认后执行）。`;
       emitTextResponse(stream, model, summary);
     });
 
@@ -260,12 +303,33 @@ function emitToolCallResponse(
   stream.end(msg);
 }
 
+function formatShotLabel(shot: Shot | null | undefined, fallbackId?: unknown): string {
+  if (!shot) return String(fallbackId ?? "未指定镜头");
+  return `S${String(shot.shotNumber).padStart(2, "0")} (${shot.title || shot.id})`;
+}
+
 export class CopilotService {
+  private readonly activeRuns = new Map<string, { agent: Agent; aborted: boolean }>();
+
   constructor(
     private readonly db: KomaDb,
     private readonly actions: StudioActions,
     private readonly wsHub: WsHub,
   ) {}
+
+  private broadcastStatus(
+    projectId: string,
+    phase: "thinking" | "tool" | "streaming" | "idle",
+    extra?: { toolName?: string; label?: string },
+  ): void {
+    this.wsHub.broadcast(projectId, {
+      type: "chat:status",
+      projectId,
+      phase,
+      ...(extra?.toolName ? { toolName: extra.toolName } : {}),
+      ...(extra?.label ? { label: extra.label } : {}),
+    });
+  }
 
   private persistAndBroadcastMessage(input: Parameters<KomaDb["addChatMessage"]>[0]): ChatMessage {
     const saved = this.db.addChatMessage(input);
@@ -275,6 +339,58 @@ export class CopilotService {
       message: saved,
     });
     return saved;
+  }
+
+  private resolveShot(projectId: string, args: Record<string, unknown>): Shot | null {
+    const rawId = typeof args.shotId === "string" ? args.shotId.trim() : "";
+    if (rawId) {
+      const found = this.db.getShot(rawId);
+      if (found && found.projectId === projectId) return found;
+    }
+    const rawNum =
+      typeof args.shotNumber === "number"
+        ? args.shotNumber
+        : typeof args.shotNumber === "string" && /^\d+$/.test(args.shotNumber.trim())
+          ? Number.parseInt(args.shotNumber.trim(), 10)
+          : null;
+    if (rawNum !== null && Number.isFinite(rawNum)) {
+      return this.db.listShots(projectId).find((s) => s.shotNumber === rawNum) ?? null;
+    }
+    return null;
+  }
+
+  private resolveCharacter(projectId: string, args: Record<string, unknown>): Character | null {
+    const rawId = typeof args.characterId === "string" ? args.characterId.trim() : "";
+    if (rawId) {
+      const found = this.db.getCharacter(rawId);
+      if (found && found.projectId === projectId) return found;
+    }
+    const rawName = typeof args.name === "string" ? args.name.trim() : "";
+    if (rawName) {
+      return (
+        this.db.listCharacters(projectId).find((c) => c.name.trim() === rawName) ?? null
+      );
+    }
+    return null;
+  }
+
+  abort(projectId: string): boolean {
+    const active = this.activeRuns.get(projectId);
+    if (!active) return false;
+    active.aborted = true;
+    active.agent.abort();
+    this.broadcastStatus(projectId, "idle");
+    return true;
+  }
+
+  clearHistory(projectId: string): number {
+    this.abort(projectId);
+    const deleted = this.db.clearChatMessages(projectId);
+    this.wsHub.broadcast(projectId, {
+      type: "chat:cleared",
+      projectId,
+    });
+    return deleted;
   }
 
   private createTools(projectId: string, createdMessages: ChatMessage[]): AgentTool<any>[] {
@@ -321,6 +437,7 @@ export class CopilotService {
           sceneDescription: s.sceneDescription,
           dialogue: s.dialogue,
           visualPrompt: s.visualPrompt,
+          videoPrompt: s.videoPrompt,
           cameraNote: s.cameraNote,
           durationSec: s.durationSec,
           locked: s.locked,
@@ -338,7 +455,7 @@ export class CopilotService {
 
     const listCharactersTool: AgentTool<any> = {
       name: "list_characters",
-      label: "列出角色列表",
+      label: "列出角色圣经",
       description: "List all characters in the current project.",
       parameters: { type: "object", properties: {}, additionalProperties: false },
       execute: async () => {
@@ -404,70 +521,181 @@ export class CopilotService {
             },
           ],
           details: confirmation,
-          terminate: true,
         };
       },
     });
 
     const updateShotPromptTool = createConfirmationTool(
       "update_shot_prompt",
-      "修改镜头提示词",
-      "Update a shot's title, sceneDescription, visualPrompt, videoPrompt, cameraNote, or dialogue.",
+      "修改镜头参数",
+      "Update a shot's title, sceneDescription, visualPrompt, videoPrompt, cameraNote, dialogue, or durationSec. Identify shot via shotId or shotNumber.",
       {
         type: "object",
         properties: {
           shotId: { type: "string" },
+          shotNumber: { type: "number" },
           title: { type: "string" },
           sceneDescription: { type: "string" },
           visualPrompt: { type: "string" },
           videoPrompt: { type: "string" },
           cameraNote: { type: "string" },
           dialogue: { type: "string" },
+          durationSec: { type: "number" },
         },
-        required: ["shotId"],
       },
       (params) => {
-        const shot = this.db.getShot(String(params.shotId ?? ""));
-        const label = shot ? `S${String(shot.shotNumber).padStart(2, "0")} (${shot.title})` : String(params.shotId);
-        return `修改镜头 ${label} 的提示词/台词设定`;
+        const shot = this.resolveShot(projectId, params);
+        return `修改镜头 ${formatShotLabel(shot, params.shotId ?? params.shotNumber)} 的提示词/台词设定`;
+      },
+    );
+
+    const createShotTool = createConfirmationTool(
+      "create_shot",
+      "新增分镜镜头",
+      "Append a new storyboard shot to the project.",
+      {
+        type: "object",
+        properties: {
+          title: { type: "string" },
+          sceneDescription: { type: "string" },
+          visualPrompt: { type: "string" },
+          videoPrompt: { type: "string" },
+          cameraNote: { type: "string" },
+          dialogue: { type: "string" },
+          durationSec: { type: "number" },
+        },
+        required: ["sceneDescription"],
+      },
+      (params) => `新增镜头「${String(params.title || "新分镜")}」`,
+    );
+
+    const toggleShotLockTool = createConfirmationTool(
+      "toggle_shot_lock",
+      "切换锁镜状态",
+      "Lock or unlock a shot to protect it during re-planning or contact sheet generation.",
+      {
+        type: "object",
+        properties: {
+          shotId: { type: "string" },
+          shotNumber: { type: "number" },
+          locked: { type: "boolean" },
+        },
+        required: ["locked"],
+      },
+      (params) => {
+        const shot = this.resolveShot(projectId, params);
+        const verb = params.locked ? "锁定" : "解锁";
+        return `${verb}镜头 ${formatShotLabel(shot, params.shotId ?? params.shotNumber)}`;
+      },
+    );
+
+    const updateCharacterTool = createConfirmationTool(
+      "update_character",
+      "修改角色圣经",
+      "Update character description, visualPrompt, or voiceId. Identify via characterId or name.",
+      {
+        type: "object",
+        properties: {
+          characterId: { type: "string" },
+          name: { type: "string" },
+          description: { type: "string" },
+          visualPrompt: { type: "string" },
+          voiceId: { type: "string" },
+        },
+      },
+      (params) => {
+        const char = this.resolveCharacter(projectId, params);
+        return `更新角色「${char?.name ?? String(params.name ?? params.characterId ?? "未知角色")}」设定`;
       },
     );
 
     const regenerateKeyframeTool = createConfirmationTool(
       "regenerate_shot_keyframe",
       "重绘镜头首帧",
-      "Enqueue keyframe image generation for a specific shot.",
+      "Enqueue keyframe image generation for a specific shot (by shotId or shotNumber).",
       {
         type: "object",
         properties: {
           shotId: { type: "string" },
+          shotNumber: { type: "number" },
           note: { type: "string" },
         },
-        required: ["shotId"],
       },
       (params) => {
-        const shot = this.db.getShot(String(params.shotId ?? ""));
-        const label = shot ? `S${String(shot.shotNumber).padStart(2, "0")} (${shot.title})` : String(params.shotId);
-        return `重新生成镜头 ${label} 的首帧画面`;
+        const shot = this.resolveShot(projectId, params);
+        return `重新生成镜头 ${formatShotLabel(shot, params.shotId ?? params.shotNumber)} 的首帧画面`;
+      },
+    );
+
+    const generateTtsTool = createConfirmationTool(
+      "generate_shot_tts",
+      "合成镜头配音",
+      "Enqueue dialogue TTS audio synthesis for a specific shot (by shotId or shotNumber).",
+      {
+        type: "object",
+        properties: {
+          shotId: { type: "string" },
+          shotNumber: { type: "number" },
+        },
+      },
+      (params) => {
+        const shot = this.resolveShot(projectId, params);
+        return `为镜头 ${formatShotLabel(shot, params.shotId ?? params.shotNumber)} 合成对白配音`;
       },
     );
 
     const regenerateVideoTool = createConfirmationTool(
       "regenerate_shot_video",
       "生成镜头视频",
-      "Enqueue video generation for a specific shot.",
+      "Enqueue video generation for a specific shot (by shotId or shotNumber).",
       {
         type: "object",
         properties: {
           shotId: { type: "string" },
+          shotNumber: { type: "number" },
           note: { type: "string" },
         },
-        required: ["shotId"],
       },
       (params) => {
-        const shot = this.db.getShot(String(params.shotId ?? ""));
-        const label = shot ? `S${String(shot.shotNumber).padStart(2, "0")} (${shot.title})` : String(params.shotId);
-        return `为镜头 ${label} 生成视频片段`;
+        const shot = this.resolveShot(projectId, params);
+        return `为镜头 ${formatShotLabel(shot, params.shotId ?? params.shotNumber)} 生成视频片段`;
+      },
+    );
+
+    const contactSheetTool = createConfirmationTool(
+      "generate_contact_sheet",
+      "一图生分镜网格",
+      "Generate a cohesive storyboard contact sheet grid (2x2, 2x3, or 3x3) and slice unlocked shots automatically.",
+      {
+        type: "object",
+        properties: {
+          layout: { type: "string", enum: ["2x2", "2x3", "3x3"] },
+          shotIds: { type: "array", items: { type: "string" } },
+          note: { type: "string" },
+        },
+      },
+      (params) => {
+        const layout = typeof params.layout === "string" ? params.layout : "2x2";
+        return `生成 ${layout} 分镜网格联络表并自动切分写入未锁镜头`;
+      },
+    );
+
+    const multiShotVideoTool = createConfirmationTool(
+      "generate_multishot_video",
+      "多镜合批直出视频",
+      "Generate a single continuous multi-shot video clip across 2-6 ordered shots.",
+      {
+        type: "object",
+        properties: {
+          shotIds: { type: "array", items: { type: "string" } },
+          durationSec: { type: "number" },
+          useContactSheet: { type: "boolean" },
+          note: { type: "string" },
+        },
+      },
+      (params) => {
+        const count = Array.isArray(params.shotIds) ? params.shotIds.length : "多个";
+        return `合并 ${count} 镜连续直出一条视频成片`;
       },
     );
 
@@ -489,8 +717,14 @@ export class CopilotService {
       listShotsTool,
       listCharactersTool,
       updateShotPromptTool,
+      createShotTool,
+      toggleShotLockTool,
+      updateCharacterTool,
       regenerateKeyframeTool,
+      generateTtsTool,
       regenerateVideoTool,
+      contactSheetTool,
+      multiShotVideoTool,
       generatePlanTool,
     ];
   }
@@ -498,6 +732,9 @@ export class CopilotService {
   async chat(projectId: string, content: string): Promise<ChatMessage[]> {
     const project = this.db.getProject(projectId);
     if (!project) throw new Error(`Project not found: ${projectId}`);
+    if (this.activeRuns.has(projectId)) {
+      throw new ConflictError("该工程已有正在进行的对话，请等待或点击停止");
+    }
 
     const userMsg = this.persistAndBroadcastMessage({
       projectId,
@@ -514,10 +751,12 @@ export class CopilotService {
         }
       : buildModelFromConfig(textConfig);
 
-    const history = this.db.listChatMessages(projectId);
+    const history = this.db.listChatMessages(projectId)
+      .filter((m) => m.id !== userMsg.id)
+      .slice(-MAX_HISTORY_MESSAGES);
+
     const priorLlmMessages: AgentMessage[] = [];
     for (const m of history) {
-      if (m.id === userMsg.id) continue;
       if (m.role === "user") {
         priorLlmMessages.push({
           role: "user",
@@ -535,16 +774,28 @@ export class CopilotService {
           stopReason: "stop",
           timestamp: Date.parse(m.createdAt) || Date.now(),
         });
+      } else if (m.role === "tool" && m.confirmation) {
+        const c = m.confirmation;
+        const statusText =
+          c.status === "approved" ? "已批准执行" : c.status === "rejected" ? "已拒绝" : "待确认";
+        const errSuffix = c.error ? `，失败原因: ${c.error}` : "";
+        priorLlmMessages.push({
+          role: "user",
+          content: `[确认操作记录] 工具 ${c.toolName}（${c.summary}）当前状态：${statusText}${errSuffix}`,
+          timestamp: Date.parse(m.createdAt) || Date.now(),
+        });
       }
     }
 
     const systemPrompt = [
-      "你是 KomaSlate 影视分镜助手，请用简洁中文回复创作者。",
-      "读取项目或分镜信息请直接调用只读工具（inspect_project / list_shots / list_characters）。",
-      "任何修改提示词或触发付费媒体生成的工具（update_shot_prompt / regenerate_shot_keyframe / regenerate_shot_video / generate_project_plan）都会创建确认卡片等待用户确认，调用后请简短说明已提交确认请求。",
+      "你是 KomaSlate 影视分镜制作导演助手，请用简洁专业中文回复。",
+      "读取工程概况、分镜与角色请直接调用只读工具（inspect_project / list_shots / list_characters）。",
+      "修改剧本或触发媒体任务可使用：update_shot_prompt、create_shot、toggle_shot_lock、update_character、regenerate_shot_keyframe、generate_shot_tts、regenerate_shot_video、generate_contact_sheet、generate_multishot_video、generate_project_plan。",
+      "所有写入或生成工具都会弹出确认卡片由导演拍板；调用后请简短说明改动要点并提示确认。",
     ].join("\n");
 
     const tools = this.createTools(projectId, createdMessages);
+    const toolLabelMap = new Map(tools.map((t) => [t.name, t.label]));
 
     const agent = new Agent({
       initialState: {
@@ -558,12 +809,26 @@ export class CopilotService {
       convertToLlm: (msgs) => msgs as Message[],
     });
 
+    const runState = { agent, aborted: false };
+    this.activeRuns.set(projectId, runState);
+
     let streamMsgId = newId("msg");
+    let hasStreamedDelta = false;
 
     agent.subscribe((event) => {
-      if (event.type === "message_start" && event.message.role === "assistant") {
+      if (event.type === "tool_execution_start") {
+        this.broadcastStatus(projectId, "tool", {
+          toolName: event.toolName,
+          label: toolLabelMap.get(event.toolName) ?? event.toolName,
+        });
+      } else if (event.type === "message_start" && event.message.role === "assistant") {
         streamMsgId = newId("msg");
+        hasStreamedDelta = false;
       } else if (event.type === "message_update" && event.assistantMessageEvent.type === "text_delta") {
+        if (!hasStreamedDelta) {
+          hasStreamedDelta = true;
+          this.broadcastStatus(projectId, "streaming");
+        }
         this.wsHub.broadcast(projectId, {
           type: "chat:delta",
           projectId,
@@ -576,6 +841,27 @@ export class CopilotService {
           .filter((b): b is TextContent => b.type === "text")
           .map((b) => b.text)
           .join("");
+
+        if (runState.aborted || event.message.stopReason === "aborted") {
+          this.wsHub.broadcast(projectId, {
+            type: "chat:delta",
+            projectId,
+            messageId: streamMsgId,
+            delta: "",
+            done: true,
+          });
+          const partialText = text.trim();
+          if (partialText.length > 0) {
+            const stoppedMsg = this.persistAndBroadcastMessage({
+              id: streamMsgId,
+              projectId,
+              role: "assistant",
+              content: `${partialText}\n\n[已停止生成]`,
+            });
+            createdMessages.push(stoppedMsg);
+          }
+          return;
+        }
 
         if (event.message.stopReason === "error" && event.message.errorMessage) {
           this.wsHub.broadcast(projectId, {
@@ -615,8 +901,14 @@ export class CopilotService {
       }
     });
 
-    await agent.prompt(content);
-    await agent.waitForIdle();
+    this.broadcastStatus(projectId, "thinking");
+    try {
+      await agent.prompt(content);
+      await agent.waitForIdle();
+    } finally {
+      this.activeRuns.delete(projectId);
+      this.broadcastStatus(projectId, "idle");
+    }
 
     return createdMessages;
   }
@@ -650,9 +942,10 @@ export class CopilotService {
       let result: unknown;
 
       if (conf.toolName === "update_shot_prompt") {
-        const shotId = String(args.shotId ?? "");
-        const existingShot = this.db.getShot(shotId);
-        if (!existingShot) throw new Error(`Shot not found: ${shotId}`);
+        const existingShot = this.resolveShot(conf.projectId, args);
+        if (!existingShot) {
+          throw new Error(`Shot not found: ${String(args.shotId ?? args.shotNumber ?? "")}`);
+        }
         const hasRenderedMedia = Boolean(
           existingShot.imagePath || existingShot.videoPath || existingShot.audioPath,
         );
@@ -664,31 +957,118 @@ export class CopilotService {
           (typeof args.videoPrompt === "string" &&
             args.videoPrompt !== existingShot.videoPrompt) ||
           (typeof args.dialogue === "string" && args.dialogue !== existingShot.dialogue);
-        const updatedShot = this.db.updateShot(shotId, {
+        const updatedShot = this.db.updateShot(existingShot.id, {
           ...(typeof args.title === "string" ? { title: args.title } : {}),
-          ...(typeof args.sceneDescription === "string" ? { sceneDescription: args.sceneDescription } : {}),
+          ...(typeof args.sceneDescription === "string"
+            ? { sceneDescription: args.sceneDescription }
+            : {}),
           ...(typeof args.visualPrompt === "string" ? { visualPrompt: args.visualPrompt } : {}),
           ...(typeof args.videoPrompt === "string" ? { videoPrompt: args.videoPrompt } : {}),
           ...(typeof args.cameraNote === "string" ? { cameraNote: args.cameraNote } : {}),
           ...(typeof args.dialogue === "string" ? { dialogue: args.dialogue } : {}),
+          ...(typeof args.durationSec === "number" && Number.isFinite(args.durationSec)
+            ? { durationSec: Math.max(0.5, Math.min(30, args.durationSec)) }
+            : {}),
           ...(hasRenderedMedia && promptChanged ? { stale: true } : {}),
         });
-        if (!updatedShot) throw new Error(`Shot not found: ${shotId}`);
+        if (!updatedShot) throw new Error(`Shot not found: ${existingShot.id}`);
         this.wsHub.broadcast(updatedShot.projectId, {
           type: "shot:updated",
           projectId: updatedShot.projectId,
           shot: updatedShot,
         });
         result = { shot: updatedShot };
+      } else if (conf.toolName === "create_shot") {
+        const created = this.db.createShot({
+          projectId: conf.projectId,
+          title: typeof args.title === "string" ? args.title : "新分镜",
+          sceneDescription: typeof args.sceneDescription === "string" ? args.sceneDescription : "",
+          visualPrompt: typeof args.visualPrompt === "string" ? args.visualPrompt : "",
+          videoPrompt: typeof args.videoPrompt === "string" ? args.videoPrompt : "",
+          cameraNote: typeof args.cameraNote === "string" ? args.cameraNote : "",
+          dialogue: typeof args.dialogue === "string" ? args.dialogue : "",
+          durationSec:
+            typeof args.durationSec === "number" && Number.isFinite(args.durationSec)
+              ? Math.max(0.5, Math.min(30, args.durationSec))
+              : 3.5,
+        });
+        this.wsHub.broadcast(created.projectId, {
+          type: "shot:updated",
+          projectId: created.projectId,
+          shot: created,
+        });
+        result = { shot: created };
+      } else if (conf.toolName === "toggle_shot_lock") {
+        const existingShot = this.resolveShot(conf.projectId, args);
+        if (!existingShot) {
+          throw new Error(`Shot not found: ${String(args.shotId ?? args.shotNumber ?? "")}`);
+        }
+        const nextLocked = typeof args.locked === "boolean" ? args.locked : !existingShot.locked;
+        const updatedShot = this.db.updateShot(existingShot.id, { locked: nextLocked });
+        if (!updatedShot) throw new Error(`Shot not found: ${existingShot.id}`);
+        this.wsHub.broadcast(updatedShot.projectId, {
+          type: "shot:updated",
+          projectId: updatedShot.projectId,
+          shot: updatedShot,
+        });
+        result = { shot: updatedShot };
+      } else if (conf.toolName === "update_character") {
+        const existingChar = this.resolveCharacter(conf.projectId, args);
+        if (!existingChar) {
+          throw new Error(`Character not found: ${String(args.characterId ?? args.name ?? "")}`);
+        }
+        const updatedChar = this.db.updateCharacter(existingChar.id, {
+          ...(typeof args.description === "string" ? { description: args.description } : {}),
+          ...(typeof args.visualPrompt === "string" ? { visualPrompt: args.visualPrompt } : {}),
+          ...(typeof args.voiceId === "string" ? { voiceId: args.voiceId } : {}),
+        });
+        if (!updatedChar) throw new Error(`Character not found: ${existingChar.id}`);
+        this.wsHub.broadcast(updatedChar.projectId, {
+          type: "character:updated",
+          projectId: updatedChar.projectId,
+          character: updatedChar,
+        });
+        result = { character: updatedChar };
       } else if (conf.toolName === "regenerate_shot_keyframe") {
-        const shotId = String(args.shotId ?? "");
+        const existingShot = this.resolveShot(conf.projectId, args);
+        const shotId = existingShot?.id ?? String(args.shotId ?? "");
         const note = typeof args.note === "string" ? args.note : undefined;
         const job = this.actions.enqueueShotKeyframe(shotId, note);
         result = { job };
+      } else if (conf.toolName === "generate_shot_tts") {
+        const existingShot = this.resolveShot(conf.projectId, args);
+        const shotId = existingShot?.id ?? String(args.shotId ?? "");
+        const job = this.actions.enqueueShotTts(shotId);
+        result = { job };
       } else if (conf.toolName === "regenerate_shot_video") {
-        const shotId = String(args.shotId ?? "");
+        const existingShot = this.resolveShot(conf.projectId, args);
+        const shotId = existingShot?.id ?? String(args.shotId ?? "");
         const note = typeof args.note === "string" ? args.note : undefined;
         const job = this.actions.enqueueShotVideo(shotId, note);
+        result = { job };
+      } else if (conf.toolName === "generate_contact_sheet") {
+        const rawLayout = String(args.layout ?? "2x2");
+        const layout: ContactSheetLayout =
+          rawLayout === "2x3" || rawLayout === "3x3" ? rawLayout : "2x2";
+        const shotIds = Array.isArray(args.shotIds)
+          ? args.shotIds.map((id) => String(id))
+          : undefined;
+        const note = typeof args.note === "string" ? args.note : undefined;
+        const job = this.actions.enqueueContactSheet(conf.projectId, { layout, shotIds, note });
+        result = { job };
+      } else if (conf.toolName === "generate_multishot_video") {
+        const allUnlockedOrOrdered = this.db.listShots(conf.projectId);
+        const requestedIds = Array.isArray(args.shotIds) && args.shotIds.length > 0
+          ? args.shotIds.map((id) => String(id))
+          : allUnlockedOrOrdered.slice(0, 4).map((s) => s.id);
+        const job = this.actions.enqueueMultiShotVideo(conf.projectId, {
+          shotIds: requestedIds,
+          ...(typeof args.durationSec === "number" ? { durationSec: args.durationSec } : {}),
+          ...(typeof args.useContactSheet === "boolean"
+            ? { useContactSheetRef: args.useContactSheet }
+            : {}),
+          ...(typeof args.note === "string" ? { note: args.note } : {}),
+        });
         result = { job };
       } else if (conf.toolName === "generate_project_plan") {
         const prompt = typeof args.prompt === "string" ? args.prompt : undefined;

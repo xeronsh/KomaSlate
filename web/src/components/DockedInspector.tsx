@@ -472,6 +472,10 @@ function InspectorBody({
             </TabsContent>
 
             <TabsContent value="edit" className="mt-0 flex flex-col gap-4">
+              <div className="flex items-center justify-between text-xs font-medium text-subtle">
+                <span>镜头与画面</span>
+                <span className="font-mono">VISUAL</span>
+              </div>
               <label className="flex flex-col gap-1.5">
                 <span className="text-xs font-medium text-muted">镜头标题</span>
                 <Input
@@ -528,6 +532,11 @@ function InspectorBody({
                 />
               </label>
 
+              <div className="border-t border-hairline pt-4 flex items-center justify-between text-xs font-medium text-subtle">
+                <span>对白与节奏</span>
+                <span className="font-mono">AUDIO &amp; PACING</span>
+              </div>
+
               <label className="flex flex-col gap-1.5">
                 <span className="text-xs font-medium text-muted">对白 / 旁白</span>
                 <Textarea
@@ -566,9 +575,9 @@ function InspectorBody({
               <Separator />
 
               {/* Toggleable Character Binding Pills */}
-              <section className="flex flex-col gap-2">
+              <section className="border-t border-hairline pt-4 flex flex-col gap-2">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-medium text-muted">出场角色绑定</span>
+                  <span className="text-xs font-medium text-subtle">出场角色</span>
                   <span className="font-mono text-xs text-subtle tabular-nums">
                     已选 {draft.characterIds.length}
                   </span>

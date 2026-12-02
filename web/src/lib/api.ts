@@ -204,6 +204,11 @@ export const api = {
 
   listJobs: (projectId: string) => request<Job[]>(`/api/projects/${projectId}/jobs`),
 
+  cancelJob: (jobId: string) =>
+    request<{ ok?: boolean; job?: Job }>(`/api/jobs/${jobId}/cancel`, {
+      method: "POST",
+    }),
+
   // Characters
   createCharacter: (
     projectId: string,
@@ -361,6 +366,16 @@ export const api = {
     request<{ message?: ChatMessage } | ChatMessage[]>(`/api/copilot/${projectId}/chat`, {
       method: "POST",
       body: JSON.stringify({ content, message: content }),
+    }),
+
+  abortCopilot: (projectId: string) =>
+    request<{ ok: boolean; aborted: boolean }>(`/api/copilot/${projectId}/abort`, {
+      method: "POST",
+    }),
+
+  clearCopilotMessages: (projectId: string) =>
+    request<{ ok: boolean; deleted: number }>(`/api/copilot/${projectId}/messages`, {
+      method: "DELETE",
     }),
 
   confirmCopilotAction: (confirmationId: string, approved: boolean) =>

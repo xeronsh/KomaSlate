@@ -168,4 +168,12 @@ export type WsEvent =
   | { type: "shot:updated"; projectId: string; shot: Shot }
   | { type: "shot:deleted"; projectId: string; shotId: string }
   | { type: "chat:message"; projectId: string; message: ChatMessage }
-  | { type: "chat:delta"; projectId: string; messageId: string; delta: string; done?: boolean };
+  | { type: "chat:delta"; projectId: string; messageId: string; delta: string; done?: boolean }
+  | {
+      type: "chat:status";
+      projectId: string;
+      phase: "thinking" | "tool" | "streaming" | "idle";
+      toolName?: string;
+      label?: string;
+    }
+  | { type: "chat:cleared"; projectId: string };

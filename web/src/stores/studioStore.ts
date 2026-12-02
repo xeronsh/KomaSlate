@@ -108,6 +108,12 @@ export interface AnimaticState {
   elapsedInShotSec: number;
 }
 
+export interface CopilotStatusState {
+  phase: "idle" | "thinking" | "tool" | "streaming";
+  toolName?: string;
+  label?: string;
+}
+
 interface StudioState {
   theme: StudioTheme;
   densityCols: DensityCols;
@@ -119,6 +125,7 @@ interface StudioState {
   animatic: AnimaticState;
   activeJobs: Record<string, Job>;
   streamingMessage: { id: string; content: string } | null;
+  copilotStatus: CopilotStatusState;
 
   // Filmmaker Easter eggs
   directorGuides: boolean;
@@ -139,6 +146,7 @@ interface StudioState {
   upsertJob: (job: Job) => void;
   clearProjectJobs: () => void;
   appendChatDelta: (messageId: string, delta: string, done?: boolean) => void;
+  setCopilotStatus: (status: CopilotStatusState) => void;
   toggleDirectorGuides: () => void;
   toggleFilmStockMode: () => void;
   triggerClapper: (sceneLabel?: string) => void;
@@ -161,6 +169,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
   },
   activeJobs: {},
   streamingMessage: null,
+  copilotStatus: { phase: "idle" },
 
   directorGuides: false,
   filmStockMode: false,
@@ -278,6 +287,8 @@ export const useStudioStore = create<StudioState>((set, get) => ({
       clapper: { ...state.clapper, open: false },
     })),
 
+  setCopilotStatus: (copilotStatus) => set({ copilotStatus }),
+
   resetStudioUi: () =>
     set((state) => ({
       selectedShotId: null,
@@ -286,6 +297,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
       animatic: { playing: false, currentShotId: null, elapsedInShotSec: 0 },
       activeJobs: {},
       streamingMessage: null,
+      copilotStatus: { phase: "idle" },
       clapper: { ...state.clapper, open: false },
     })),
 }));

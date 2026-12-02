@@ -17,6 +17,7 @@ export function useProjectWebSocket(projectId: string | undefined) {
   const queryClient = useQueryClient();
   const upsertJob = useStudioStore((s) => s.upsertJob);
   const appendChatDelta = useStudioStore((s) => s.appendChatDelta);
+  const setCopilotStatus = useStudioStore((s) => s.setCopilotStatus);
 
   useEffect(() => {
     if (!projectId) return;
@@ -123,8 +124,25 @@ export function useProjectWebSocket(projectId: string | undefined) {
         case "chat:delta": {
           appendChatDelta(event.messageId, event.delta, event.done);
           if (event.done) {
+            setCopilotStatus({ phase: "idle" });
             queryClient.invalidateQueries({ queryKey: ["copilot", projectId] });
+          } else {
+            setCopilotStatus({ phase: "streaming" });
           }
+          break;
+        }
+        case "chat:status": {
+          setCopilotStatus({
+            phase: event.phase,
+            toolName: event.toolName,
+            label: event.label,
+          });
+          break;
+        }
+        case "chat:cleared": {
+          appendChatDelta("__cleared__", "", true);
+          setCopilotStatus({ phase: "idle" });
+          queryClient.setQueryData(["copilot", projectId], []);
           break;
         }
       }

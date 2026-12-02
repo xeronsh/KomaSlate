@@ -1,4 +1,6 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
+import { toast } from "sonner";
 import {
   ArrowLeft,
   CaretDown,
@@ -20,8 +22,10 @@ import {
   SpeakerHigh,
   SquaresFour,
   UsersThree,
+  X,
 } from "@phosphor-icons/react";
 import type { Job, Project } from "@komaslate/shared";
+import { api } from "../lib/api";
 import { playClapperSnap } from "../lib/clapperAudio";
 import { cn } from "../lib/cn";
 import { STUDIO_THEMES, useStudioStore, type StudioView } from "../stores/studioStore";
@@ -82,6 +86,22 @@ export function TopBar({
   const triggerClapper = useStudioStore((s) => s.triggerClapper);
   const openDrawer = useStudioStore((s) => s.openDrawer);
   const activeDrawer = useStudioStore((s) => s.activeDrawer);
+  const upsertJob = useStudioStore((s) => s.upsertJob);
+  const [cancellingJob, setCancellingJob] = useState(false);
+
+  const handleCancelJob = async () => {
+    if (!activeJob || cancellingJob) return;
+    setCancellingJob(true);
+    try {
+      const res = await api.cancelJob(activeJob.id);
+      if (res?.job) upsertJob(res.job);
+      toast.success("已取消当前后台任务");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "取消任务失败");
+    } finally {
+      setCancellingJob(false);
+    }
+  };
 
   const handleBrandClick = () => {
     const now = Date.now();
@@ -159,20 +179,36 @@ export function TopBar({
         </SegmentedControl>
 
         {isJobActive && activeJob ? (
-          <SimpleTooltip content={activeJob.message ?? "后台任务执行中"}>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={onOpenCommandPalette}
-              className="hidden lg:inline-flex h-7 rounded-full border-hairline bg-surface-elevated text-ink hover:bg-surface-hover px-2.5 gap-1.5 max-w-[200px]"
-            >
-              <CircleNotch className="size-3.5 animate-spin shrink-0" />
-              <span className="truncate text-xs">{activeJob.message || "生成中…"}</span>
-              <span className="font-mono text-xs tabular-nums shrink-0">
-                {Math.round(activeJob.progress * 100)}%
-              </span>
-            </Button>
-          </SimpleTooltip>
+          <div className="hidden lg:inline-flex items-center h-7 rounded-full border border-hairline bg-surface-elevated text-ink pl-1 pr-1 gap-0.5 max-w-[232px]">
+            <SimpleTooltip content={activeJob.message ?? "后台任务执行中"}>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={onOpenCommandPalette}
+                className="h-6 rounded-full px-1.5 gap-1.5 min-w-0 hover:bg-surface-hover"
+              >
+                <CircleNotch className="size-3.5 animate-spin shrink-0 text-amber" />
+                <span className="truncate text-xs">{activeJob.message || "生成中…"}</span>
+                <span className="font-mono text-xs tabular-nums shrink-0">
+                  {Math.round(activeJob.progress * 100)}%
+                </span>
+              </Button>
+            </SimpleTooltip>
+            <SimpleTooltip content="取消后台任务">
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                aria-label="取消任务"
+                disabled={cancellingJob}
+                onClick={() => void handleCancelJob()}
+                className="h-5 w-5 rounded-full text-muted hover:text-error shrink-0"
+              >
+                <X className="size-3" />
+              </Button>
+            </SimpleTooltip>
+          </div>
         ) : null}
       </div>
 
